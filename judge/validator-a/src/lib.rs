@@ -1,10 +1,7 @@
 //! Validador A de retall v1. Implementa judge/REGLAS.md (R1–R22) con el formato y el
 //! contrato de judge/FORMATO.md (§5). Escrito solo a partir de esos dos documentos.
 //!
-//! Decisiones donde FORMATO.md no entra en detalle (documentadas en NOTAS.md):
-//! - El literal `-0` es un entero (vale 0); `-0.0` y `-0e0` no.
-//! - R16 se comprueba en todos los nodos internos, también a profundidad > 2.
-//! - Los mensajes de error de uso van a stderr y no se escribe `RESUMEN`.
+//! Decisiones donde FORMATO.md no entra en detalle: ver NOTAS.md.
 
 mod json;
 mod modelo;

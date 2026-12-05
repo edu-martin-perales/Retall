@@ -102,21 +102,82 @@ fn lista_vacia() {
     );
 }
 
+/// FORMATO.md §5.1: solo se quita un sufijo final `.json` exacto, en minúsculas.
+#[test]
+fn nombre_del_caso_solo_quita_json_en_minusculas() {
+    for (archivo, caso) in [
+        ("mayus.JSON", "mayus.JSON"),
+        ("doble.json.json", "doble.json"),
+        ("medio.json.txt", "medio.json.txt"),
+    ] {
+        let s = tmp(archivo);
+        fs::write(&s, "{").unwrap();
+        let (out, _) = correr(&[&ejemplo("pedido-libre.json"), s.to_str().unwrap()]);
+        assert!(out.starts_with(&format!("ERROR {caso} F ")), "{out}");
+    }
+}
+
+/// FORMATO.md §5.1: la lista se divide por LF; un CR en cualquier parte es error de uso.
+#[test]
+fn lista_con_cr_es_error_de_uso() {
+    let par = format!(
+        "{}\t{}",
+        ejemplo("pedido-libre.json"),
+        ejemplo("solucion-libre.json")
+    );
+    for (nombre, contenido) in [
+        ("crlf.tsv", format!("{par}\r\n")),
+        ("cr-final.tsv", format!("{par}\n\r")),
+        ("cr-medio.tsv", format!("{par}\n{par}\r{par}\n")),
+    ] {
+        let l = tmp(nombre);
+        fs::write(&l, contenido).unwrap();
+        let (out, code) = correr(&["--lista", l.to_str().unwrap()]);
+        assert_eq!((out.as_str(), code), ("", 2), "{nombre}");
+    }
+}
+
+/// FORMATO.md §5.5: cada error de uso da código 2, mensaje en stderr y ninguna línea de
+/// caso ni `RESUMEN` en stdout.
 #[test]
 fn errores_de_uso_codigo_2() {
-    let mala = tmp("mala.tsv");
-    fs::write(&mala, "solo-una-ruta\n").unwrap();
     let pedido = ejemplo("pedido-libre.json");
+    let solucion = ejemplo("solucion-libre.json");
+    let lista = |nombre: &str, contenido: &[u8]| {
+        let l = tmp(nombre);
+        fs::write(&l, contenido).unwrap();
+        l.to_str().unwrap().to_owned()
+    };
+    let sin_tab = lista("mala.tsv", b"solo-una-ruta\n");
+    let dos_tabs = lista(
+        "dos-tabs.tsv",
+        format!("{pedido}\t{solucion}\tx\n").as_bytes(),
+    );
+    let pedido_vacio = lista("pedido-vacio.tsv", format!("\t{solucion}\n").as_bytes());
+    let solucion_vacia = lista("solucion-vacia.tsv", format!("{pedido}\t\n").as_bytes());
+    let no_utf8 = lista("no-utf8.tsv", b"\xff\t\xfe\n");
+    let cr = lista("cr.tsv", format!("{pedido}\t{solucion}\r\n").as_bytes());
     for args in [
         vec![],
         vec![pedido.as_str()],
         vec![pedido.as_str(), pedido.as_str(), pedido.as_str()],
         vec!["--lista"],
+        vec!["--lista", sin_tab.as_str(), "extra"],
         vec!["--lista", "/no/existe/lista.tsv"],
-        vec!["--lista", mala.to_str().unwrap()],
+        vec!["--lista", no_utf8.as_str()],
+        vec!["--lista", sin_tab.as_str()],
+        vec!["--lista", dos_tabs.as_str()],
+        vec!["--lista", pedido_vacio.as_str()],
+        vec!["--lista", solucion_vacia.as_str()],
+        vec!["--lista", cr.as_str()],
     ] {
-        let (out, code) = correr(&args);
-        assert_eq!(code, 2, "{args:?}");
-        assert_eq!(out, "", "{args:?}");
+        let Output {
+            stdout,
+            stderr,
+            status,
+        } = Command::new(BIN).args(&args).output().unwrap();
+        assert_eq!(status.code(), Some(2), "{args:?}");
+        assert!(stdout.is_empty(), "{args:?}");
+        assert!(!stderr.is_empty(), "{args:?}");
     }
 }

@@ -22,6 +22,9 @@ fn casos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, String> {
         let bytes = fs::read(archivo)
             .map_err(|e| format!("no se puede leer {}: {e}", Path::new(archivo).display()))?;
         let texto = String::from_utf8(bytes).map_err(|_| "la lista no es UTF-8".to_owned())?;
+        if texto.contains('\r') {
+            return Err("la lista contiene CR; las líneas se separan solo con LF".into());
+        }
         let mut v = Vec::new();
         for (n, l) in texto.split('\n').enumerate() {
             if l.is_empty() {

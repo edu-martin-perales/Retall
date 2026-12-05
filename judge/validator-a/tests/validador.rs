@@ -96,6 +96,19 @@ fn copias_compactas_son_validas() {
     assert_eq!(cod(PED_G2, SOL_G2), "VALID");
 }
 
+/// FORMATO.md §1: `-0` es un literal entero válido y vale 0; `-0.0` no es entero.
+#[test]
+fn menos_cero_es_entero_valido() {
+    assert_eq!(
+        cod(&sub(PED_LIBRE, r#""kerf":5"#, r#""kerf":-0"#), SOL_LIBRE),
+        "VALID"
+    );
+    assert_eq!(
+        cod(&sub(PED_LIBRE, r#""kerf":5"#, r#""kerf":-0.0"#), SOL_LIBRE),
+        "F"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // R1–R6: pedido
 

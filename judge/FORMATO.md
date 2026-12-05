@@ -6,7 +6,7 @@ Congelado con `judge/`. Define el JSON exacto del **pedido** (entrada) y de la *
 
 - **Codificación:** UTF-8, JSON según RFC 8259. La raíz de cada documento es un objeto.
 - **Campos exactos:** cada objeto tiene exactamente los campos que define este documento. Falta un campo obligatorio o sobra uno desconocido → error de formato. `null` no es un valor válido en ningún campo. El orden de los campos y los espacios en blanco son libres.
-- **Enteros:** toda medida, posición, cantidad, índice y término de fracción es un literal entero JSON sin parte decimal ni exponente (`10`, nunca `10.0` ni `1e1`), con valor en [−2^63, 2^63 − 1]. Los rangos útiles los fijan las reglas: un entero dentro de ese intervalo pero fuera del rango de una regla (por ejemplo, un ancho negativo o una `x` mayor que MAXMED) se informa con **esa regla**, no como error de formato.
+- **Enteros:** toda medida, posición, cantidad, índice y término de fracción es un literal entero JSON sin parte decimal ni exponente (`10`, nunca `10.0` ni `1e1`), con valor en [−2^63, 2^63 − 1]. Los rangos útiles los fijan las reglas: un entero dentro de ese intervalo pero fuera del rango de una regla (por ejemplo, un ancho negativo o una `x` mayor que MAXMED) se informa con **esa regla**, no como error de formato. `-0` es un literal entero válido y vale 0.
 - **Unidad:** todas las medidas son enteros en la unidad que declara el pedido (R1). No hay conversiones.
 - **Identificadores:** cadenas que cumplen `^[A-Za-z0-9._-]{1,64}$`. Se comparan byte a byte (distinguen mayúsculas).
 - **Ejes y origen** (lo que deja abierto `REGLAS.md`, Definiciones): el origen (0, 0) es la **esquina inferior izquierda** de la plancha. `x` crece hacia la derecha (dirección del ancho W) e `y` hacia arriba (dirección del alto H). Por tanto, mI es el margen de `x = 0`, mD el de `x = W`, mInf el de `y = 0` y mSup el de `y = H`. La posición `(x, y)` de una colocación es la esquina inferior izquierda de su huella R_p.
@@ -279,8 +279,8 @@ Lo necesitan los dos validadores (3.3, 3.4) para que su salida sea comparable en
 <validador> --lista <archivo>
 ```
 
-- Cada par de rutas es un **caso**. Con `--lista`, cada línea no vacía del archivo es `<ruta del pedido><TAB><ruta de la solución>`.
-- **Nombre del caso:** el nombre del archivo de la solución sin directorio y sin la extensión `.json`. Quien genere casos (ejecutor, generador de 3.5) usa nombres que cumplan el patrón de identificadores.
+- Cada par de rutas es un **caso**. Con `--lista`, el archivo se divide en líneas por LF y cada línea no vacía es `<ruta del pedido><TAB><ruta de la solución>`. Un CR en cualquier parte del archivo es error de uso (§5.5).
+- **Nombre del caso:** el nombre del archivo de la solución sin directorio y quitando un sufijo final `.json` exacto, en minúsculas (cualquier otra extensión, como `.JSON` o `.txt`, se conserva). Quien genere casos (ejecutor, generador de 3.5) usa nombres que cumplan el patrón de identificadores.
 - Un archivo que no se puede leer se informa como error de formato de ese caso, y el validador sigue con los demás.
 
 ### 5.2 Errores de formato
@@ -313,4 +313,4 @@ Los validadores evalúan todas las sumas y comparaciones de las reglas sin desbo
 
 ### 5.5 Resumen y código de salida
 
-Última línea: `RESUMEN validas=N invalidas=M`, con N + M = número de casos (un caso con R22 cuenta como inválido). Código de salida: 0 si todos los casos son válidos; 1 si alguno es inválido; 2 si hubo algún R22 o un error de uso (argumentos mal formados).
+Última línea: `RESUMEN validas=N invalidas=M`, con N + M = número de casos (un caso con R22 cuenta como inválido). Código de salida: 0 si todos los casos son válidos; 1 si alguno es inválido; 2 si hubo algún R22 o un error de uso (argumentos mal formados). Son errores de uso: sin argumentos; número impar de rutas; `--lista` sin archivo o con más argumentos; archivo de lista que no se puede leer o no es UTF-8; línea no vacía de la lista sin exactamente un TAB que separe dos rutas no vacías; CR en el archivo de lista (§5.1). Con error de uso no se escribe ninguna línea de caso ni `RESUMEN`, y el mensaje va a stderr. Así, el código 2 con `RESUMEN` indica R22, y sin `RESUMEN`, error de uso.
