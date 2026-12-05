@@ -1,13 +1,49 @@
 {
-  "enabledPlugins": { "superpowers@superpowers-marketplace": false },
-  "permissions": { "deny": ["Read(./.env)", "Read(./.env.*)"] },
+  "enabledPlugins": {
+    "superpowers@superpowers-marketplace": false
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(git push*)"
+    ],
+    "allow": [
+      "Bash(cargo *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(judge/*)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && cargo fmt --all 2>/dev/null; for m in judge/*/Cargo.toml; do [ -f \"$m\" ] && cargo fmt --manifest-path \"$m\" 2>/dev/null; done; exit 0" }] }
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && cargo fmt --all 2>/dev/null; for m in judge/*/Cargo.toml; do [ -f \"$m\" ] && cargo fmt --manifest-path \"$m\" 2>/dev/null; done; exit 0"
+          }
+        ]
+      }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh" }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh"
+          }
+        ]
+      }
     ]
+  },
+  "env": {
+    "BASH_DEFAULT_TIMEOUT_MS": "600000",
+    "BASH_MAX_TIMEOUT_MS": "3600000"
   }
 }
