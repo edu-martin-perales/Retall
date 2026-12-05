@@ -130,6 +130,16 @@ fn r1() {
     );
 }
 
+/// FORMATO.md §2.1: «no vacía» es al menos un carácter, aunque sea un espacio o un
+/// carácter de control escapado.
+#[test]
+fn r1_unidad_de_un_caracter_cualquiera() {
+    for u in [r#"" ""#, r#""\u0000""#, r#""\t""#, r#""\n""#, r#""\u001f""#] {
+        let p = sub(PED_LIBRE, r#""unidad":"mm""#, &format!(r#""unidad":{u}"#));
+        assert_eq!(cod(&p, SOL_LIBRE), "VALID", "{u}");
+    }
+}
+
 #[test]
 fn r2_limites_maximos_validos() {
     let p = ped(
@@ -773,6 +783,37 @@ fn f_claves_duplicadas() {
     assert_eq!(cod(PED_LIBRE, &s), "F");
     // La misma clave en objetos distintos es válida (ya ocurre en el ejemplo).
     assert_eq!(cod(PED_LIBRE, SOL_LIBRE), "VALID");
+}
+
+/// FORMATO.md §5.2: BOM, sustitutos UTF-16 sin pareja y claves duplicadas después de
+/// desescapar son errores de formato.
+#[test]
+fn f_bom_sustitutos_sueltos_y_claves_desescapadas() {
+    assert_eq!(cod(&format!("\u{feff}{PED_LIBRE}"), SOL_LIBRE), "F");
+    assert_eq!(cod(PED_LIBRE, &format!("\u{feff}{SOL_LIBRE}")), "F");
+    let unidad = |u: &str| sub(PED_LIBRE, r#""unidad":"mm""#, &format!(r#""unidad":"{u}""#));
+    // Pareja alto + bajo: válida.
+    assert_eq!(cod(&unidad(r"\uD83D\uDE00"), SOL_LIBRE), "VALID");
+    for u in [
+        r"\uD800",
+        r"\uDBFF",
+        r"\uDC00",
+        r"\uDFFF",
+        r"x\uD800y",
+        r"\uD800\u0041",
+        r"\uD800\uD800",
+        r"\uDC00\uD800",
+    ] {
+        assert_eq!(cod(&unidad(u), SOL_LIBRE), "F", "{u}");
+    }
+    // También en una clave de la solución.
+    let s = sub(SOL_LIBRE, r#""formato""#, r#""\uDE00x":1,"formato""#);
+    assert_eq!(cod(PED_LIBRE, &s), "F");
+    // "kerf" y "k\u0065rf" son la misma clave.
+    let dup = sub(PED_LIBRE, r#""kerf":5"#, r#""kerf":5,"k\u0065rf":5"#);
+    assert_eq!(cod(&dup, SOL_LIBRE), "F");
+    let esc = sub(PED_LIBRE, r#""kerf":5"#, r#""k\u0065rf":5"#);
+    assert_eq!(cod(&esc, SOL_LIBRE), "VALID");
 }
 
 /// Árbol en cadena: `n` nodos «corte» con un solo hijo cada uno y `hoja` al final.

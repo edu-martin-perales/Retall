@@ -89,6 +89,38 @@ fn claves_duplicadas() {
     assert_eq!(codigo_bytes(pe.as_bytes(), s.as_bytes()), "VALID");
 }
 
+/// FORMATO.md §5.2: BOM, sustitutos UTF-16 sin pareja y claves duplicadas después de
+/// desescapar son errores de formato.
+#[test]
+fn bom_sustitutos_sueltos_y_claves_desescapadas() {
+    let (p, s) = textos_libre();
+    assert_eq!(codigo_bytes(format!("\u{feff}{p}").as_bytes(), s.as_bytes()), "F");
+    assert_eq!(codigo_bytes(p.as_bytes(), format!("\u{feff}{s}").as_bytes()), "F");
+    let unidad = |u: &str| cambiar(&p, "\"unidad\": \"mm\"", &format!("\"unidad\": \"{u}\""));
+    // Pareja alto + bajo: válida.
+    assert_eq!(codigo_bytes(unidad(r"\uD83D\uDE00").as_bytes(), s.as_bytes()), "VALID");
+    for u in [
+        r"\uD800",
+        r"\uDBFF",
+        r"\uDC00",
+        r"\uDFFF",
+        r"x\uD800y",
+        r"\uD800\u0041",
+        r"\uD800\uD800",
+        r"\uDC00\uD800",
+    ] {
+        assert_eq!(codigo_bytes(unidad(u).as_bytes(), s.as_bytes()), "F", "{u}");
+    }
+    // También en una clave de la solución.
+    let sk = cambiar(&s, "\"formato\"", "\"\\uDE00x\": 1, \"formato\"");
+    assert_eq!(codigo_bytes(p.as_bytes(), sk.as_bytes()), "F");
+    // "kerf" y "k\u0065rf" son la misma clave.
+    let pd = cambiar(&p, "\"kerf\": 5,", "\"kerf\": 5, \"k\\u0065rf\": 5,");
+    assert_eq!(codigo_bytes(pd.as_bytes(), s.as_bytes()), "F");
+    let pe = cambiar(&p, "\"kerf\": 5,", "\"k\\u0065rf\": 5,");
+    assert_eq!(codigo_bytes(pe.as_bytes(), s.as_bytes()), "VALID");
+}
+
 #[test]
 fn anidamiento_excesivo() {
     let (p, s) = textos_libre();

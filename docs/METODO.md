@@ -197,7 +197,7 @@ Al terminar, ejecuta clippy y los tests y enséñame la salida.
   "hooks": {
     "PostToolUse": [
       { "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "cargo fmt --all 2>/dev/null; exit 0" }] }
+        "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && cargo fmt --all 2>/dev/null; for m in judge/*/Cargo.toml; do [ -f \"$m\" ] && cargo fmt --manifest-path \"$m\" 2>/dev/null; done; exit 0" }] }
     ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh" }] }
@@ -263,7 +263,7 @@ Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JS
 Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] en su Cargo.toml, con los mismos [workspace.lints] que el Cargo.toml raíz. Dependencias: solo serde y serde_json, fijadas en su propio Cargo.lock. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md; si FORMATO.md no lo define, usa una línea "VALID <caso>" o "ERROR <caso> <Rn> <motivo>" por caso y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. Anota en judge/validator-a/NOTAS.md cada decisión que REGLAS.md y FORMATO.md no fijen. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md, judge/validator-a/ y la sección [workspace.lints] de Cargo.toml.
 ```
 
-**Comprobación (terminal):** `cd judge/validator-a && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..`. Pasan los tests y clippy no da avisos. Commit.
+**Comprobación (terminal):** `cd judge/validator-a && cargo fmt --check && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..`. Pasan los tests y clippy no da avisos. Commit.
 
 **Decisiones del validador.** Si el Constructor ha tomado decisiones que `REGLAS.md` y `FORMATO.md` no fijaban (en un `NOTAS.md` o en su resumen final), llévalas a esos documentos antes de seguir. Así el otro validador parte de las mismas decisiones sin ver el código.
 
@@ -305,7 +305,7 @@ Sigue el bloque 3.4 de @docs/METODO.md. Implementa el validador B en judge/valid
 3. Cuando termine, sal con `/exit` y compruébalo en la terminal (sigues dentro de la copia):
 
 ```bash
-cd judge/validator-b && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..
+cd judge/validator-b && cargo fmt --check && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..
 ```
 
 4. Vuelve al proyecto, trae el validador y haz commit:
@@ -373,7 +373,7 @@ Sigue el bloque 3.8 de @docs/METODO.md. Crea el ejecutor del juez en judge/ con 
 **3.10 · Congelar.**
 
 ```text
-Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/, y un job que ejecute clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio).
+Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/, y un job que ejecute cargo fmt --check, clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio).
 ```
 
 `.claude/hooks/protect-judge.sh` (necesita `jq`):

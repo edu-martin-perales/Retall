@@ -22,7 +22,7 @@ Objeto raíz:
 |---|---|---|---|
 | `formato` | cadena | sí | Exactamente `"retall-pedido/1"`. |
 | `id` | identificador | sí | Nombre del pedido. |
-| `unidad` | cadena | sí | Etiqueta de la unidad, no vacía (R1). Cualquier texto UTF-8. |
+| `unidad` | cadena | sí | Etiqueta de la unidad, no vacía (R1): al menos un carácter, aunque sea un espacio o un carácter de control escapado. Cualquier texto UTF-8. |
 | `plancha` | objeto | sí | Ver abajo. |
 | `kerf` | entero | sí | K (R2). |
 | `corte` | cadena | sí | T. Valores admitidos en la v1: `"libre"`, `"g2"` (R5). Cualquier otra cadena, incluida `"g3"`, falla R5. |
@@ -280,14 +280,16 @@ Lo necesitan los dos validadores (3.3, 3.4) para que su salida sea comparable en
 ```
 
 - Cada par de rutas es un **caso**. Con `--lista`, el archivo se divide en líneas por LF y cada línea no vacía es `<ruta del pedido><TAB><ruta de la solución>`. Un CR en cualquier parte del archivo es error de uso (§5.5).
-- **Nombre del caso:** el nombre del archivo de la solución sin directorio y quitando un sufijo final `.json` exacto, en minúsculas (cualquier otra extensión, como `.JSON` o `.txt`, se conserva). Quien genere casos (ejecutor, generador de 3.5) usa nombres que cumplan el patrón de identificadores.
+- **Nombre del caso:** el nombre del archivo de la solución sin directorio y quitando un sufijo final `.json` exacto, en minúsculas (cualquier otra extensión, como `.JSON` o `.txt`, se conserva). El nombre del caso debe cumplir el patrón de identificadores (§1); si no, es error de uso (§5.5).
 - Un archivo que no se puede leer se informa como error de formato de ese caso, y el validador sigue con los demás.
+- Las rutas relativas, en los argumentos y en la lista, se resuelven desde el directorio de trabajo del validador.
 
 ### 5.2 Errores de formato
 
 Se informan como `ERROR <caso> F <motivo>`:
 
 - Documento que no es JSON válido en UTF-8, cuya raíz no es un objeto, con claves duplicadas en algún objeto o con más de 32 niveles de anidamiento (cada objeto o array cuenta un nivel; la raíz es el nivel 1).
+- Documento que empieza por BOM (U+FEFF), que contiene un escape `\uD800`–`\uDFFF` sin su pareja (alto seguido de bajo) o con claves duplicadas después de desescapar (`"kerf"` y `"k\u0065rf"` son la misma clave).
 - Campo obligatorio ausente, campo desconocido, `null` o tipo JSON incorrecto.
 - Entero con parte decimal o exponente, o fuera de [−2^63, 2^63 − 1].
 - Identificador que no cumple el patrón.
@@ -313,4 +315,6 @@ Los validadores evalúan todas las sumas y comparaciones de las reglas sin desbo
 
 ### 5.5 Resumen y código de salida
 
-Última línea: `RESUMEN validas=N invalidas=M`, con N + M = número de casos (un caso con R22 cuenta como inválido). Código de salida: 0 si todos los casos son válidos; 1 si alguno es inválido; 2 si hubo algún R22 o un error de uso (argumentos mal formados). Son errores de uso: sin argumentos; número impar de rutas; `--lista` sin archivo o con más argumentos; archivo de lista que no se puede leer o no es UTF-8; línea no vacía de la lista sin exactamente un TAB que separe dos rutas no vacías; CR en el archivo de lista (§5.1). Con error de uso no se escribe ninguna línea de caso ni `RESUMEN`, y el mensaje va a stderr. Así, el código 2 con `RESUMEN` indica R22, y sin `RESUMEN`, error de uso.
+Última línea: `RESUMEN validas=N invalidas=M`, con N + M = número de casos (un caso con R22 cuenta como inválido). Código de salida: 0 si todos los casos son válidos; 1 si alguno es inválido; 2 si hubo algún R22 o un error de uso (argumentos mal formados). Son errores de uso: ningún caso (sin argumentos, o una lista sin líneas no vacías); número impar de rutas; `--lista` sin archivo o con más argumentos; cualquier argumento que empiece por `--` salvo `--lista` como primer argumento; archivo de lista que no se puede leer o no es UTF-8; línea no vacía de la lista sin exactamente un TAB que separe dos rutas no vacías; CR en el archivo de lista (§5.1); nombre de caso que no cumple el patrón (§5.1). Con error de uso no se escribe ninguna línea de caso ni `RESUMEN`, y el mensaje va a stderr. Así, el código 2 con `RESUMEN` indica R22, y sin `RESUMEN`, error de uso.
+
+Si no se puede escribir la salida, el validador termina con código 2 y no se garantiza `RESUMEN`. Cualquier código de salida distinto de 0, 1 y 2 (por ejemplo, un pánico) es un fallo del validador.

@@ -15,4 +15,3 @@ cargo test --locked
 2. **R16 en nodos profundos.** R16 se comprueba en todos los nodos internos, también los de profundidad > 2. Así, un nodo profundo que además incumple R16 se informa como R16 (antes que R18).
 3. **R17 en profundidad ≥ 3.** R17 no restringe la orientación ahí; esos nodos los rechaza R18.
 4. **Hojas repetidas.** Dos hojas que apuntan a la misma colocación no pueden empezar las dos en su esquina, así que ese caso sale como R19, que va antes que R20.
-5. **Profundidad.** Un documento con más anidamiento que el límite de recursión de serde_json (128) también es F.

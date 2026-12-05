@@ -109,9 +109,39 @@ pub fn linea(caso: &str, resultado: &Result<(), Fallo>) -> String {
     }
 }
 
+/// Patrón de identificadores de FORMATO.md §1.
+fn es_identificador(s: &str) -> bool {
+    (1..=64).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// Casos de la invocación, o el motivo del error de uso (FORMATO.md §5.5).
 fn casos_de_argumentos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, String> {
-    if args.is_empty() {
-        return Err("sin argumentos".into());
+    let casos = rutas_de_argumentos(args)?;
+    if casos.is_empty() {
+        return Err("ningún caso".into());
+    }
+    for (_, solucion) in &casos {
+        let nombre = nombre_caso(solucion);
+        if !es_identificador(&nombre) {
+            return Err(format!(
+                "el nombre de caso {nombre:?} de {} no cumple el patrón de identificadores",
+                solucion.to_string_lossy()
+            ));
+        }
+    }
+    Ok(casos)
+}
+
+fn rutas_de_argumentos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+    for (i, a) in args.iter().enumerate() {
+        if a.as_encoded_bytes().starts_with(b"--") && !(i == 0 && a == "--lista") {
+            return Err(format!(
+                "argumento no admitido: {} (solo --lista como primer argumento)",
+                a.to_string_lossy()
+            ));
+        }
     }
     if args.first().is_some_and(|a| a == "--lista") {
         let [_, archivo] = args else {

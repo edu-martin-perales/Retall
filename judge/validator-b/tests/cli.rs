@@ -3,8 +3,9 @@
 
 mod comun;
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 fn ejemplos() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/ejemplos"))
@@ -111,16 +112,6 @@ fn lista_valida() {
 }
 
 #[test]
-fn lista_vacia() {
-    let d = tmp("lista-vacia");
-    let f = d.join("lista");
-    std::fs::write(&f, "\n\n").unwrap();
-    let o = ejecutar([PathBuf::from("--lista"), f]);
-    assert_eq!(salida(&o), "RESUMEN validas=0 invalidas=0\n");
-    assert_eq!(o.status.code(), Some(0));
-}
-
-#[test]
 fn nombres_de_caso_y_codigo_1() {
     let d = tmp("nombres");
     let s = std::fs::read(sl()).unwrap();
@@ -169,17 +160,7 @@ fn una_linea_por_caso_con_regla() {
 }
 
 #[test]
-fn lista_como_ruta_si_no_es_el_primer_argumento() {
-    // `--lista` en otra posición es una ruta más (aquí, ilegible: F).
-    let o = ejecutar([pl(), PathBuf::from("--lista")]);
-    let texto = salida(&o);
-    assert!(texto.starts_with("ERROR --lista F "), "{texto}");
-    assert_eq!(o.status.code(), Some(1));
-}
-
-#[test]
 fn ejecutar_en_proceso() {
-    use std::ffi::OsString;
     let mut out = Vec::new();
     let mut err = Vec::new();
     let args: Vec<OsString> = vec![pl().into(), sl().into()];
@@ -189,4 +170,101 @@ fn ejecutar_en_proceso() {
         "VALID ejemplo-libre.solucion\nRESUMEN validas=1 invalidas=0\n"
     );
     assert!(err.is_empty());
+}
+
+/// FORMATO.md §5.5: ningún caso y argumentos que empiezan por `--` (salvo `--lista` como
+/// primer argumento) son errores de uso.
+#[test]
+fn errores_de_uso_sin_casos_y_argumentos_con_guiones() {
+    let d = tmp("sin-casos");
+    let vacia = d.join("vacia");
+    std::fs::write(&vacia, "").unwrap();
+    let solo_lf = d.join("solo-lf");
+    std::fs::write(&solo_lf, "\n\n").unwrap();
+    let o = |s: &str| PathBuf::from(s);
+    for args in [
+        vec![o("--lista"), vacia.clone()],
+        vec![o("--lista"), solo_lf],
+        vec![pl(), o("--lista")],
+        vec![pl(), sl(), o("--lista"), vacia],
+        vec![o("--lista"), o("--lista")],
+        vec![o("--lista=x"), pl()],
+        vec![o("--"), pl(), sl()],
+        vec![o("--otro"), pl(), sl()],
+        vec![pl(), o("--solucion.json")],
+    ] {
+        error_de_uso(&ejecutar(&args));
+    }
+    // Un solo guion no es una opción: es una ruta (ilegible, F).
+    let r = ejecutar([pl(), o("-x.json")]);
+    assert!(salida(&r).starts_with("ERROR -x F "), "{}", salida(&r));
+    assert_eq!(r.status.code(), Some(1));
+}
+
+/// FORMATO.md §5.1: un nombre de caso que no cumple el patrón de identificadores es error
+/// de uso, aunque otros casos sean correctos y aunque el archivo no exista.
+#[test]
+fn nombre_de_caso_fuera_del_patron_es_error_de_uso() {
+    let d = tmp("nombres-malos");
+    let largo = format!("{}.json", "a".repeat(65));
+    let nombres = ["con espacio.json", "ñ.json", ".json", "a+b.json", "tab\t.json", &largo];
+    for nombre in nombres {
+        let malo = d.join(nombre);
+        error_de_uso(&ejecutar([pl(), sl(), pl(), malo.clone()]));
+        let l = d.join("lista");
+        std::fs::write(&l, format!("{}\t{}\n", pl().display(), malo.display())).unwrap();
+        error_de_uso(&ejecutar([PathBuf::from("--lista"), l]));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        error_de_uso(&ejecutar([
+            pl().into_os_string(),
+            OsString::from_vec(b"no-utf8-\xff.json".to_vec()),
+        ]));
+    }
+    // 64 caracteres sí cumplen el patrón.
+    let s = d.join(format!("{}.json", "b".repeat(64)));
+    std::fs::copy(sl(), &s).unwrap();
+    let r = ejecutar([pl(), s]);
+    assert_eq!(
+        salida(&r),
+        format!("VALID {}\nRESUMEN validas=1 invalidas=0\n", "b".repeat(64))
+    );
+    assert_eq!(r.status.code(), Some(0));
+}
+
+/// FORMATO.md §5.1: las rutas relativas, en los argumentos y en la lista, se resuelven
+/// desde el directorio de trabajo, no desde el de la lista.
+#[test]
+fn rutas_relativas_desde_el_directorio_de_trabajo() {
+    let d = tmp("relativas");
+    std::fs::create_dir_all(d.join("sub")).unwrap();
+    std::fs::copy(pl(), d.join("p.json")).unwrap();
+    std::fs::copy(sl(), d.join("s.json")).unwrap();
+    std::fs::write(d.join("sub/lista"), "p.json\ts.json\n").unwrap();
+    for args in [["p.json", "s.json"], ["--lista", "sub/lista"]] {
+        let r = Command::new(env!("CARGO_BIN_EXE_validator-b"))
+            .args(args)
+            .current_dir(&d)
+            .output()
+            .unwrap();
+        assert_eq!(salida(&r), "VALID s\nRESUMEN validas=1 invalidas=0\n", "{args:?}");
+        assert_eq!(r.status.code(), Some(0), "{args:?}");
+    }
+}
+
+/// FORMATO.md §5.5: si no se puede escribir la salida, código 2 (nunca otro, como el de un
+/// pánico).
+#[test]
+fn salida_que_no_se_puede_escribir_codigo_2() {
+    let (lector, escritor) = std::io::pipe().unwrap();
+    drop(lector);
+    let status = Command::new(env!("CARGO_BIN_EXE_validator-b"))
+        .args([pl(), sl()])
+        .stdout(escritor)
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert_eq!(status.code(), Some(2));
 }

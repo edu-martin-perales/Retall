@@ -4,7 +4,7 @@
   "hooks": {
     "PostToolUse": [
       { "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "cargo fmt --all 2>/dev/null; exit 0" }] }
+        "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && cargo fmt --all 2>/dev/null; for m in judge/*/Cargo.toml; do [ -f \"$m\" ] && cargo fmt --manifest-path \"$m\" 2>/dev/null; done; exit 0" }] }
     ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh" }] }

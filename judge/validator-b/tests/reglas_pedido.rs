@@ -37,6 +37,15 @@ fn r1_unidad() {
     con(&["unidad"], json!(""), "R1");
 }
 
+/// FORMATO.md §2.1: «no vacía» es al menos un carácter, aunque sea un espacio o un
+/// carácter de control escapado.
+#[test]
+fn r1_unidad_de_un_caracter_cualquiera() {
+    for u in [" ", "\u{0}", "\t", "\n", "\u{1f}"] {
+        con(&["unidad"], json!(u), "VALID");
+    }
+}
+
 #[test]
 fn r2_valido_en_los_limites() {
     // W = H = w = h = K = MAXMED.
