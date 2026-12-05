@@ -260,7 +260,7 @@ Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JS
 **3.3 · Validador A.**
 
 ```text
-Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] en su Cargo.toml, con los mismos [workspace.lints] que el Cargo.toml raíz. Dependencias: solo serde y serde_json, fijadas en su propio Cargo.lock. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md; si FORMATO.md no lo define, usa una línea "VALID <caso>" o "ERROR <caso> <Rn> <motivo>" por caso y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md y judge/validator-a/.
+Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] en su Cargo.toml, con los mismos [workspace.lints] que el Cargo.toml raíz. Dependencias: solo serde y serde_json, fijadas en su propio Cargo.lock. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md; si FORMATO.md no lo define, usa una línea "VALID <caso>" o "ERROR <caso> <Rn> <motivo>" por caso y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. Anota en judge/validator-a/NOTAS.md cada decisión que REGLAS.md y FORMATO.md no fijen. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md, judge/validator-a/ y la sección [workspace.lints] de Cargo.toml.
 ```
 
 **Comprobación (terminal):** `cd judge/validator-a && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..`. Pasan los tests y clippy no da avisos. Commit.
@@ -286,7 +286,9 @@ Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresp
 
 4. Terminal: `git add judge && git commit -m "Juez: decisiones de los validadores"`.
 
-**3.4 · Validador B.** Se escribe en una copia del proyecto sin el validador A y sin historial de git. Las reglas `deny` de lectura no frenan todo lo que Bash puede leer (por ejemplo `grep -r` o un script), y desde el historial `git show` llega al código de A. Antes, haz commit de las decisiones de 3.3. En la terminal, desde la carpeta del proyecto:
+**3.4 · Validador B.** Lo escribe una sesión que nunca ha visto el A, en una copia del proyecto que solo contiene las reglas, el formato, el método y la configuración de Rust. Una regla `deny` no basta: Bash puede leer con `grep -r` o con un script, y `git show` llega al código de A desde el historial. Antes, haz el commit de las decisiones de 3.3.
+
+1. Terminal, en la carpeta del proyecto. Crea la copia al lado (`<proyecto>-b`) y abre Claude Code dentro:
 
 ```bash
 B=../$(basename "$PWD")-b && rm -rf "$B" && mkdir "$B"
@@ -294,14 +296,27 @@ git archive HEAD Cargo.toml clippy.toml rust-toolchain.toml docs/METODO.md judge
 cd "$B" && git init -q && git add -A && git commit -qm "Base del validador B" && claude
 ```
 
-Pega el prompt de 3.3 cambiando "A" por "B" y `validator-a` por `validator-b`, y haz la comprobación de 3.3 dentro de la copia (con `validator-b`). Después, en la carpeta del proyecto, trae el validador:
+2. En ese Claude Code:
+
+```text
+Sigue el bloque 3.4 de @docs/METODO.md. Implementa el validador B en judge/validator-b como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] en su Cargo.toml, con los mismos [workspace.lints] que el Cargo.toml raíz. Dependencias: solo serde y serde_json, fijadas en su propio Cargo.lock. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md. Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. Anota en judge/validator-b/NOTAS.md cada decisión que REGLAS.md y FORMATO.md no fijen. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md, judge/validator-b/ y la sección [workspace.lints] de Cargo.toml.
+```
+
+3. Cuando termine, sal con `/exit` y compruébalo en la terminal (sigues dentro de la copia):
 
 ```bash
+cd judge/validator-b && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..
+```
+
+4. Vuelve al proyecto, trae el validador y haz commit:
+
+```bash
+cd ../$(basename "$PWD" -b)
 rsync -a --exclude target ../$(basename "$PWD")-b/judge/validator-b judge/
 git add judge/validator-b && git commit -m "Juez: validador B (3.4)"
 ```
 
-Por último, haz el paso «Decisiones del validador» de 3.3 con el `NOTAS.md` de B, en la carpeta del proyecto.
+5. Haz el paso «Decisiones del validador» de 3.3 con `judge/validator-b/NOTAS.md`.
 
 **3.5 · Comparación de los dos validadores.**
 
