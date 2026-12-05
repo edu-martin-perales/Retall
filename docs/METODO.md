@@ -281,7 +281,7 @@ Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para jud
 
 ```text
 Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
-<pega los textos aprobados>
+<pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
 ```
 
 4. Terminal: `git add judge && git commit -m "Juez: decisiones de los validadores"`.
@@ -333,7 +333,7 @@ Bloque 3.4: decide cada una de estas cuestiones del validador B y dame el texto 
 
 ```text
 Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
-<pega los textos aprobados>
+<pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
 ```
 
 5.4. Terminal: `git add judge && git commit -m "Juez: decisiones del validador B"`. La carpeta `<proyecto>-b` ya no hace falta: puedes borrarla.
