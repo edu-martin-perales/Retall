@@ -280,3 +280,95 @@ fn salida_que_no_se_puede_escribir_codigo_2() {
         .unwrap();
     assert_eq!(status.code(), Some(2));
 }
+
+/// FORMATO.md §5.1: el nombre del caso es el último segmento de la ruta tal como se escribe,
+/// sin normalizarla. Una ruta que acaba en `/` da un nombre vacío (error de uso).
+#[test]
+fn nombre_de_caso_es_el_ultimo_segmento_sin_normalizar() {
+    let d = tmp("segmento");
+    std::fs::copy(sl(), d.join("caso.json")).unwrap();
+    let ds = d.to_str().unwrap();
+    for ruta in [format!("{ds}/caso.json/"), format!("{ds}//")] {
+        error_de_uso(&ejecutar([pl(), PathBuf::from(&ruta)]));
+        let l = d.join("lista");
+        std::fs::write(&l, format!("{}\t{ruta}\n", pl().display())).unwrap();
+        error_de_uso(&ejecutar([PathBuf::from("--lista"), l]));
+    }
+    let r = ejecutar([pl(), PathBuf::from(format!("{ds}/./caso.json"))]);
+    assert_eq!(salida(&r), "VALID caso\nRESUMEN validas=1 invalidas=0\n");
+    assert_eq!(r.status.code(), Some(0));
+}
+
+/// FORMATO.md §5.1 y §5.5: un nombre de caso `.` o `..` es error de uso, aunque cumpla el
+/// patrón de identificadores.
+#[test]
+fn nombre_de_caso_punto_o_dos_puntos_es_error_de_uso() {
+    let d = tmp("puntos");
+    let ds = d.to_str().unwrap();
+    for ruta in [
+        ".".to_owned(),
+        "..".to_owned(),
+        format!("{ds}/."),
+        format!("{ds}/.."),
+        format!("{ds}/..json"),
+        format!("{ds}/...json"),
+    ] {
+        error_de_uso(&ejecutar([pl(), PathBuf::from(&ruta)]));
+        let l = d.join("lista");
+        std::fs::write(&l, format!("{}\t{ruta}\n", pl().display())).unwrap();
+        error_de_uso(&ejecutar([PathBuf::from("--lista"), l]));
+    }
+}
+
+/// FORMATO.md §5.5: con código 0 o 1, la última línea es siempre `RESUMEN`.
+#[test]
+fn codigo_0_o_1_siempre_con_resumen() {
+    let d = tmp("resumen");
+    let malo = d.join("malo.json");
+    std::fs::write(&malo, "{").unwrap();
+    for (solucion, esperado) in [(sl(), 0), (malo, 1)] {
+        let r = ejecutar([pl(), solucion]);
+        let texto = salida(&r);
+        assert_eq!(r.status.code(), Some(esperado), "{texto}");
+        let ultima = texto.lines().last().unwrap_or("");
+        assert!(ultima.starts_with("RESUMEN validas="), "{texto}");
+        assert!(texto.ends_with('\n'), "{texto}");
+    }
+}
+
+/// Caso judge/casos/ataque-1 (3.6, ronda 1). FORMATO.md §5.5: si no se puede
+/// escribir la salida, el código es 2. Se prueba con stdout cerrado (`>&-`) y
+/// con stdout de solo lectura; con stdout en /dev/null la escritura funciona y
+/// el código es 0.
+#[test]
+fn ataque_1_stdout_cerrado_o_de_solo_lectura() {
+    let casos = Path::new(env!("CARGO_MANIFEST_DIR")).join("../casos");
+    let p = casos.join("ataque-1.pedido.json");
+    let s = casos.join("ataque-1.solucion.json");
+    let bin = env!("CARGO_BIN_EXE_validator-b");
+    let codigo = |c: &mut Command| c.stderr(Stdio::null()).status().unwrap().code();
+    let mut cerrado = Command::new("sh");
+    cerrado
+        .arg("-c")
+        .arg(r#"exec "$@" >&-"#)
+        .arg("sh")
+        .arg(bin)
+        .arg(&p)
+        .arg(&s);
+    assert_eq!(codigo(&mut cerrado), Some(2));
+    let mut lectura = Command::new(bin);
+    lectura
+        .arg(&p)
+        .arg(&s)
+        .stdout(std::fs::File::open(&p).unwrap());
+    assert_eq!(codigo(&mut lectura), Some(2));
+    let mut nulo = Command::new(bin);
+    nulo.arg(&p).arg(&s).stdout(Stdio::null());
+    assert_eq!(codigo(&mut nulo), Some(0));
+    let r = ejecutar([p, s]);
+    assert_eq!(
+        salida(&r),
+        "VALID ataque-1.solucion\nRESUMEN validas=1 invalidas=0\n"
+    );
+    assert_eq!(r.status.code(), Some(0));
+}

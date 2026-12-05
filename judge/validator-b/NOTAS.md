@@ -19,8 +19,9 @@ Cada punto indica qué hace el validador B. Si el validador A decide otra cosa, 
 ## Contrato de la CLI (FORMATO.md §5)
 
 9. **Líneas de la lista.** Una línea solo con espacios no es vacía, así que es error de uso (no tiene TAB). La última línea puede no acabar en LF.
-10. **Nombre del caso.** Si la ruta de la solución no tiene nombre de archivo (por ejemplo, acaba en `..`), el nombre del caso es la ruta completa. Los caracteres de control del motivo se sustituyen por `?`, para que cada caso ocupe una sola línea.
+10. **Motivo.** Los caracteres de control del motivo se sustituyen por `?`, para que cada caso ocupe una sola línea.
 11. **Archivos ilegibles.** Un directorio pasado como pedido o solución es un archivo ilegible (`F`). La solución solo se intenta leer si el pedido cumple su formato y R1–R6; si no se puede leer, es `F` de la solución.
+11b. **Stdout cerrado (ataque-1).** Antes de `main`, el runtime de Rust reabre un descriptor 1 cerrado sobre `/dev/null` en lectura y escritura. B lo detecta (descriptor 1 que es `/dev/null` y admite lecturas) y sale con 2 sin escribir; también sale con 2 si stdout es de solo lectura. Así `1<>/dev/null` da 2, y `>/dev/null`, el código normal.
 
 ## Construcción
 

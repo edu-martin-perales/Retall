@@ -74,12 +74,12 @@ pub fn validar_bytes(pedido: &[u8], solucion: &[u8]) -> Result<(), Fallo> {
     validar(Ok(pedido.to_vec()), || Ok(solucion.to_vec()))
 }
 
-/// Nombre del caso: nombre del archivo de la solución sin directorio ni extensión `.json`.
+/// Nombre del caso: último segmento de la ruta de la solución tal como se escribe (lo que
+/// sigue a la última `/`, sin normalizar la ruta), sin un sufijo final `.json` exacto.
 pub fn nombre_caso(ruta_solucion: &Path) -> String {
-    let nombre = ruta_solucion
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| ruta_solucion.to_string_lossy().into_owned());
+    let bytes = ruta_solucion.as_os_str().as_encoded_bytes();
+    let segmento = bytes.rsplit(|&b| b == b'/').next().unwrap_or(bytes);
+    let nombre = String::from_utf8_lossy(segmento).into_owned();
     match nombre.strip_suffix(".json") {
         Some(base) => base.to_owned(),
         None => nombre,

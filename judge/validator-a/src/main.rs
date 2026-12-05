@@ -22,9 +22,9 @@ fn casos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, String> {
     }
     for (_, solucion) in &v {
         let nombre = nombre_caso(solucion);
-        if !es_identificador(&nombre) {
+        if !es_identificador(&nombre) || nombre == "." || nombre == ".." {
             return Err(format!(
-                "el nombre del caso {nombre:?} ({}) no cumple ^[A-Za-z0-9._-]{{1,64}}$",
+                "el nombre del caso {nombre:?} ({}) no cumple ^[A-Za-z0-9._-]{{1,64}}$ o es . o ..",
                 solucion.display()
             ));
         }
@@ -93,7 +93,38 @@ fn leer(ruta: &Path) -> Result<Vec<u8>, String> {
     fs::read(ruta).map_err(|e| format!("no se puede leer {}: {e}", ruta.display()))
 }
 
+/// Salida estándar como archivo propio, o `None` si no se puede escribir (FORMATO.md §5.5:
+/// código 2).
+///
+/// - `std::io::Stdout` descarta en silencio los EBADF (descriptor 1 abierto solo para
+///   lectura); escribir en una copia del descriptor sí los informa.
+/// - Si el descriptor 1 llega cerrado, el runtime de Rust lo abre sobre `/dev/null` en modo
+///   lectura y escritura antes de `main`, y las escrituras «funcionan». Una redirección
+///   `>/dev/null` de la shell lo abre solo para escritura, así que un descriptor 1 que es
+///   `/dev/null` y además se puede leer se trata como cerrado.
+#[cfg(unix)]
+fn salida_estandar() -> Option<Box<dyn Write>> {
+    use std::io::Read;
+    use std::os::fd::AsFd;
+    use std::os::unix::fs::MetadataExt;
+    let mut f = fs::File::from(std::io::stdout().as_fd().try_clone_to_owned().ok()?);
+    let m = f.metadata().ok()?;
+    let nulo = fs::metadata("/dev/null").ok()?;
+    if m.dev() == nulo.dev() && m.ino() == nulo.ino() && f.read(&mut [0u8; 1]).is_ok() {
+        return None;
+    }
+    Some(Box::new(std::io::BufWriter::new(f)))
+}
+
+#[cfg(not(unix))]
+fn salida_estandar() -> Option<Box<dyn Write>> {
+    Some(Box::new(std::io::BufWriter::new(std::io::stdout())))
+}
+
 fn main() -> ExitCode {
+    let Some(mut out) = salida_estandar() else {
+        return ExitCode::from(2);
+    };
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let casos = match casos(&args) {
         Ok(c) => c,
@@ -103,7 +134,6 @@ fn main() -> ExitCode {
         }
     };
 
-    let mut out = std::io::stdout().lock();
     let (mut validas, mut invalidas, mut fallo_juez) = (0usize, 0usize, false);
     for (pedido, solucion) in &casos {
         let r = validar(leer(pedido), || leer(solucion));

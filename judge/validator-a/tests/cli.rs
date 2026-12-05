@@ -303,3 +303,99 @@ fn salida_que_no_se_puede_escribir_codigo_2() {
         .unwrap();
     assert_eq!(status.code(), Some(2));
 }
+
+/// FORMATO.md §5.1: el nombre del caso es el último segmento de la ruta tal como se escribe,
+/// sin normalizarla. Una ruta que acaba en `/` da un nombre vacío (error de uso).
+#[test]
+fn nombre_de_caso_es_el_ultimo_segmento_sin_normalizar() {
+    let pedido = ejemplo("pedido-libre.json");
+    let d = tmp("segmento");
+    fs::create_dir_all(&d).unwrap();
+    fs::copy(ejemplo("solucion-libre.json"), d.join("caso.json")).unwrap();
+    let d = d.to_str().unwrap();
+    for ruta in [format!("{d}/caso.json/"), format!("{d}//")] {
+        error_de_uso([pedido.as_str(), ruta.as_str()]);
+        let l = tmp("segmento.tsv");
+        fs::write(&l, format!("{pedido}\t{ruta}\n")).unwrap();
+        error_de_uso([OsString::from("--lista"), l.into_os_string()]);
+    }
+    let (out, code) = correr(&[&pedido, &format!("{d}/./caso.json")]);
+    assert_eq!(out, "VALID caso\nRESUMEN validas=1 invalidas=0\n");
+    assert_eq!(code, 0);
+}
+
+/// FORMATO.md §5.1 y §5.5: un nombre de caso `.` o `..` es error de uso, aunque cumpla el
+/// patrón de identificadores.
+#[test]
+fn nombre_de_caso_punto_o_dos_puntos_es_error_de_uso() {
+    let pedido = ejemplo("pedido-libre.json");
+    let d = tmp("puntos");
+    fs::create_dir_all(&d).unwrap();
+    let d = d.to_str().unwrap();
+    for ruta in [
+        ".".to_owned(),
+        "..".to_owned(),
+        format!("{d}/."),
+        format!("{d}/.."),
+        format!("{d}/..json"),
+        format!("{d}/...json"),
+    ] {
+        error_de_uso([pedido.as_str(), ruta.as_str()]);
+        let l = tmp("puntos.tsv");
+        fs::write(&l, format!("{pedido}\t{ruta}\n")).unwrap();
+        error_de_uso([OsString::from("--lista"), l.into_os_string()]);
+    }
+}
+
+/// FORMATO.md §5.5: con código 0 o 1, la última línea es siempre `RESUMEN`.
+#[test]
+fn codigo_0_o_1_siempre_con_resumen() {
+    let pedido = ejemplo("pedido-libre.json");
+    let malo = tmp("resumen-malo.json");
+    fs::write(&malo, "{").unwrap();
+    for (solucion, esperado) in [
+        (ejemplo("solucion-libre.json"), 0),
+        (malo.to_str().unwrap().to_owned(), 1),
+    ] {
+        let (out, code) = correr(&[&pedido, &solucion]);
+        assert_eq!(code, esperado, "{out}");
+        let ultima = out.lines().last().unwrap_or("");
+        assert!(ultima.starts_with("RESUMEN validas="), "{out}");
+        assert!(out.ends_with('\n'), "{out}");
+    }
+}
+
+/// judge/casos/ataque-1 (ronda 1 de 3.6). FORMATO.md §5.5: si no se puede escribir la salida,
+/// código 2. Con el descriptor 1 cerrado (`>&-`) o abierto solo para lectura, el validador no
+/// puede escribir y no debe salir con 0. Con `>/dev/null` sí puede: código 0.
+#[test]
+fn ataque_1_salida_cerrada_o_de_solo_lectura_codigo_2() {
+    let casos = format!("{}/../casos", env!("CARGO_MANIFEST_DIR"));
+    let pedido = format!("{casos}/ataque-1.pedido.json");
+    let solucion = format!("{casos}/ataque-1.solucion.json");
+    let cerrado = Command::new("/bin/sh")
+        .args(["-c", "exec \"$0\" \"$@\" >&-", BIN, &pedido, &solucion])
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert_eq!(cerrado.code(), Some(2));
+    let solo_lectura = Command::new(BIN)
+        .args([&pedido, &solucion])
+        .stdout(fs::File::open(&pedido).unwrap())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert_eq!(solo_lectura.code(), Some(2));
+    let nulo = Command::new(BIN)
+        .args([&pedido, &solucion])
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
+    assert_eq!(nulo.code(), Some(0));
+    let (out, code) = correr(&[&pedido, &solucion]);
+    assert_eq!(
+        out,
+        "VALID ataque-1.solucion\nRESUMEN validas=1 invalidas=0\n"
+    );
+    assert_eq!(code, 0);
+}

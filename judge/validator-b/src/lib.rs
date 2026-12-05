@@ -82,14 +82,14 @@ pub fn validar_rutas(pedido: &Path, solucion: &Path) -> Result<(), Fallo> {
     validar(&bytes, || leer(solucion))
 }
 
-/// Nombre del caso: nombre del archivo de la solución sin directorio y sin un
+/// Nombre del caso: último segmento de la ruta de la solución tal como se
+/// escribe (lo que sigue a la última `/`, sin normalizar la ruta) y sin un
 /// sufijo final `.json` exacto (FORMATO.md §5.1).
 #[must_use]
 pub fn nombre_caso(solucion: &Path) -> String {
-    let base = solucion.file_name().map_or_else(
-        || solucion.as_os_str().to_string_lossy(),
-        |n| n.to_string_lossy(),
-    );
+    let bytes = solucion.as_os_str().as_encoded_bytes();
+    let segmento = bytes.rsplit(|&b| b == b'/').next().unwrap_or(bytes);
+    let base = String::from_utf8_lossy(segmento);
     let base = base.strip_suffix(".json").unwrap_or(&base);
     una_linea(base)
 }
@@ -125,9 +125,9 @@ fn casos_de_argumentos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, Str
     }
     for (_, solucion) in &casos {
         let nombre = nombre_caso(solucion);
-        if !es_identificador(&nombre) {
+        if !es_identificador(&nombre) || nombre == "." || nombre == ".." {
             return Err(format!(
-                "el nombre de caso {nombre:?} de {} no cumple el patrón de identificadores",
+                "el nombre de caso {nombre:?} de {} no cumple el patrón de identificadores o es . o ..",
                 solucion.to_string_lossy()
             ));
         }
