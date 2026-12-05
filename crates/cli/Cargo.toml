@@ -1,0 +1,15 @@
+[package]
+name = "retall"
+description = "CLI de retall: lee un pedido JSON y escribe la solución en JSON y SVG."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "retall"
+path = "src/main.rs"
+
+[lints]
+workspace = true

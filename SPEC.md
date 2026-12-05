@@ -167,7 +167,7 @@ Cada fase pasa antes por las cinco preguntas de autonomía de Anthropic: qué es
 ### 4.3 Plataformas objetivo
 
 - **macOS arm64:** compila, pasa los tests y ejecuta el juez. Es la única plataforma del juez oficial (§4.4).
-- **`aarch64-unknown-linux-gnu` (contenedor de los agentes) y el triple de Linux de la CI (cuestión A11):** compila, pasa los tests y ejecuta el juez rápido y la no regresión. No se usa para el juez oficial.
+- **`aarch64-unknown-linux-gnu` (contenedor de los agentes) y `x86_64-unknown-linux-gnu` (CI, `ubuntu-24.04`; cuestión A11, resuelta):** compila, pasa los tests y ejecuta el juez rápido y la no regresión. No se usa para el juez oficial.
 - **`wasm32-unknown-unknown`:** solo el crate `core`, que debe compilar (lo comprueba la CI). La demo web ejecutable llega en la v1.1.
 
 ### 4.4 Máquina de referencia del juez oficial
@@ -243,7 +243,7 @@ Se resuelven antes de la fase indicada.
 | A8 | **Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum. | Importar datos |
 | A9 | **Conjunto de control oculto**: tamaño, generadores, y ruta y permisos del archivo de la semilla secreta en el Mac de referencia. | Primer juez oficial |
 | A10 | Si algún conjunto no es redistribuible: ¿cómo lo obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)? | Importar datos |
-| A11 | Triple de Linux de la CI. | Entorno (bloque 2) |
+| A11 | ~~Triple de Linux de la CI.~~ Resuelta: `x86_64-unknown-linux-gnu` (§4.3). | Entorno (bloque 2) |
 | A12 | Rango máximo de las medidas (ancho del entero). | Validador |
 | A13 | Otras reglas de dominio de C9 para la v1 (p. ej. pieza mínima cortable, veta), cada una con valor neutro. | Validador |
 | A14 | Medida única de coste para sesiones interactivas y para el bucle (p. ej. ejecutar también las interactivas con salida JSON o usar la telemetría oficial). | Piloto (bloque 6) |

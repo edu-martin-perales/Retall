@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lints:
+    name: Formato, Clippy y lista blanca
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain de rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Formato
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Dependencias directas en la lista blanca (SPEC.md §4.1)
+        run: |
+          fuera=$(cargo metadata --locked --format-version 1 --no-deps | jq -r '
+            ["serde", "serde_json", "clap", "rand", "rand_chacha"] as $ok
+            | .packages[] | .name as $crate | .dependencies[] | select(.path == null)
+            | .name as $n | select(if $n == "proptest" then .kind != "dev" else ($ok | any(.[]; . == $n)) | not end)
+            | "\($crate) -> \(.name) (\(.kind // "normal"))"')
+          if [ -n "$fuera" ]; then
+            echo "Dependencias directas fuera de la lista blanca (proptest solo como dev):"
+            echo "$fuera"
+            exit 1
+          fi
+
+  tests:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # SPEC.md §4.3 y A11: macOS arm64 y x86_64-unknown-linux-gnu.
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain de rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Compilar
+        run: cargo build --locked --all-targets
+      - name: Tests (incluye doctests)
+        run: cargo test --locked
+
+  wasm:
+    name: retall-core para wasm32 (O11)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain de rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Compilar retall-core para wasm32-unknown-unknown
+        run: cargo build --locked -p retall-core --target wasm32-unknown-unknown
