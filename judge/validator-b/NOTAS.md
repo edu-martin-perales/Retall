@@ -19,7 +19,7 @@ Cada punto indica qué hace el validador B. Si el validador A decide otra cosa, 
 ## Contrato de la CLI (FORMATO.md §5)
 
 9. **Líneas de la lista.** Una línea solo con espacios no es vacía, así que es error de uso (no tiene TAB). La última línea puede no acabar en LF.
-10. **Motivo.** Los caracteres de control del motivo se sustituyen por `?`, para que cada caso ocupe una sola línea.
+10. **Motivo.** Todos los caracteres de control del motivo, no solo LF y CR, se sustituyen por `?`.
 11. **Archivos ilegibles.** Un directorio pasado como pedido o solución es un archivo ilegible (`F`). La solución solo se intenta leer si el pedido cumple su formato y R1–R6; si no se puede leer, es `F` de la solución.
 
 ## Construcción

@@ -401,8 +401,18 @@ Si el script muestra algún `DESACUERDO`, no se hace el commit: abre una sesión
 **3.7 · Datos de referencia.**
 
 ```text
-Sigue el bloque 3.7 de @docs/METODO.md. Importa las instancias y los valores de referencia que indica SPEC.md en judge/datos/. Para cada conjunto anota fuente, licencia y checksum, y para cada valor su tipo (óptimo demostrado, mejor solución conocida o cota inferior) y su publicación. Escribe el lector del formato original y un test que compruebe el recuento de instancias y piezas. Solo valores: nunca guardes soluciones publicadas. Si la licencia de un conjunto no permite redistribuirlo, no lo subas: crea un script de descarga con verificación de checksum y avísame.
+Sigue el bloque 3.7 de @docs/METODO.md. Importa en judge/datos/ las instancias y los valores de referencia que indica SPEC.md. Si una fuente no se puede descargar (por ejemplo, un artículo de pago), no la sustituyas por otra ni por lo que recuerdes: para y dime qué archivo necesito conseguir y dónde dejarlo. Antes de transcribir, comprueba que la variante de cada fuente (tipo de corte, recorte, rotación) coincide con judge/REGLAS.md y que las clases se emparejan como dice SPEC.md; si algo no coincide, para y avísame. Para cada conjunto anota fuente, licencia y checksum, y para cada valor su tipo (óptimo demostrado, mejor conocida o cota inferior), su publicación, tabla y fila. Si la publicación da totales o medias, comprueba que tus valores los reproducen. Escribe el lector del formato original y un test que compruebe el recuento de instancias y piezas. Solo valores: nunca guardes soluciones publicadas. Si la licencia de un conjunto no permite redistribuirlo, no lo subas: crea un script de descarga con verificación de checksum y avísame. Si SPEC.md pide un conjunto de control generado, implementa en judge/ los generadores que necesita, a partir de sus publicaciones. Al terminar, marca en SPEC.md las cuestiones abiertas que queden resueltas.
 ```
+
+Si la sesión para porque le falta una publicación, consíguela (por ejemplo, desde la biblioteca de tu universidad), déjala donde te diga y vuelve a lanzar el prompt en una sesión nueva. Commit: `git add judge SPEC.md && git commit -m "Juez: datos de referencia (3.7)"`.
+
+**Verificación de la transcripción.** Un valor mal copiado hace que el juez mida mal para siempre, así que otra sesión lo transcribe de nuevo sin ver el primero. Sesión nueva:
+
+```text
+Sigue el bloque 3.7 de @docs/METODO.md. Sin leer los valores de referencia que hay en judge/datos/, transcribe otra vez desde las publicaciones originales los valores que indica SPEC.md, a judge/datos/verificacion.tsv (variante, clase, n, valor, tipo, publicación, tabla y fila). Después compáralos con los de judge/datos/ y enséñame cada diferencia. No corrijas nada.
+```
+
+Si hay diferencias, mira tú el valor en la publicación y pide a Claude Code que corrija el que esté mal. Commit: `git add judge && git commit -m "Juez: transcripción verificada (3.7)"`.
 
 **3.8 · Ejecutor del juez.**
 
