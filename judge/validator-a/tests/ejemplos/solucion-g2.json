@@ -1,0 +1,38 @@
+{
+  "formato": "retall-solucion/1",
+  "pedido": "ejemplo-g2",
+  "planchas": [
+    {
+      "colocaciones": [
+        { "pieza": "A", "x": 10,  "y": 15,  "girada": false },
+        { "pieza": "A", "x": 415, "y": 15,  "girada": true },
+        { "pieza": "B", "x": 10,  "y": 420, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          {
+            "desde": 15, "hasta": 415,
+            "tipo": "corte",
+            "cortes": "verticales",
+            "hijos": [
+              { "desde": 10,  "hasta": 410, "tipo": "pieza", "colocacion": 0 },
+              { "desde": 415, "hasta": 715, "tipo": "pieza", "colocacion": 1 },
+              { "desde": 720, "hasta": 980, "tipo": "desperdicio" }
+            ]
+          },
+          { "desde": 420, "hasta": 620, "tipo": "pieza", "colocacion": 2 },
+          { "desde": 625, "hasta": 695, "tipo": "desperdicio" }
+        ]
+      }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "D", "x": 10, "y": 15, "girada": false }
+      ],
+      "arbol": { "tipo": "pieza", "colocacion": 0 }
+    }
+  ],
+  "aprovechamiento": { "num": 959600, "den": 1319200 }
+}
