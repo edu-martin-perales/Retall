@@ -42,6 +42,14 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 
 **Regla de uso.** Si en cualquier bloque no sabes qué responder o qué significa algo, copia la pregunta literal (con sus opciones) en el chat del Asesor. No respondas a ciegas.
 
+**Convenciones de ejecución.**
+
+- Bloques `bash`: en la terminal normal (el indicador acaba en `%`). Bloques `text`: se pegan en Claude Code (el indicador es `❯`) o en el chat del Asesor, según diga el paso.
+- Un prompt por mensaje. Espera su respuesta y revisa el diff antes de enviar el siguiente.
+- Cada paso numerado empieza en una sesión nueva de Claude Code (`/exit` y `claude`, o `/clear`).
+- Tras cualquier cambio en `SPEC.md`, pide: *«busca en SPEC.md referencias que este cambio haya dejado desfasadas o contradictorias y corrígelas»*.
+- Cada cambio de este documento se vuelve a exportar a `docs/METODO.md` del proyecto, con un commit.
+
 **Antes de empezar.** Exporta este documento a Markdown: es el archivo que adjuntarás al Asesor.
 
 ## Bloque 0 · Asesor
@@ -71,6 +79,15 @@ Responde "Listo" y la lista de bloques del método.
 **Puerta:** responde "Listo" y enumera los bloques 0 a 8.
 
 **Uso posterior.** Cada vez, empieza el mensaje con `Bloque N:` y pega la pregunta, el documento o el log tal cual.
+
+**Segunda opinión.** Cuando una respuesta del Asesor cambie `SPEC.md`, las métricas o las reglas del juez, no la apruebes con una sola opinión. Abre otro chat nuevo con el prompt de este bloque y el documento, y pégale la propuesta:
+
+```text
+Bloque N: otro asesor propone lo siguiente. Revísalo como si no lo hubieras escrito tú: verifica las afirmaciones marcadas como [Oficial], busca contradicciones con SPEC.md y con los criterios, y señala lo que aceptarías, lo que corregirías (con el texto exacto) y lo que falta por verificar.
+<pega la propuesta y, si la cambia, SPEC.md>
+```
+
+Si los dos asesores coinciden, aprueba. Si discrepan, pega la crítica en el primer chat y pídele que la responda; decides tú con las dos respuestas delante.
 
 ## Bloque 1 · Especificar
 
@@ -196,8 +213,8 @@ fp=$( { git rev-parse HEAD 2>/dev/null
         git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
       } | git hash-object --stdin )
 [ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
-cargo clippy --all-targets --quiet -- -D warnings 1>&2 || exit 2
-cargo test --quiet 1>&2 || exit 2
+cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || exit 2
+cargo test --locked --quiet 1>&2 || exit 2
 if [ -x judge/fast.sh ]; then judge/fast.sh 1>&2 || exit 2; fi
 echo "$fp" > .git/stop-ok
 exit 0
@@ -537,7 +554,7 @@ Los aplican la skill `especificar-proyecto` y el Asesor en cada decisión. Se co
 1. **C1 · Alcance mínimo.** La v1 es el subconjunto más pequeño con juez objetivo y valor real. El resto va a versiones posteriores o a «Fuera de alcance»; nada se descarta en silencio. *(Base: Anthropic, harnesses de larga duración)*
 2. **C2 · Versiones, no fases.** `SPEC.md` habla de versiones (v1, v1.1, v2) para no confundirlas con los bloques del método.
 3. **C3 · Solo alto nivel.** Objetivos y restricciones, nunca pasos de implementación. *(Base: Carlini; Anthropic, diseño de harness)*
-4. **C4 · Juez en cuatro niveles.** Validez 100 % como requisito duro, métrica principal de capacidad, métrica secundaria y no regresión. *(Base: Anthropic, evals)*
+4. **C4 · Juez en cuatro niveles.** Validez 100 % como requisito duro, métrica principal de capacidad, métrica secundaria y no regresión. Antes de fijar una métrica frente a referencias externas, se comprueba que las fuentes publican valores con la granularidad que exige (por instancia o por grupo), para qué variantes y con qué definición; si no, la métrica se redefine en ese momento. *(Base: Anthropic, evals)*
 5. **C5 · Métricas sin puntos ciegos.** Los agregados se desglosan por clase. Cada referencia lleva su tipo (óptimo demostrado, mejor conocido, cota inferior) y su fuente, y cada tipo tiene su propia cifra; nunca se suman tipos distintos. Pregunta obligatoria: «¿cómo podría un agente mejorar la cifra sin mejorar el resultado real?». *(Base: Carlini)*
 6. **C6 · Presupuesto y reproducibilidad.** Límite de tiempo o iteraciones por caso, hilos, semilla fija y máquina de referencia. La no regresión usa un presupuesto de iteraciones, que no depende de la carga de la máquina.
 7. **C7 · Dos jueces.** Uno oficial y completo; otro rápido con una muestra fija por agente, distinta entre agentes; y la no regresión completa, periódica, para detectar el sobreajuste a la muestra. *(Base: Carlini)*
