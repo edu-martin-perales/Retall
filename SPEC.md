@@ -258,4 +258,4 @@ Se resuelven antes de la fase indicada.
 | A12 | Rango máximo de las medidas (ancho del entero). | Validador |
 | A13 | Otras reglas de dominio de C9 para la v1 (p. ej. pieza mínima cortable, veta), cada una con valor neutro. | Validador |
 | A14 | Medida única de coste para sesiones interactivas y para el bucle (p. ej. ejecutar también las interactivas con salida JSON o usar la telemetría oficial). | Piloto (bloque 6) |
-| A15 | Redondeo de los porcentajes de aprovechamiento mostrados (número de decimales y modo de redondeo). | Formato (`judge/FORMATO.md`) |
+| A15 | ~~Redondeo de los porcentajes de aprovechamiento mostrados.~~ Resuelta: dos decimales truncando hacia abajo (`judge/FORMATO.md` §4). | Formato (`judge/FORMATO.md`) |

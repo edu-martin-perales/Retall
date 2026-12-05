@@ -251,7 +251,7 @@ Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JS
 **3.3 · Validador A.**
 
 ```text
-Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Dependencias: solo serde y serde_json. Entrada: pedido y solución en JSON. Salida: una línea por caso, "VALID <caso>" o "ERROR <caso> <Rn> <motivo>", y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md y judge/validator-a/.
+Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] vacío en su Cargo.toml. Dependencias: solo serde y serde_json. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md; si FORMATO.md no lo define, usa una línea "VALID <caso>" o "ERROR <caso> <Rn> <motivo>" por caso y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md y judge/validator-a/.
 ```
 
 **3.4 · Validador B.** Arranca Claude Code sin acceso al validador A:
