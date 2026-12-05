@@ -40,3 +40,20 @@ Cada línea de «Ataques» es un caso en que algún validador se equivoca según
 - Oráculo independiente de R7–R21 (Python, comprobación de pares por fuerza bruta) frente a A y B en unos 17 600 pares de tres semillas: árboles `g2` aleatorios con recortes, piezas giradas, raíz hoja, hojas «desperdicio», varias planchas, márgenes y kerf de 0 a 5·10^5, medidas hasta MAXMED, y perturbaciones (intervalos ±1 y ±K, extremos de i64, orientación cambiada, hijos quitados o fusionados, índices de colocación fuera de rango, colocaciones duplicadas, `x`/`y` ±1 y en los extremos, `girada` cambiada, `num`/`den` ±1, piezas inexistentes, `arbol` ausente): 0 desacuerdos con el oráculo salvo enteros fuera de i64 que producía el propio generador (F correcto en los dos).
 - R16/R17/R18 a profundidad 3 con particiones válidas e inválidas (un hijo, hijo vacío, orientación horizontal y vertical): R16 antes que R18, R17 solo en profundidades 1 y 2.
 - Salida: `>/dev/null` (solo escritura), `1<>archivo` regular y `>&-` (entonces código 2; con el texto de §5.5 que decide C3 el correcto es el de los casos, ver ataque-1).
+
+## Ronda 3 (2026-12-05)
+
+### Ataques
+
+Ninguno.
+
+### Cuestiones (REGLAS.md y FORMATO.md no lo deciden)
+
+- **C5 · Error al escribir en stderr.** FORMATO.md §5.5 dice qué hacer si falla una escritura en la salida (código 2), pero no habla de stderr, donde va el mensaje de un error de uso. Con stderr sobre una tubería cuyo lector ya cerró (EPIPE) y un error de uso (`validator-{a,b} --nada`), A sale con **101**: `eprintln!` entra en pánico al fallar la escritura. B sale con **2** (ignora el error de stderr). §5.5 dice que cualquier código distinto de 0, 1 y 2 es un fallo del validador, pero es una forma de invocarlo que el ejecutor seguramente no usará. Hay que decidir si un error al escribir en stderr da 2 o queda fuera del contrato. Reproducción: Python, `os.pipe()`, cerrar el extremo de lectura y pasar el de escritura como `stderr`.
+- **C6 · «Una línea» y separadores de línea Unicode.** FORMATO.md §5.3 exige una sola línea por caso y deja el motivo como «texto libre de una línea», pero no define qué separa líneas. Los dos validadores sustituyen los caracteres de control (A por espacio, B por `?`), pero U+2028 y U+2029 no son caracteres de control y pasan tal cual. A copia en el motivo textos del documento (por ejemplo `pedido.formato es "…"`, el valor de `corte` o el nombre de un campo desconocido) y B copia las claves duplicadas o desconocidas. Con `"formato": "x VALID y"` en el pedido, A escribe `ERROR u2028 F pedido.formato es "x<U+2028>VALID y", …`. Si el ejecutor (3.8) divide la salida solo por LF, es una línea y no pasa nada. Si usa algo como `str.splitlines()` de Python, que también corta en U+2028, U+2029, U+0085, VT, FF y FS/GS/RS, aparece una línea falsa que empieza por `VALID y`. Hay que decidir si las líneas se separan solo por LF (y el lector lo cumple) o si el validador debe sustituir también U+2028/U+2029 en el motivo.
+
+### Probado sin éxito (los dos validadores aciertan y coinciden)
+
+- Barrido de R13/R14 a escala: 400 pedidos `libre` con rejillas de hasta 3 600 piezas iguales, kerf 0, 1, 3 o 1 000, márgenes distintos y una pieza movida ±1 en `x` o `y` (solape de 1 unidad, kerf 1 unidad corto o fuera de U), frente a un oráculo propio: 0 desacuerdos (248 VALID, 92 R14, 54 R13, 4 R12, 2 R11).
+- Nombres de caso `.json`, `..json`, `...json`, `x/.json` y `--x.json`: error de uso en los dos, sin líneas de caso (§5.1 y §5.5). `a.JSON` da el caso `a.JSON` y `-.json` el caso `-`.
+- Revisión del código de A y B contra REGLAS.md y FORMATO.md: la normalización de `-0` de A (fuera de cadenas, sin tocar exponentes) no convierte un documento inválido en válido; el barrido por eventos de B (cierres antes que aperturas en la misma `x`, intervalos activos disjuntos) equivale a la definición de «separados con K»; R16–R20 se comprueban en todas las planchas en orden numérico en los dos; la solución no se lee si el pedido falla F o R1–R6.

@@ -396,7 +396,7 @@ judge/gen/comparar-validadores.sh 10000 1 && judge/gen/comparar-validadores.sh 1
 
 Si el script muestra algún `DESACUERDO`, no se hace el commit: abre una sesión nueva con el prompt del paso 4.
 
-Repite desde el paso 1 hasta que una ronda no encuentre ningún ataque nuevo.
+**Cuándo parar.** Repite desde el paso 1 hasta que una ronda no encuentre ataques nuevos. Si esa ronda deja cuestiones, resuélvelas con el paso 3 y haz el paso 5. Si en el paso 3c hubo que cambiar el código de algún validador, haz una ronda más; si solo cambiaron los documentos, el 3.6 ha terminado.
 
 **3.7 · Datos de referencia.**
 
