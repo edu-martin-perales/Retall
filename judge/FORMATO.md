@@ -1,0 +1,316 @@
+# judge/FORMATO.md — Formato de pedido y solución de retall v1
+
+Congelado con `judge/`. Define el JSON exacto del **pedido** (entrada) y de la **solución** (salida), y lo que `judge/REGLAS.md` deja a este documento. El solver lo implementa y no puede redefinirlo. Los nombres de las magnitudes (W, H, mI, K, a_p…) son los de las definiciones de `REGLAS.md`.
+
+## 1. Convenciones generales
+
+- **Codificación:** UTF-8, JSON según RFC 8259. La raíz de cada documento es un objeto.
+- **Campos exactos:** cada objeto tiene exactamente los campos que define este documento. Falta un campo obligatorio o sobra uno desconocido → error de formato. `null` no es un valor válido en ningún campo. El orden de los campos y los espacios en blanco son libres.
+- **Enteros:** toda medida, posición, cantidad, índice y término de fracción es un literal entero JSON sin parte decimal ni exponente (`10`, nunca `10.0` ni `1e1`), con valor en [−2^63, 2^63 − 1]. Los rangos útiles los fijan las reglas: un entero dentro de ese intervalo pero fuera del rango de una regla (por ejemplo, un ancho negativo o una `x` mayor que MAXMED) se informa con **esa regla**, no como error de formato.
+- **Unidad:** todas las medidas son enteros en la unidad que declara el pedido (R1). No hay conversiones.
+- **Identificadores:** cadenas que cumplen `^[A-Za-z0-9._-]{1,64}$`. Se comparan byte a byte (distinguen mayúsculas).
+- **Ejes y origen** (lo que deja abierto `REGLAS.md`, Definiciones): el origen (0, 0) es la **esquina inferior izquierda** de la plancha. `x` crece hacia la derecha (dirección del ancho W) e `y` hacia arriba (dirección del alto H). Por tanto, mI es el margen de `x = 0`, mD el de `x = W`, mInf el de `y = 0` y mSup el de `y = H`. La posición `(x, y)` de una colocación es la esquina inferior izquierda de su huella R_p.
+- **SVG:** como SVG tiene la `y` hacia abajo, el dibujo de una huella usa `y_svg = H − y_p − b_p`, con el mismo `x`. Las coordenadas del JSON nunca se invierten.
+
+## 2. Pedido
+
+### 2.1 Campos
+
+Objeto raíz:
+
+| Campo | Tipo | Obligatorio | Significado (regla) |
+|---|---|---|---|
+| `formato` | cadena | sí | Exactamente `"retall-pedido/1"`. |
+| `id` | identificador | sí | Nombre del pedido. |
+| `unidad` | cadena | sí | Etiqueta de la unidad, no vacía (R1). Cualquier texto UTF-8. |
+| `plancha` | objeto | sí | Ver abajo. |
+| `kerf` | entero | sí | K (R2). |
+| `corte` | cadena | sí | T. Valores admitidos en la v1: `"libre"`, `"g2"` (R5). Cualquier otra cadena, incluida `"g3"`, falla R5. |
+| `piezas` | array de objetos | sí | Tipos de pieza, en cualquier orden. Un array vacío no viola ninguna regla del pedido, pero ninguna solución puede ser válida (R7 exige al menos una colocación). |
+
+`plancha`:
+
+| Campo | Tipo | Obligatorio | Significado |
+|---|---|---|---|
+| `ancho` | entero | sí | W |
+| `alto` | entero | sí | H |
+| `margenes` | objeto | no | Si falta, los cuatro márgenes valen 0. Si está, lleva los cuatro campos. |
+
+`plancha.margenes`:
+
+| Campo | Tipo | Obligatorio | Significado |
+|---|---|---|---|
+| `izquierdo` | entero | sí | mI (lado `x = 0`) |
+| `derecho` | entero | sí | mD (lado `x = W`) |
+| `inferior` | entero | sí | mInf (lado `y = 0`) |
+| `superior` | entero | sí | mSup (lado `y = H`) |
+
+Cada elemento de `piezas`:
+
+| Campo | Tipo | Obligatorio | Significado |
+|---|---|---|---|
+| `id` | identificador | sí | Identificador del tipo, único en el pedido (R6). |
+| `ancho` | entero | sí | w_i, medida en `x` sin girar. |
+| `alto` | entero | sí | h_i, medida en `y` sin girar. |
+| `cantidad` | entero | sí | q_i |
+| `giro` | cadena | sí | g_i: `"fija"` o `"giro90"`. Otro valor → error de formato. |
+
+### 2.2 Ejemplo de pedido (corte libre)
+
+Márgenes distintos en cada lado, kerf, una pieza que puede girar y una cuadrada fija.
+
+```json
+{
+  "formato": "retall-pedido/1",
+  "id": "ejemplo-libre",
+  "unidad": "mm",
+  "plancha": {
+    "ancho": 1000,
+    "alto": 700,
+    "margenes": { "izquierdo": 10, "derecho": 20, "inferior": 15, "superior": 5 }
+  },
+  "kerf": 5,
+  "corte": "libre",
+  "piezas": [
+    { "id": "A", "ancho": 400, "alto": 300, "cantidad": 2, "giro": "giro90" },
+    { "id": "B", "ancho": 300, "alto": 200, "cantidad": 3, "giro": "fija" },
+    { "id": "C", "ancho": 200, "alto": 200, "cantidad": 1, "giro": "fija" }
+  ]
+}
+```
+
+Área útil U = [10, 980] × [15, 695]; Wu = 970, Hu = 680.
+
+### 2.3 Pedidos derivados de las instancias de benchmark
+
+El lector del formato 2DPackLib (paso 3.7) produce, por cada instancia y variante, un pedido con:
+
+- `unidad`: `"u"` (2DPackLib no declara unidad).
+- `kerf`: 0. `margenes`: ausente (todos 0).
+- `corte` y `giro` según la variante: `libre-fija` → `"libre"` y todas `"fija"`; `libre-90` → `"libre"` y todas `"giro90"`; `g2-fija` → `"g2"` y todas `"fija"`; `g2-90` → `"g2"` y todas `"giro90"`.
+- `id`: `<instancia>.<variante>`, donde `<instancia>` es el nombre que asigna el lector de 3.7 (por ejemplo, `cl01_020_01.g2-90`).
+- Piezas: un tipo por línea de ítems del archivo original, en su orden, con `id` `p1`, `p2`, …
+
+## 3. Solución
+
+### 3.1 Campos
+
+Objeto raíz:
+
+| Campo | Tipo | Obligatorio | Significado (regla) |
+|---|---|---|---|
+| `formato` | cadena | sí | Exactamente `"retall-solucion/1"`. |
+| `pedido` | identificador | sí | Debe ser igual al `id` del pedido con el que se valida; si no, error de formato. |
+| `planchas` | array de objetos | sí | n = longitud del array. La plancha k es el elemento de índice k (numeración 0..n−1 de R7). |
+| `aprovechamiento` | objeto | sí | Fracción exacta (R21). |
+
+Cada elemento de `planchas`:
+
+| Campo | Tipo | Obligatorio | Significado |
+|---|---|---|---|
+| `colocaciones` | array de objetos | sí | Colocaciones de esa plancha (k_p = índice de la plancha). |
+| `arbol` | nodo | solo si `corte = "g2"` | Árbol de corte (R15–R20). Si `corte = "libre"`, el campo está prohibido (error de formato). Si `corte = "g2"` y falta, falla R15. |
+
+Cada elemento de `colocaciones`:
+
+| Campo | Tipo | Obligatorio | Significado |
+|---|---|---|---|
+| `pieza` | identificador | sí | `id` de un tipo del pedido (R8). |
+| `x` | entero | sí | x_p (R11, R12) |
+| `y` | entero | sí | y_p (R11, R12) |
+| `girada` | booleano | sí | r_p: `true` = girada 90° (huella a_p = h_i, b_p = w_i). El sentido del giro es irrelevante para un rectángulo. |
+
+`aprovechamiento`:
+
+| Campo | Tipo | Obligatorio | Significado |
+|---|---|---|---|
+| `num` | entero | sí | Σ_p (a_p × b_p), sin simplificar (R21). |
+| `den` | entero | sí | n × Wu × Hu, sin simplificar (R21). |
+
+Nada más: semillas, tiempos, versión del solver u otros metadatos no van en la solución (el ejecutor los guarda en sus logs). Así dos soluciones iguales son iguales byte a byte (O6) si el serializador es determinista.
+
+### 3.2 Árbol de corte (solo `corte = "g2"`)
+
+Un **nodo** es un objeto con un campo `tipo` y los campos que ese tipo exige:
+
+| `tipo` | Campos además de `tipo` | Qué es |
+|---|---|---|
+| `"corte"` | `cortes`, `hijos` | Nodo interno (R16). `cortes`: `"horizontales"` (líneas de `y` constante; los hijos se suceden en `y`) o `"verticales"` (líneas de `x` constante; los hijos se suceden en `x`). Otro valor → error de formato. `hijos`: array de nodos, en orden creciente de coordenada. |
+| `"pieza"` | `colocacion` | Hoja «pieza» (R19). `colocacion` es el índice (desde 0) de una colocación en el array `colocaciones` de **la misma plancha**. |
+| `"desperdicio"` | ninguno | Hoja «desperdicio» (R19). |
+
+Otro valor de `tipo` → error de formato.
+
+**Intervalos.** Todo nodo que no sea la raíz lleva además `desde` y `hasta` (enteros): su intervalo [s_j, e_j] en el eje que delimitan los cortes de su padre (R16). Su longitud es `hasta − desde`. En el otro eje ocupa toda la región del padre. La raíz no lleva `desde` ni `hasta` (si los lleva, error de formato; si un hijo no los lleva, error de formato): su región es siempre U, y así se cumple la parte «la raíz es la región U» de R15.
+
+**Región de un nodo.** La raíz tiene la región U. Un hijo de un nodo con `cortes = "horizontales"` tiene región [x0 del padre, x1 del padre] × [`desde`, `hasta`]; uno de un nodo con `"verticales"`, [`desde`, `hasta`] × [y0 del padre, y1 del padre].
+
+**Profundidad.** La raíz tiene profundidad 1; sus hijos, 2; los hijos de estos, 3 (R17, R18).
+
+**Correspondencia hoja–colocación (R20).** La hoja «pieza» toma la huella de la colocación a la que apunta su índice, así que las coordenadas de hoja y colocación son las mismas por construcción. R20 se comprueba así: cada `colocacion` es un índice válido de la plancha y cada colocación de la plancha la referencia exactamente una hoja. Un índice fuera de rango o negativo falla R20. R19 se evalúa solo sobre las hojas con índice válido.
+
+### 3.3 Ejemplo de solución (corte libre, pedido 2.2)
+
+```json
+{
+  "formato": "retall-solucion/1",
+  "pedido": "ejemplo-libre",
+  "planchas": [
+    {
+      "colocaciones": [
+        { "pieza": "A", "x": 10,  "y": 15,  "girada": false },
+        { "pieza": "A", "x": 415, "y": 15,  "girada": true },
+        { "pieza": "B", "x": 10,  "y": 320, "girada": false },
+        { "pieza": "B", "x": 415, "y": 420, "girada": false },
+        { "pieza": "C", "x": 720, "y": 15,  "girada": false }
+      ]
+    },
+    {
+      "colocaciones": [
+        { "pieza": "B", "x": 10, "y": 15, "girada": false }
+      ]
+    }
+  ],
+  "aprovechamiento": { "num": 460000, "den": 1319200 }
+}
+```
+
+Comprobación: huellas en la plancha 0: A [10,410]×[15,315]; A girada [415,715]×[15,415]; B [10,310]×[320,520]; B [415,715]×[420,620]; C [720,920]×[15,215]. Todas dentro de U y separadas al menos K = 5 (por ejemplo, 410 + 5 ≤ 415 y 315 + 5 ≤ 320). num = 2 × 120 000 + 3 × 60 000 + 40 000 = 460 000; den = 2 × 970 × 680 = 1 319 200. Aprovechamiento mostrado: 34.86% (ver §4).
+
+### 3.4 Ejemplo de solución de guillotina de 2 etapas (todos sus casos especiales)
+
+Pedido: igual que el de 2.2 salvo `id`, `corte` y `piezas`:
+
+```json
+{
+  "formato": "retall-pedido/1",
+  "id": "ejemplo-g2",
+  "unidad": "mm",
+  "plancha": {
+    "ancho": 1000,
+    "alto": 700,
+    "margenes": { "izquierdo": 10, "derecho": 20, "inferior": 15, "superior": 5 }
+  },
+  "kerf": 5,
+  "corte": "g2",
+  "piezas": [
+    { "id": "A", "ancho": 400, "alto": 300, "cantidad": 2, "giro": "giro90" },
+    { "id": "B", "ancho": 300, "alto": 200, "cantidad": 1, "giro": "fija" },
+    { "id": "D", "ancho": 970, "alto": 680, "cantidad": 1, "giro": "fija" }
+  ]
+}
+```
+
+Solución:
+
+```json
+{
+  "formato": "retall-solucion/1",
+  "pedido": "ejemplo-g2",
+  "planchas": [
+    {
+      "colocaciones": [
+        { "pieza": "A", "x": 10,  "y": 15,  "girada": false },
+        { "pieza": "A", "x": 415, "y": 15,  "girada": true },
+        { "pieza": "B", "x": 10,  "y": 420, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          {
+            "desde": 15, "hasta": 415,
+            "tipo": "corte",
+            "cortes": "verticales",
+            "hijos": [
+              { "desde": 10,  "hasta": 410, "tipo": "pieza", "colocacion": 0 },
+              { "desde": 415, "hasta": 715, "tipo": "pieza", "colocacion": 1 },
+              { "desde": 720, "hasta": 980, "tipo": "desperdicio" }
+            ]
+          },
+          { "desde": 420, "hasta": 620, "tipo": "pieza", "colocacion": 2 },
+          { "desde": 625, "hasta": 695, "tipo": "desperdicio" }
+        ]
+      }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "D", "x": 10, "y": 15, "girada": false }
+      ],
+      "arbol": { "tipo": "pieza", "colocacion": 0 }
+    }
+  ],
+  "aprovechamiento": { "num": 959600, "den": 1319200 }
+}
+```
+
+Casos especiales que cubre:
+
+| Caso | Dónde |
+|---|---|
+| Raíz con cortes horizontales y kerf entre franjas (s_{j+1} = e_j + K) | Plancha 0: franjas [15,415], [420,620], [625,695]; 415 + 5 = 420, 620 + 5 = 625; empieza en 15 = mInf y acaba en 695 = H − mSup. |
+| Nodo de profundidad 2 con cortes verticales y kerf | Franja [15,415]: hijos [10,410], [415,715], [720,980]; acaba en 980 = W − mD. |
+| Hoja «pieza» de profundidad 3 con recorte en `y` | Colocación 0: huella [10,410]×[15,315] en la hoja [10,410]×[15,415]: coincide en `x`, 300 ≤ 400 en `y`. |
+| Hoja «pieza» de profundidad 3 exacta y girada | Colocación 1: A girada, huella [415,715]×[15,415] = hoja. |
+| Hoja «pieza» de profundidad 2 (franja sin cortes verticales) con recorte en `x` | Colocación 2: huella [10,310]×[420,620] en la hoja [10,980]×[420,620]: coincide en `y`, 300 ≤ 970 en `x`. |
+| Hoja «desperdicio» de profundidad 3 | [720,980] dentro de la franja [15,415]. |
+| Hoja «desperdicio» de profundidad 2 | Franja [625,695]. |
+| Raíz que es una hoja «pieza» (huella = U) | Plancha 1: D, huella [10,980]×[15,695] = U. |
+| Márgenes distintos en los cuatro lados | Pedido. |
+
+num = 2 × 120 000 + 60 000 + 659 600 = 959 600; den = 2 × 970 × 680 = 1 319 200. Aprovechamiento mostrado: 72.74%.
+
+## 4. Porcentaje de aprovechamiento mostrado (cuestión A15)
+
+Cualquier porcentaje que muestren la CLI, el SVG o los informes se deriva de la fracción `num/den` así:
+
+- Centésimas de punto porcentual, **truncando** hacia abajo: `c = ⌊num × 10 000 / den⌋`, calculado en enteros sin desbordamiento (por ejemplo, u128).
+- Texto: `⌊c / 100⌋`, un punto, `c mod 100` con dos cifras, y `%`, sin espacio. Ejemplos: 460000/1319200 → `34.86%`; 959600/1319200 → `72.74%`; 1/1 → `100.00%`.
+- Se trunca para no mostrar nunca más aprovechamiento del real (no aparece `100.00%` salvo que lo sea).
+
+## 5. Contrato del validador
+
+Lo necesitan los dos validadores (3.3, 3.4) para que su salida sea comparable en 3.5.
+
+### 5.1 Invocación
+
+```
+<validador> <pedido.json> <solucion.json> [<pedido.json> <solucion.json> ...]
+<validador> --lista <archivo>
+```
+
+- Cada par de rutas es un **caso**. Con `--lista`, cada línea no vacía del archivo es `<ruta del pedido><TAB><ruta de la solución>`.
+- **Nombre del caso:** el nombre del archivo de la solución sin directorio y sin la extensión `.json`. Quien genere casos (ejecutor, generador de 3.5) usa nombres que cumplan el patrón de identificadores.
+- Un archivo que no se puede leer se informa como error de formato de ese caso, y el validador sigue con los demás.
+
+### 5.2 Errores de formato
+
+Se informan como `ERROR <caso> F <motivo>`:
+
+- Documento que no es JSON válido en UTF-8, cuya raíz no es un objeto, con claves duplicadas en algún objeto o con más de 32 niveles de anidamiento (cada objeto o array cuenta un nivel; la raíz es el nivel 1).
+- Campo obligatorio ausente, campo desconocido, `null` o tipo JSON incorrecto.
+- Entero con parte decimal o exponente, o fuera de [−2^63, 2^63 − 1].
+- Identificador que no cumple el patrón.
+- `formato` distinto del indicado; `giro`, `cortes` o `tipo` fuera de sus valores.
+- `pedido` de la solución distinto del `id` del pedido.
+- `arbol` presente con `corte = "libre"`; `desde`/`hasta` en la raíz o ausentes en otro nodo.
+
+### 5.3 Qué regla se informa
+
+Para cada caso se escribe **una sola línea**: `VALID <caso>` o `ERROR <caso> <código> <motivo>`. Si hay varios fallos, se informa el **primero** en este orden:
+
+1. Formato del pedido (`F`).
+2. R1, R2, …, R6, en orden numérico. Si alguna falla, la solución no se lee.
+3. Formato de la solución (`F`).
+4. R7, R8, …, R21, en orden numérico. Cada regla se comprueba en **todas** las planchas antes de pasar a la siguiente, así que se informa la regla de número más bajo que falle en cualquier parte de la solución.
+5. R22.
+
+El `<motivo>` es texto libre de una línea. Al comparar validadores (3.5) se comparan el veredicto y el código (`F`, `R1`…`R22`), no el motivo.
+
+### 5.4 Aritmética
+
+Los validadores evalúan todas las sumas y comparaciones de las reglas sin desbordamiento posible (por ejemplo, en i128). Esto importa sobre todo en R16, donde `desde` y `hasta` pueden valer hasta 2^63 − 1 en una solución hostil.
+
+### 5.5 Resumen y código de salida
+
+Última línea: `RESUMEN validas=N invalidas=M`, con N + M = número de casos (un caso con R22 cuenta como inválido). Código de salida: 0 si todos los casos son válidos; 1 si alguno es inválido; 2 si hubo algún R22 o un error de uso (argumentos mal formados).

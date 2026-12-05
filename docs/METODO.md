@@ -245,7 +245,7 @@ Decide las ambigüedades, guarda el archivo en `judge/REGLAS.md` y haz commit. E
 **3.2 · Formato.**
 
 ```text
-Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JSON exacto de la entrada (pedido) y de la salida (solución) a partir de SPEC.md y judge/REGLAS.md, con un ejemplo de cada uno. Todas las medidas como enteros en la unidad que declare la entrada. No escribas código.
+Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JSON exacto de la entrada (pedido) y de la salida (solución) a partir de SPEC.md y judge/REGLAS.md, con un ejemplo de cada uno. Todas las medidas como enteros en la unidad que declare la entrada. Incluye todo lo que judge/REGLAS.md deja para este documento y cada estructura que REGLAS.md exige declarar en la salida (por ejemplo, el árbol de corte o una fracción exacta). Añade un ejemplo de salida más por cada variante con estructura propia, que use todos sus casos especiales. No escribas código.
 ```
 
 **3.3 · Validador A.**
