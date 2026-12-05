@@ -51,6 +51,7 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 - Cada cambio de este documento se vuelve a exportar a `docs/METODO.md` del proyecto, con un commit.
 - Cuando cambie este documento, adjunta el nuevo export en el chat del Asesor. Si cambia el Anexo A, cópialo también en `CRITERIOS.md` de la skill (1.1).
 - Al cerrar un paso, marca como resueltas en `SPEC.md` las cuestiones abiertas cuyo «antes de» sea ese paso, con dónde quedan resueltas.
+- Si Claude Code te propone un siguiente paso o un comando distinto del método, sigue el método. Si dudas, pégale ambas cosas al Asesor.
 
 **Antes de empezar.** Exporta este documento a Markdown: es el archivo que adjuntarás al Asesor.
 
@@ -264,7 +265,24 @@ Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/valid
 
 **Comprobación (terminal):** `cd judge/validator-a && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..`. Pasan los tests y clippy no da avisos. Commit.
 
-**Decisiones del validador.** Si el Constructor ha tomado decisiones que `REGLAS.md` y `FORMATO.md` no fijaban (en un `NOTAS.md` o en su resumen final), no pases a 3.4 sin llevarlas a esos documentos. Pégaselas al Asesor con `Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md`. Si cambian reglas, pide la segunda opinión. Copia los textos aprobados y haz commit. Así el validador B parte de las mismas decisiones sin ver el código de A. Si alguna decisión aprobada difiere de lo que hace A, la comparación de 3.5 lo detectará.
+**Decisiones del validador.** Si el Constructor ha tomado decisiones que `REGLAS.md` y `FORMATO.md` no fijaban (en un `NOTAS.md` o en su resumen final), llévalas a esos documentos antes de seguir. Así el otro validador parte de las mismas decisiones sin ver el código.
+
+1. Al Asesor, con el `NOTAS.md` completo (no el resumen):
+
+```text
+Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md.
+<pega el NOTAS.md del validador>
+```
+
+2. Si algún texto cambia una regla de `REGLAS.md`, pide la segunda opinión (bloque 0).
+3. En una sesión nueva de Claude Code:
+
+```text
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto.
+<pega los textos aprobados>
+```
+
+4. Terminal: `git add judge && git commit -m "Juez: decisiones de los validadores"`.
 
 **3.4 · Validador B.** Se escribe en una copia del proyecto sin el validador A y sin historial de git. Las reglas `deny` de lectura no frenan todo lo que Bash puede leer (por ejemplo `grep -r` o un script), y desde el historial `git show` llega al código de A. Antes, haz commit de las decisiones de 3.3. En la terminal, desde la carpeta del proyecto:
 
@@ -274,12 +292,14 @@ git archive HEAD Cargo.toml clippy.toml rust-toolchain.toml docs/METODO.md judge
 cd "$B" && git init -q && git add -A && git commit -qm "Base del validador B" && claude
 ```
 
-Pega el prompt de 3.3 cambiando "A" por "B" y `validator-a` por `validator-b`. Haz con B la comprobación y el paso de decisiones de 3.3; las decisiones nuevas van a `FORMATO.md` o `REGLAS.md` del proyecto, no de la copia. Después, en la carpeta del proyecto:
+Pega el prompt de 3.3 cambiando "A" por "B" y `validator-a` por `validator-b`, y haz la comprobación de 3.3 dentro de la copia (con `validator-b`). Después, en la carpeta del proyecto, trae el validador:
 
 ```bash
 rsync -a --exclude target ../$(basename "$PWD")-b/judge/validator-b judge/
 git add judge/validator-b && git commit -m "Juez: validador B (3.4)"
 ```
+
+Por último, haz el paso «Decisiones del validador» de 3.3 con el `NOTAS.md` de B, en la carpeta del proyecto.
 
 **3.5 · Comparación de los dos validadores.**
 
