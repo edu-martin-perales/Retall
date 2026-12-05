@@ -14,6 +14,7 @@ Ejecutas los pasos $ARGUMENTS de docs/METODO.md. Haces lo que en el método hace
 1. Lee docs/METODO.md («Cómo funciona», «Modo orquestador», el Anexo A y los pasos pedidos) y SPEC.md.
 2. Lee el final de experiment/orquestador.md. Si un paso quedó «a medias», retómalo desde donde se quedó.
 3. Ejecuta `git status`. Si hay cambios sin commit que no expliquen el log, para y pregunta.
+4. Comprueba que los hooks de .claude/hooks/ son ejecutables (`git ls-files -s .claude/hooks` debe mostrar 100755). Si no, avisa: sin eso el hook `Stop` falla con «Permission denied» y no protege nada.
 
 ## Cómo ejecutar cada acción del método
 
