@@ -316,7 +316,27 @@ rsync -a --exclude target ../$(basename "$PWD")-b/judge/validator-b judge/
 git add judge/validator-b && git commit -m "Juez: validador B (3.4)"
 ```
 
-5. Haz el paso «Decisiones del validador» de 3.3 con `judge/validator-b/NOTAS.md`.
+5. Decisiones de B. Este párrafo solo explica; las acciones empiezan en 5.1. Sirve para pasar a REGLAS.md y FORMATO.md lo que B decidió por su cuenta, igual que se hizo con A en 3.3, ahora con el `NOTAS.md` de B, y se hace en la carpeta del proyecto. Si alguna decisión aprobada no coincide con lo que hace A, la sesión del paso 5.3 corrige A.
+
+5.1. Al Asesor, con los tres archivos completos debajo:
+
+```text
+Bloque 3.4: decide cada una de estas cuestiones del validador B y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md. Te pego los dos documentos tal como están: propone cambios mínimos, no repitas lo que ya dicen y no contradigas nada sin señalarlo. Para cada texto indica la sección exacta y si añade o sustituye.
+<pega judge/validator-b/NOTAS.md>
+<pega judge/REGLAS.md>
+<pega judge/FORMATO.md>
+```
+
+5.2. Si algún texto cambia una regla de `REGLAS.md`, pide la segunda opinión (bloque 0).
+
+5.3. En una sesión nueva de Claude Code en la carpeta del proyecto:
+
+```text
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
+<pega los textos aprobados>
+```
+
+5.4. Terminal: `git add judge && git commit -m "Juez: decisiones del validador B"`. La carpeta `<proyecto>-b` ya no hace falta: puedes borrarla.
 
 **3.5 · Comparación de los dos validadores.**
 
