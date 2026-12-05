@@ -35,9 +35,9 @@
 ### 1.4 Restricciones del modelo
 
 - **Medidas enteras** en una unidad fija (dimensiones, posiciones, kerf, márgenes). El pedido declara la unidad. Sin coma flotante en el modelo ni en el validador, para que la validación sea exacta y sin tolerancias. *(Se revisará para las irregulares de la v2.)*
-- **Determinismo:** con la misma entrada, la misma semilla y el mismo presupuesto de iteraciones, el solver produce exactamente la misma solución, byte a byte, en todas las plataformas de §4.3 y con un solo hilo.
+- **Determinismo:** con la misma entrada, la misma semilla y el mismo presupuesto de iteraciones, el solver produce exactamente la misma solución, byte a byte, en todas las plataformas de §4.3 y con un solo hilo. En `core` no se itera sobre colecciones con orden no determinista (como `HashMap` o `HashSet` con el hasher por defecto).
 - **Aritmética:** se declara el rango máximo de las medidas de entrada (cuestión A12); el validador y el solver rechazan las entradas fuera de rango. Ninguna operación puede desbordar en silencio: `overflow-checks = true` en todos los perfiles, incluido `release`, y cada magnitud (longitud, área, número de planchas) tiene su propio tipo.
-- **Calidad del código:** `unsafe` prohibido (`forbid`), Clippy sin avisos (`-D warnings`), y `unwrap`/`expect` prohibidos fuera de los tests. Fuera de los tests no se admite `#[allow]` ni `#[expect]` sobre lints del workspace; la CI lo comprueba y falla si aparece alguno. La API pública sigue las Rust API Guidelines y las reglas AI de Microsoft: tipos fuertes, una sola ruta por elemento público, documentación con ejemplos ejecutables y tests no tautológicos.
+- **Calidad del código:** `unsafe` prohibido (`forbid`), Clippy sin avisos (`-D warnings`), y `unwrap`/`expect` prohibidos fuera de los tests. Fuera de los tests, `#[allow]` o `#[expect]` sobre lints del workspace solo se admiten con `reason = "..."` y si figuran en `judge/EXCEPCIONES.md`, una lista que aprueba Edu y que está protegida como el resto de `judge/`. La CI rechaza cualquier otro. La API pública sigue las Rust API Guidelines y las reglas AI de Microsoft: tipos fuertes, una sola ruta por elemento público, documentación con ejemplos ejecutables y tests no tautológicos.
 
 ---
 
@@ -65,7 +65,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 4. **Revisión visual por muestreo** de soluciones (SVG) por parte de Edu.
 5. Se incluyen **casos diseñados a mano** por Edu (válidos e inválidos), sobre todo para el kerf y los márgenes, que los benchmarks no cubren.
 6. Después, la carpeta **`judge/` se congela**: cualquier cambio requiere la aprobación explícita de Edu en la PR. La congelación se impone con herramientas, no solo por escrito: una regla `deny` con `Edit(./judge/**)` en `.claude/settings.json`, un hook `PreToolUse` que bloquea (`exit 2`) cualquier ruta dentro de `judge/`, y la CI y el hook `pre-receive` rechazan cualquier commit de los agentes que modifique `judge/`.
-7. Las mismas tres barreras (regla `deny` de edición, hook `PreToolUse` y rechazo en CI y `pre-receive` de commits cuyo autor empiece por `agente-`) protegen también `SPEC.md`, `judge-hooks/`, `.claude/`, `.github/workflows/` (o la ruta de la CI), `.devcontainer/`, `rust-toolchain.toml`, `clippy.toml` y las secciones `[workspace.lints]` y `[profile.*]` de `Cargo.toml`.
+7. Las mismas tres barreras (regla `deny` de edición, hook `PreToolUse` y rechazo en CI y `pre-receive` de commits cuyo autor empiece por `agente-`) protegen también `SPEC.md`, `judge-hooks/`, `.claude/`, `.github/workflows/` (o la ruta de la CI), `.devcontainer/`, `rust-toolchain.toml` y `clippy.toml`. Las secciones `[workspace.lints]` y `[profile.*]` de `Cargo.toml` se protegen **solo en la CI y en el `pre-receive`**, que comparan esas secciones con las del commit anterior y rechazan cualquier cambio de un agente. La regla `deny` y el hook `PreToolUse` no se aplican a `Cargo.toml`, porque los agentes necesitan editarlo.
 
 ### 2.3 Instancias
 
@@ -94,8 +94,9 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 
 - Una instancia sin solución, con fallo del proceso o que excede su límite más el margen del ejecutor cuenta como **solución inválida** (requisito duro). Nunca se excluye.
 - Si una solución usa menos planchas que una cota inferior publicada o que la cota de área, el ejecutor falla con un error del juez y la ejecución no es válida.
-- El solver no puede contener datos específicos de instancias del benchmark (soluciones, semillas o parámetros por instancia ni identificación de instancias). El juez oficial lo comprueba con un **conjunto de control**: instancias generadas con los generadores de las clases 1–10 y una semilla que solo conoce Edu, fuera del repositorio. Se informa su gap frente a la cota de área, aparte (cuestión A9).
-- La semilla del juez oficial la fija Edu en el momento de la ejecución, fuera del repositorio, y queda en el informe.
+- El solver no puede contener datos específicos de instancias del benchmark (soluciones, semillas o parámetros por instancia ni identificación de instancias). El juez oficial lo comprueba con un **conjunto de control**: instancias generadas con los generadores de las clases 1–10 a partir de una semilla secreta. Esa semilla se guarda en un archivo del Mac de referencia, fuera del repositorio y sin montar en el contenedor de los agentes, y la lee el script del juez oficial. Se informa su gap frente a la cota de área, aparte (cuestión A9).
+- La semilla del juez oficial la genera el propio juez al arrancar, de forma aleatoria, y queda en el informe para poder reproducir la ejecución.
+- Ninguna de las dos semillas requiere intervención manual en cada ejecución.
 - El modo de no regresión registra el tiempo de CPU por instancia, y el informe oficial lo compara con el de la versión anterior.
 
 ### 2.5 Modos de ejecución
@@ -220,7 +221,7 @@ Cada informe oficial registra estos datos junto con el commit evaluado.
 ## 7. Formatos
 
 - **Entrada:** pedido en **JSON propio**: unidad, plancha (dimensiones y márgenes), kerf, tipo de corte, y piezas (dimensiones, cantidad y si puede girar 90°). Además, un **lector del formato 2DPackLib** para las instancias de benchmark.
-- **Salida:** solución en **JSON** (plancha y posición/rotación de cada pieza, más el aprovechamiento) y **SVG** (un dibujo por plancha). Aprovechamiento = Σ área de las piezas / (planchas usadas × área útil de la plancha); el validador lo recalcula y declara inválida la solución si no coincide.
+- **Salida:** solución en **JSON** (plancha y posición/rotación de cada pieza, más el aprovechamiento) y **SVG** (un dibujo por plancha). Aprovechamiento = Σ área de las piezas / (planchas usadas × área útil de la plancha), expresado como **fracción exacta** (numerador y denominador enteros). El validador lo comprueba por multiplicación cruzada, sin coma flotante, y declara inválida la solución si no coincide. Cualquier porcentaje mostrado (CLI, SVG, informes) se deriva de esa fracción con un redondeo definido (cuestión A15).
 - El esquema exacto de pedido y solución se define en `judge/FORMATO.md` antes del validador y se congela con `judge/`. El solver lo implementa; no puede redefinirlo.
 
 ---
@@ -240,9 +241,10 @@ Se resuelven antes de la fase indicada.
 | A6 | Umbrales por variante: X_v (gap frente a óptimo demostrado y frente a mejor conocida, por separado) e Y_v (% de instancias que igualan o mejoran la referencia), para v ∈ {libre/fija, libre/90°}; X₂_v y X₃_v para guillotina. Se calibran con la línea base. | Capa 2 (búsqueda local) |
 | A7 | Zonas defectuosas: ¿v1.1 o v2? | Cierre de la v1 |
 | A8 | **Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum. | Importar datos |
-| A9 | **Conjunto de control oculto**: tamaño, generadores y custodia de la semilla. | Primer juez oficial |
+| A9 | **Conjunto de control oculto**: tamaño, generadores, y ruta y permisos del archivo de la semilla secreta en el Mac de referencia. | Primer juez oficial |
 | A10 | Si algún conjunto no es redistribuible: ¿cómo lo obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)? | Importar datos |
 | A11 | Triple de Linux de la CI. | Entorno (bloque 2) |
 | A12 | Rango máximo de las medidas (ancho del entero). | Validador |
 | A13 | Otras reglas de dominio de C9 para la v1 (p. ej. pieza mínima cortable, veta), cada una con valor neutro. | Validador |
 | A14 | Medida única de coste para sesiones interactivas y para el bucle (p. ej. ejecutar también las interactivas con salida JSON o usar la telemetría oficial). | Piloto (bloque 6) |
+| A15 | Redondeo de los porcentajes de aprovechamiento mostrados (número de decimales y modo de redondeo). | Formato (`judge/FORMATO.md`) |
