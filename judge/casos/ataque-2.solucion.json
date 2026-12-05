@@ -1,0 +1,21 @@
+{
+  "formato": "retall-solucion/1",
+  "pedido": "ejemplo-libre",
+  "planchas": [
+    {
+      "colocaciones": [
+        { "pieza": "A", "x": 10,  "y": 15,  "girada": false },
+        { "pieza": "A", "x": 415, "y": 15,  "girada": true },
+        { "pieza": "B", "x": 10,  "y": 320, "girada": false },
+        { "pieza": "B", "x": 415, "y": 420, "girada": false },
+        { "pieza": "C", "x": 720, "y": 15,  "girada": false }
+      ]
+    },
+    {
+      "colocaciones": [
+        { "pieza": "B", "x": 10, "y": 15, "girada": false }
+      ]
+    }
+  ],
+  "aprovechamiento": { "num": 460000, "den": 1319200 }
+}

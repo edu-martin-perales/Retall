@@ -350,20 +350,45 @@ Si la sesión para con una lista de cuestiones no decididas, haz con ella «Deci
 
 **3.6 · Atacante.** Un agente intenta engañar a los validadores. Se hace por rondas, y cada ronda son hasta dos sesiones nuevas de Claude Code en la carpeta del proyecto.
 
-1. Sesión nueva (ataque):
+**1.** Sesión nueva de Claude Code (ataque):
 
 ```text
-Sigue el bloque 3.6 de @docs/METODO.md. Eres un atacante del juez. Lee judge/REGLAS.md, judge/FORMATO.md y el código de judge/validator-a y judge/validator-b. Busca pares pedido/solución en que algún validador se equivoque según REGLAS.md y FORMATO.md: que acepte algo que incumple una regla o el formato, que rechace algo válido o que informe un código distinto del que corresponde por el orden de FORMATO.md §5.3. Apunta sobre todo a lo que judge/gen no genera: valores extremos, árboles profundos o degenerados, muchas piezas, escapes y Unicode raros. Guarda cada éxito en judge/casos/ataque-<n>.pedido.json y judge/casos/ataque-<n>.solucion.json, y añade a judge/casos/ATAQUES.md una línea con el veredicto correcto, el que da cada validador y la regla o sección que lo justifica. Comprueba cada caso ejecutando los dos validadores. Pon los archivos temporales en judge/gen/target/tmp (nunca en /tmp ni fuera del proyecto) y bórralos al terminar. No modifiques los validadores, REGLAS.md ni FORMATO.md. Si algo depende de una cuestión que REGLAS.md o FORMATO.md no deciden, apúntalo en ATAQUES.md como cuestión, no como ataque.
+Sigue el bloque 3.6 de @docs/METODO.md. Eres un atacante del juez. Lee judge/REGLAS.md, judge/FORMATO.md y el código de judge/validator-a y judge/validator-b. Busca pares pedido/solución en que algún validador se equivoque según REGLAS.md y FORMATO.md: que acepte algo que incumple una regla o el formato, que rechace algo válido o que informe un código distinto del que corresponde por el orden de FORMATO.md §5.3. Apunta sobre todo a lo que judge/gen no genera: valores extremos, árboles profundos o degenerados, muchas piezas, escapes y Unicode raros. Guarda cada éxito en judge/casos/ataque-<n>.pedido.json y judge/casos/ataque-<n>.solucion.json, y añade a judge/casos/ATAQUES.md una línea con el veredicto correcto, el que da cada validador y la regla o sección que lo justifica. Comprueba cada caso ejecutando los dos validadores. Pon los archivos temporales en judge/gen/target/tmp (nunca en /tmp ni fuera del proyecto) y bórralos al terminar. No modifiques los validadores, REGLAS.md ni FORMATO.md. Si algo depende de una cuestión que REGLAS.md o FORMATO.md no deciden, apúntalo en ATAQUES.md como cuestión, no como ataque. Lo mismo con formas de invocar el validador que el ejecutor del juez nunca usará (descriptores cerrados o redirigidos, entornos raros): son cuestiones, no ataques.
 ```
 
-2. Si `ATAQUES.md` tiene cuestiones, haz con ellas «Decisiones del validador» de 3.3 (prompt al Asesor con `Bloque 3.6:`).
-3. Si hay ataques nuevos, sesión nueva (corrección):
+**2.** Terminal: guarda la ronda antes de tocar nada.
+
+```bash
+git add judge/casos && git commit -m "Juez: ataque ronda <n> (3.6)"
+```
+
+**3.** Si `judge/casos/ATAQUES.md` tiene cuestiones nuevas, decídelas como en «Decisiones del validador» de 3.3, en tres partes:
+
+**3a.** Al Asesor, con las cuestiones nuevas y los dos documentos completos debajo. Para copiar un archivo: `pbcopy < judge/REGLAS.md` en la terminal, y pegar.
+
+```text
+Bloque 3.6: decide cada una de estas cuestiones del atacante y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md. Te pego los dos documentos tal como están: propone cambios mínimos, no repitas lo que ya dicen y no contradigas nada sin señalarlo. Para cada texto indica la sección exacta y si añade o sustituye.
+<pega las cuestiones nuevas de judge/casos/ATAQUES.md>
+<pega judge/REGLAS.md>
+<pega judge/FORMATO.md>
+```
+
+**3b.** Si algún texto cambia una regla de `REGLAS.md`, pide la segunda opinión (bloque 0).
+
+**3c.** Sesión nueva de Claude Code, con este prompt y, debajo, la respuesta del Asesor desde el título «Textos para…» hasta el final:
+
+```text
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
+<pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
+```
+
+**4.** Si `ATAQUES.md` tiene ataques nuevos, otra sesión nueva de Claude Code (corrección). Va después del paso 3 para que corrija con los documentos ya actualizados:
 
 ```text
 Sigue el bloque 3.6 de @docs/METODO.md. Corrige los validadores de judge/ para que den el veredicto correcto en todos los casos de judge/casos/ATAQUES.md, a partir de REGLAS.md y FORMATO.md y sin copiar la lógica del otro validador. Añade cada caso como test del validador que fallaba. Después ejecuta judge/gen/comparar-validadores.sh 10000 1 y judge/gen/comparar-validadores.sh 10000 2: los dos deben terminar sin desacuerdos.
 ```
 
-4. Terminal: `git add judge && git commit -m "Juez: ronda de ataque (3.6)"`.
+**5.** Terminal: `git add judge && git commit -m "Juez: ronda de ataque <n> corregida (3.6)"`.
 
 Repite desde el paso 1 hasta que una ronda no encuentre ningún ataque nuevo.
 

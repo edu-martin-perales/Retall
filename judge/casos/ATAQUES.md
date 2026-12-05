@@ -23,3 +23,20 @@ Cada línea de «Ataques» es un caso en que algún validador se equivoca según
 - Diferencial aleatorio: 20 000 pares de pedidos pequeños con árboles `g2` perturbados (intervalos ±1, extremos de i64, orientaciones cambiadas, índices fuera de rango) y 18 000 mutaciones por bytes de los ejemplos de FORMATO.md: 0 desacuerdos.
 - R16 con `desde`/`hasta` en ±(2^63 − 1), con kerf 1 000 000 (desbordaría `hasta + K` en i64), un solo hijo y `hijos` vacío; partición válida con kerf 999 998.
 - CLI: rutas con `/` final, `.json.json`, `..`, `--` en cualquier posición. `--lista` sin LF final, con CRLF, solo con líneas vacías, con una línea de espacios, con un TAB final, con BOM o con un nombre de caso no UTF-8.
+
+## Ronda 2 (2026-12-05)
+
+### Ataques
+
+- **ataque-2** — Correcto: código de salida **0** (par válido; FORMATO.md §5.5: el código 2 es solo para R22, error de uso o «si no se puede escribir la salida»). A: **2**. B: **2**. Invocación: `validator-{a,b} ataque-2.pedido.json ataque-2.solucion.json 1<>/dev/null` (stdout abierto sobre `/dev/null` en lectura y escritura, que es como lo abre `subprocess.DEVNULL` de Python). La salida se puede escribir (las escrituras en `/dev/null` tienen éxito), pero la corrección de ataque-1 trata «descriptor 1 = `/dev/null` y legible» como stdout cerrado, no escribe nada y sale con 2. Con una solución inválida (el mismo par con `num` + 1) los dos salen también con 2 en lugar de 1, así que un llamador que solo mira el código de salida no distingue válido, inválido y fallo del juez. Con `>/dev/null` (solo escritura) y con `1<>archivo` los dos aciertan.
+
+### Cuestiones (REGLAS.md y FORMATO.md no lo deciden)
+
+- **C3 · Stdout cerrado frente a stdout sobre `/dev/null` en lectura y escritura.** Dentro del proceso no se distinguen: si el descriptor 1 llega cerrado, el runtime de Rust lo abre sobre `/dev/null` en lectura y escritura antes de `main`, igual que hace un llamador con `1<>/dev/null` o `subprocess.DEVNULL`. FORMATO.md §5.5 exige 2 en el primer caso (ataque-1) y 0/1 en el segundo (ataque-2), y ningún validador puede cumplir los dos. Hay que decidir cuál manda (por ejemplo, declarar la invocación con stdout cerrado fuera del contrato, o declarar `/dev/null` en lectura y escritura como «salida no escribible»).
+- **C4 · Nombres de caso repetidos en una invocación.** FORMATO.md §5.1 no prohíbe dos casos cuyo nombre coincide (`a/s.json` y `b/s.json`, o `s.json` dos veces). Los dos validadores los aceptan y escriben dos líneas con el mismo nombre, así que quien lea la salida por nombre (como `comparar-validadores.sh` o el ejecutor de 3.8) no puede saber a qué par corresponde cada veredicto. Hay que decidir si es error de uso o si el orden de las líneas es parte del contrato.
+
+### Probado sin éxito (los dos validadores aciertan y coinciden)
+
+- Oráculo independiente de R7–R21 (Python, comprobación de pares por fuerza bruta) frente a A y B en unos 17 600 pares de tres semillas: árboles `g2` aleatorios con recortes, piezas giradas, raíz hoja, hojas «desperdicio», varias planchas, márgenes y kerf de 0 a 5·10^5, medidas hasta MAXMED, y perturbaciones (intervalos ±1 y ±K, extremos de i64, orientación cambiada, hijos quitados o fusionados, índices de colocación fuera de rango, colocaciones duplicadas, `x`/`y` ±1 y en los extremos, `girada` cambiada, `num`/`den` ±1, piezas inexistentes, `arbol` ausente): 0 desacuerdos con el oráculo salvo enteros fuera de i64 que producía el propio generador (F correcto en los dos).
+- R16/R17/R18 a profundidad 3 con particiones válidas e inválidas (un hijo, hijo vacío, orientación horizontal y vertical): R16 antes que R18, R17 solo en profundidades 1 y 2.
+- Salida: `>/dev/null` (solo escritura), `1<>archivo` regular y `>&-` (código 2, ataque-1 sigue corregido).
