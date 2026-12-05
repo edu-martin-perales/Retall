@@ -19,8 +19,8 @@
 
 | Versión | Incluye |
 |---|---|
-| **v1** | Piezas **rectangulares**. Problema de **bin packing 2D** (planchas idénticas de tamaño fijo; minimizar el número de planchas). Tres tipos de corte: **libre** (no guillotina), **guillotina de 2 etapas** y **guillotina de 3 etapas**. Rotación **por pieza**: fija o con giro de 90°. **Kerf** (ancho de corte) y **márgenes** de plancha. Entregables: crate librería, CLI y salida SVG. El crate `core` compila para `wasm32`. |
-| **v1.1** | **Demo web WASM** (página estática). **Zonas defectuosas** en la plancha (o pasan a la v2). |
+| **v1** | Piezas **rectangulares**. Problema de **bin packing 2D** (planchas idénticas de tamaño fijo; minimizar el número de planchas). Dos tipos de corte: **libre** (no guillotina) y **guillotina de 2 etapas** (primera etapa horizontal, con recorte). Rotación **por pieza**: fija o con giro de 90°. **Kerf** (ancho de corte) y **márgenes** de plancha. Entregables: crate librería, CLI y salida SVG. El crate `core` compila para `wasm32`. |
+| **v1.1** | **Guillotina de 3 etapas**. **Demo web WASM** (página estática). **Zonas defectuosas** en la plancha (o pasan a la v2). |
 | **v2** | **Strip packing** (rollo de ancho fijo; minimizar el largo). **Piezas irregulares** (polígonos) con no-fit polygon. Rotación por pieza como **conjunto de ángulos permitidos** (0/90/180/270 u otros). Juez: conjuntos ESICUP. *La v2 tendrá su propia revisión de esta spec antes de empezar.* |
 
 ### 1.3 Qué NO es
@@ -70,30 +70,41 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 ### 2.3 Instancias
 
 - **Juez oficial de la v1:** las **500 instancias clásicas de bin packing 2D**, clases 1–10 (Berkey & Wang, clases 1–6; Martello & Vigo, clases 7–10), tomadas de **2DPackLib**.
-- **Variantes evaluadas:** {rotación fija, rotación 90°} × {libre, guillotina 2 etapas, guillotina 3 etapas}, es decir, **6 variantes**.
+- **Variantes evaluadas:** {rotación fija, rotación 90°} × {libre, guillotina 2 etapas}, es decir, **4 variantes**.
 - Instancias y valores de referencia **versionados en el repositorio**, con su fuente, su **licencia** y su checksum. Los conjuntos cuya licencia no permita redistribuirlos en un repositorio público se descargan por script con verificación de checksum y no se suben al repositorio (cuestión A8).
 - Los agentes solo tienen acceso a los **valores** de referencia, nunca a las soluciones publicadas (cómo están colocadas las piezas).
 
 ### 2.4 Métricas (cuatro niveles)
 
+**Grupos y referencias:**
+
+- **Grupo:** (clase, n), 10 instancias. Las clases se emparejan con cada fuente por sus parámetros de generación, nunca por su número.
+- **Referencia de grupo, por variante:** U_g = suma publicada de las mejores soluciones del grupo y, si se publica, L_g = suma de cotas inferiores, cada una con fuente, tabla y fila. Si la fuente publica medias, U_g = media × 10; el importador falla si el resultado no es entero.
+- **Tipo de grupo:** "óptimo demostrado" si las 10 instancias están demostradas (Opt = 10, o U_g = L_g); si no, "mejor conocida".
+- **Por instancia**, la única referencia es la cota de área que calcula el juez.
+
+**Niveles:**
+
 1. **Requisito duro:** el **100 %** de las soluciones son válidas según el validador. Una sola solución inválida suspende la ejecución entera.
-2. **Métrica principal:** gap en número de planchas, calculado **por variante y nunca agregado entre variantes**, y desglosado por clase. Se dan dos cifras separadas, sin sumarlas nunca: (a) **gap frente a óptimo demostrado** = (Σ planchas usadas − Σ óptimo) / Σ óptimo, solo sobre las instancias cuya referencia es de tipo óptimo demostrado; (b) **gap frente a mejor solución conocida no demostrada**, con la misma fórmula, solo sobre las instancias cuya referencia es de ese tipo. Aparte se informa (c) el **gap frente a la mejor cota inferior publicada**. Cada valor de referencia indica su tipo (óptimo demostrado, mejor solución conocida o cota inferior) y su fuente. El informe da el número de instancias de cada grupo.
-3. **Métrica secundaria:** **% de instancias** en las que se iguala o mejora la mejor solución conocida. Las instancias con óptimo demostrado se cuentan por separado.
-4. **No regresión:** ningún par (instancia, variante) de las 500 × 6 usa más planchas que en el último commit aceptado en la rama compartida, en el modo de no regresión.
+2. **Métrica principal:** por variante y desglosada por clase, **nunca agregada entre variantes**: (a) **gap frente a óptimo** = (Σ planchas − Σ U_g) / Σ U_g, solo sobre grupos de tipo óptimo; (b) la misma fórmula, solo sobre grupos de tipo mejor conocida; (c) **gap frente a Σ L_g**, aparte. Nunca se suman entre sí. El informe da el número de grupos de cada tipo.
+3. **Métrica secundaria:** **% de grupos** con Σ planchas ≤ U_g. Los grupos de tipo óptimo se cuentan por separado.
+4. **No regresión:** ningún par (instancia, variante) de las 500 × 4 usa más planchas que en el último commit aceptado en la rama compartida, en el modo de no regresión.
 
-**Caso especial de guillotina de 2 y 3 etapas**, para la que puede no haber referencia publicada en todas las instancias:
+**Fuentes:**
 
-- **Gap oficial** (comparable con la literatura): solo cuenta las instancias con valor publicado **para esa variante**.
-- **Gap frente a cota relajada** (métrica secundaria, para todas las instancias): dos cifras separadas: una sobre las instancias que tienen cota publicada del problema libre con la misma rotación, frente a esa cota, y otra sobre las demás, frente a la cota de área. Nunca se suman entre sí. Es válido porque cualquier cota del problema menos restringido también lo es del más restringido.
-- El informe **separa siempre** los dos tipos de gap.
-- La no regresión se aplica a **las 500 instancias** de cada variante.
+- **libre/fija:** Côté, Haouari e Iori (2021), *INFORMS J. Comput.* 33(3), tabla por clase y n (sumas U y L).
+- **g2/fija:** Puchinger y Raidl (2007), *EJOR* 183(3), tabla 2, columna 2LBP (media z con un decimal y Opt).
+- **libre/90° y g2/90°:** sin fuente verificada. Hasta que la haya, solo gap frente a la cota de área (y, en g2, frente a cota relajada).
+- Lodi, Martello y Vigo (2004) no sirve como referencia: solo publica cocientes redondeados.
+
+**Gap frente a cota relajada (g2):** una cifra sobre los grupos con L_g publicado del problema libre con la misma rotación, frente a esa Σ L_g; otra sobre los demás, frente a la suma de cotas de área. Nunca se suman.
 
 **Umbrales:** los valores objetivo **X_v** (gap máximo) e **Y_v** (mínimo de la métrica secundaria) **no se fijan ahora** (cuestión A6). Se fijarán, por variante, después de medir la heurística constructiva base (§3), y se añadirán a esta spec con la aprobación de Edu.
 
 **Integridad de la medida:**
 
 - Una instancia sin solución, con fallo del proceso o que excede su límite más el margen del ejecutor cuenta como **solución inválida** (requisito duro). Nunca se excluye.
-- Si una solución usa menos planchas que una cota inferior publicada o que la cota de área, el ejecutor falla con un error del juez y la ejecución no es válida.
+- El ejecutor falla con un error del juez, y la ejecución no es válida, si una instancia usa menos planchas que su cota de área, si un grupo suma menos que L_g, o si un grupo de tipo óptimo suma menos que U_g.
 - El solver no puede contener datos específicos de instancias del benchmark (soluciones, semillas o parámetros por instancia ni identificación de instancias). El juez oficial lo comprueba con un **conjunto de control**: instancias generadas con los generadores de las clases 1–10 a partir de una semilla secreta. Esa semilla se guarda en un archivo del Mac de referencia, fuera del repositorio y sin montar en el contenedor de los agentes, y la lee el script del juez oficial. Se informa su gap frente a la cota de área, aparte (cuestión A9).
 - La semilla del juez oficial la genera el propio juez al arrancar, de forma aleatoria, y queda en el informe para poder reproducir la ejecución.
 - Ninguna de las dos semillas requiere intervención manual en cada ejecución.
@@ -128,9 +139,9 @@ Se parte así:
 
 1. **Fuera del alcance de los agentes del solver:** el validador y los valores de referencia (§2). Se construyen antes y se congelan.
 2. **Capas en secuencia**, cada una con su juez:
-   1. **Heurística constructiva** (línea base). Su juez es el 100 % de validez en las 6 variantes. Con sus resultados se fijan los umbrales X e Y.
+   1. **Heurística constructiva** (línea base). Su juez es el 100 % de validez en las 4 variantes. Con sus resultados se fijan los umbrales X e Y.
    2. **Búsqueda local o metaheurística** sobre la constructiva. Su juez es la mejora del gap con no regresión.
-3. **Paralelización por tipo de corte:** cuando exista la base, un agente por tipo de corte (libre, 2 etapas, 3 etapas), **dueño de su módulo**. Cada uno con su gap desglosado por clase y la **no regresión global** como freno.
+3. **Paralelización por tipo de corte:** cuando exista la base, un agente por tipo de corte (libre y guillotina de 2 etapas; la de 3 etapas llega en la v1.1), **dueño de su módulo**. Cada uno con su gap desglosado por clase y la **no regresión global** como freno.
 4. **Dentro de cada tipo de corte**, se prioriza la **clase con peor gap**.
 
 Cada fase pasa antes por las cinco preguntas de autonomía de Anthropic: qué es terminado, cómo se comprueba, qué puede tocar, qué lo detiene (`--max-turns`, `--max-budget-usd`) y dónde va el resultado (una PR que revisa Edu).
@@ -194,11 +205,11 @@ Cada informe oficial registra estos datos junto con el commit evaluado.
 
 | ID | Objetivo | Verificación concreta (juez) |
 |---|---|---|
-| **O1** | Toda solución producida es válida. | Validador sobre las 500 instancias × 6 variantes en el juez oficial: 100 % válidas. Además, `cargo test` con el validador sobre instancias pequeñas, y tests de propiedades (`proptest`) sobre pedidos aleatorios: sin solapes, dentro del área útil, rotaciones respetadas, kerf respetado y cortes guillotina válidos según la variante. |
-| **O2** | Corte libre: calidad comparable con la literatura. | Juez oficial, para cada una de las dos variantes v (libre/fija y libre/90°): gaps (a) y (b) de §2.4 ≤ **X_v** y métrica secundaria ≥ **Y_v** (umbrales de A6). Informe por clase. |
-| **O3** | Guillotina de 2 etapas. | Juez oficial: gap oficial (solo instancias con referencia publicada) ≤ X₂_v por rotación, más el gap frente a cota relajada informado en las 500. |
-| **O4** | Guillotina de 3 etapas. | Igual que O3, con X₃_v. |
-| **O5** | Ningún cambio empeora resultados. | No regresión con presupuesto fijo de iteraciones. En el hook `Stop`, sobre la muestra `--fast`; en el `pre-receive` y la CI, sobre el conjunto que fije A4b; y periódicamente sobre las 500 × 6. Si la ejecución periódica detecta una regresión, se bloquean los push de agentes hasta que se corrija o se revierta el commit causante. |
+| **O1** | Toda solución producida es válida. | Validador sobre las 500 instancias × 4 variantes en el juez oficial: 100 % válidas. Además, `cargo test` con el validador sobre instancias pequeñas, y tests de propiedades (`proptest`) sobre pedidos aleatorios: sin solapes, dentro del área útil, rotaciones respetadas, kerf respetado y cortes guillotina válidos según la variante. |
+| **O2** | Corte libre: calidad comparable con la literatura. | Juez oficial, para cada una de las dos variantes v (libre/fija y libre/90°): en las variantes con fuente (§2.4), gaps (a) y (b) por grupo ≤ **X_v** y métrica secundaria ≥ **Y_v**; en las que no la tienen, gap frente a la cota de área ≤ **X_v** (umbrales de A6). Informe por clase. |
+| **O3** | Guillotina de 2 etapas. | Juez oficial: gap frente a cota relajada (§2.4) ≤ X₂_v por rotación. El gap por grupo de g2/fija se informa. |
+| **O4** | Guillotina de 3 etapas. | Pasa a la v1.1. |
+| **O5** | Ningún cambio empeora resultados. | No regresión con presupuesto fijo de iteraciones. En el hook `Stop`, sobre la muestra `--fast`; en el `pre-receive` y la CI, sobre el conjunto que fije A4b; y periódicamente sobre las 500 × 4. Si la ejecución periódica detecta una regresión, se bloquean los push de agentes hasta que se corrija o se revierta el commit causante. |
 | **O6** | Reproducibilidad. | Test: dos ejecuciones con la misma entrada, semilla y presupuesto de iteraciones producen soluciones idénticas byte a byte. El test se ejecuta en cada plataforma de §4.3 y la CI compara los hashes de las soluciones entre plataformas. |
 | **O7** | Rotación por pieza respetada. | Validador (regla de `REGLAS.md`), más tests de propiedades con piezas de rotación fija. |
 | **O8** | Kerf y márgenes respetados. | Validador, más los casos a mano de Edu en `judge/`. Los benchmarks no los cubren, así que el juez propio es el único juez. |
@@ -221,7 +232,7 @@ Cada informe oficial registra estos datos junto con el commit evaluado.
 ## 7. Formatos
 
 - **Entrada:** pedido en **JSON propio**: unidad, plancha (dimensiones y márgenes), kerf, tipo de corte, y piezas (dimensiones, cantidad y si puede girar 90°). Además, un **lector del formato 2DPackLib** para las instancias de benchmark.
-- **Salida:** solución en **JSON** (plancha y posición/rotación de cada pieza, más el aprovechamiento) y **SVG** (un dibujo por plancha). Aprovechamiento = Σ área de las piezas / (planchas usadas × área útil de la plancha), expresado como **fracción exacta** (numerador y denominador enteros). El validador lo comprueba por multiplicación cruzada, sin coma flotante, y declara inválida la solución si no coincide. Cualquier porcentaje mostrado (CLI, SVG, informes) se deriva de esa fracción con un redondeo definido (cuestión A15).
+- **Salida:** solución en **JSON** (plancha y posición/rotación de cada pieza, más el aprovechamiento) y **SVG** (un dibujo por plancha). En guillotina, la solución incluye además el **árbol de corte** de cada plancha. Aprovechamiento = Σ área de las piezas / (planchas usadas × área útil de la plancha), expresado como **fracción exacta** (numerador y denominador enteros). El validador lo comprueba por multiplicación cruzada, sin coma flotante, y declara inválida la solución si no coincide. Cualquier porcentaje mostrado (CLI, SVG, informes) se deriva de esa fracción con un redondeo definido (cuestión A15).
 - El esquema exacto de pedido y solución se define en `judge/FORMATO.md` antes del validador y se congela con `judge/`. El solver lo implementa; no puede redefinirlo.
 
 ---
@@ -232,13 +243,13 @@ Se resuelven antes de la fase indicada.
 
 | # | Cuestión | Antes de |
 |---|---|---|
-| A1 | Semántica exacta del **kerf** en corte libre y en guillotina, y de los **márgenes**. La guillotina de 3 etapas ¿exacta o con recorte final (*trimming*)? Lo fija Edu en `judge/REGLAS.md`. | Validador |
-| A2 | Verificar qué **valores de referencia publica 2DPackLib** (o la literatura) para cada una de las 6 variantes, y anotar la cobertura real. | Importar datos |
+| A1 | ~~Semántica exacta del **kerf** en corte libre y en guillotina, y de los **márgenes**. La guillotina de 3 etapas ¿exacta o con recorte final (*trimming*)? Lo fija Edu en `judge/REGLAS.md`.~~ Resuelta para la v1 en `judge/REGLAS.md`: kerf según R14 y R16, márgenes según R12, y guillotina de 2 etapas con recorte según R19. La definición de la guillotina de 3 etapas se decidirá en la v1.1. | Validador |
+| A2 | Verificar qué **valores de referencia publica 2DPackLib** (o la literatura) para cada una de las 4 variantes, y anotar la cobertura real. 2DPackLib no publica valores por instancia ni licencia. Fuentes por grupo: las de la §2.4. libre/90° y g2/90° siguen sin fuente. | Importar datos |
 | A3 | Tamaño y composición de la **muestra `--fast` por agente**. Objetivo orientativo: que el hook `Stop` no supere ~1–2 minutos. | Juez rápido |
 | A4a | **Presupuesto de iteraciones** de la no regresión. | Ejecutor del juez |
-| A4b | Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 6), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra. | Bucle sin supervisión |
-| A5 | El juez oficial completo cuesta 6 variantes × 500 × 10 s ≈ **8,3 h** en secuencia. Decidir si se paraleliza (y cómo, dado que los núcleos de eficiencia del M4 son más lentos y eso afecta al límite por tiempo) o si se ejecuta por variante. | Primer juez oficial |
-| A6 | Umbrales por variante: X_v (gap frente a óptimo demostrado y frente a mejor conocida, por separado) e Y_v (% de instancias que igualan o mejoran la referencia), para v ∈ {libre/fija, libre/90°}; X₂_v y X₃_v para guillotina. Se calibran con la línea base. | Capa 2 (búsqueda local) |
+| A4b | Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 4), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra. | Bucle sin supervisión |
+| A5 | El juez oficial completo cuesta 4 variantes × 500 × 10 s ≈ **5,6 h** en secuencia. Decidir si se paraleliza (y cómo, dado que los núcleos de eficiencia del M4 son más lentos y eso afecta al límite por tiempo) o si se ejecuta por variante. | Primer juez oficial |
+| A6 | Umbrales por variante: X_v (gap frente a óptimo demostrado y frente a mejor conocida, por separado) e Y_v (% de grupos con Σ planchas ≤ U_g), para v ∈ {libre/fija, libre/90°}; X₂_v para guillotina de 2 etapas. X₃_v pasa a la v1.1. Se calibran con la línea base. | Capa 2 (búsqueda local) |
 | A7 | Zonas defectuosas: ¿v1.1 o v2? | Cierre de la v1 |
 | A8 | **Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum. | Importar datos |
 | A9 | **Conjunto de control oculto**: tamaño, generadores, y ruta y permisos del archivo de la semilla secreta en el Mac de referencia. | Primer juez oficial |
