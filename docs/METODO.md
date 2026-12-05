@@ -340,23 +340,32 @@ Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresp
 
 **3.5 · Comparación de los dos validadores.**
 
+En una nueva sesión de Claude Code.
+
 ```text
 Sigue el bloque 3.5 de @docs/METODO.md. Crea judge/gen como crate independiente, igual que los validadores: su propio [workspace], los mismos [workspace.lints] que el Cargo.toml raíz y su propio Cargo.lock. Dependencias: solo serde, serde_json, rand y rand_chacha. Debe generar, a partir de una semilla, pares pedido/solución de todas las variantes de SPEC.md: válidos y perturbados para violar cada regla de judge/REGLAS.md y cada error de formato de judge/FORMATO.md por el mínimo posible (por ejemplo, 1 unidad de solape, giro prohibido, pieza 1 unidad fuera del margen, kerf 1 unidad corto, corte que no cruza de lado a lado). Los nombres de caso cumplen el patrón de FORMATO.md. Crea judge/gen/comparar-validadores.sh <casos> <semilla>: genera los casos, compila los dos validadores en release, los ejecuta con --lista y compara por caso el veredicto y el código (F, R1…), no el motivo. Debe imprimir cuántos casos hay de cada código y una línea por desacuerdo, y salir con código distinto de 0 si hay alguno. Ejecútalo con 10.000 casos. Para cada desacuerdo, decide con REGLAS.md y FORMATO.md qué validador falla y corrígelo a partir de esos documentos, sin copiar la lógica del otro validador; añade el caso como test del validador corregido. Si la causa es algo que REGLAS.md o FORMATO.md no deciden, no lo decidas tú: para y enséñame la lista. Termina cuando haya 0 desacuerdos con dos semillas distintas y cada código F y R1–R21 aparezca en los casos generados.
 ```
 
 Si la sesión para con una lista de cuestiones no decididas, haz con ella «Decisiones del validador» de 3.3 (prompt al Asesor con `Bloque 3.5:`, la lista, `REGLAS.md` y `FORMATO.md`) y después vuelve a lanzar este prompt en una sesión nueva. Al acabar, commit: `git add judge && git commit -m "Juez: comparación de validadores (3.5)"`.
 
-**3.6 · Atacante.** Dos sesiones, la segunda solo si la primera encuentra algo:
+**3.6 · Atacante.** Un agente intenta engañar a los validadores. Se hace por rondas, y cada ronda son hasta dos sesiones nuevas de Claude Code en la carpeta del proyecto.
+
+1. Sesión nueva (ataque):
 
 ```text
-Sigue el bloque 3.6 de @docs/METODO.md. Eres un atacante. Lee judge/REGLAS.md y el código de los dos validadores. Construye soluciones que violen alguna regla y que al menos un validador acepte. Guarda cada éxito en judge/casos/ataque-<n>.json con la regla que viola. No modifiques los validadores.
+Sigue el bloque 3.6 de @docs/METODO.md. Eres un atacante del juez. Lee judge/REGLAS.md, judge/FORMATO.md y el código de judge/validator-a y judge/validator-b. Busca pares pedido/solución en que algún validador se equivoque según REGLAS.md y FORMATO.md: que acepte algo que incumple una regla o el formato, que rechace algo válido o que informe un código distinto del que corresponde por el orden de FORMATO.md §5.3. Apunta sobre todo a lo que judge/gen no genera: valores extremos, árboles profundos o degenerados, muchas piezas, escapes y Unicode raros. Guarda cada éxito en judge/casos/ataque-<n>.pedido.json y judge/casos/ataque-<n>.solucion.json, y añade a judge/casos/ATAQUES.md una línea con el veredicto correcto, el que da cada validador y la regla o sección que lo justifica. Comprueba cada caso ejecutando los dos validadores. No modifiques los validadores, REGLAS.md ni FORMATO.md. Si algo depende de una cuestión que REGLAS.md o FORMATO.md no deciden, apúntalo en ATAQUES.md como cuestión, no como ataque.
 ```
+
+2. Si `ATAQUES.md` tiene cuestiones, haz con ellas «Decisiones del validador» de 3.3 (prompt al Asesor con `Bloque 3.6:`).
+3. Si hay ataques nuevos, sesión nueva (corrección):
 
 ```text
-Corrige los validadores para que rechacen todos los casos de judge/casos/ataque-*.json y añade cada uno como test. Vuelve a ejecutar la comparación de 3.5.
+Sigue el bloque 3.6 de @docs/METODO.md. Corrige los validadores de judge/ para que den el veredicto correcto en todos los casos de judge/casos/ATAQUES.md, a partir de REGLAS.md y FORMATO.md y sin copiar la lógica del otro validador. Añade cada caso como test del validador que fallaba. Después ejecuta judge/gen/comparar-validadores.sh 10000 1 y judge/gen/comparar-validadores.sh 10000 2: los dos deben terminar sin desacuerdos.
 ```
 
-Repite el par hasta que una ronda del atacante no encuentre nada.
+4. Terminal: `git add judge && git commit -m "Juez: ronda de ataque (3.6)"`.
+
+Repite desde el paso 1 hasta que una ronda no encuentre ningún ataque nuevo.
 
 **3.7 · Datos de referencia.**
 
