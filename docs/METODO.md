@@ -1,0 +1,580 @@
+# Método de desarrollo con equipos de agentes (estilo Carlini)
+
+Dec 4, 2026 · @Edu
+
+Método para construir software con agentes de IA que trabajan solos, medidos por un juez objetivo. Se ejecuta bloque a bloque: cada bloque dice **quién** actúa, **qué pegar**, **qué produce** y qué **puerta** hay que pasar para seguir. Sirve para cualquier proyecto con un juez objetivo (tests, benchmarks u oráculo).
+
+## Cómo funciona
+
+**Roles**
+
+| Rol | Quién | Qué hace |
+| --- | --- | --- |
+| Tú | Persona | Decide, aprueba y pasa las puertas. Nada más. |
+| Asesor | Cualquier chat de IA (Claude, etc.) con el prompt del bloque 0 | Resuelve dudas, recomienda en cada decisión y revisa documentos. |
+| Constructor | Claude Code en sesión interactiva | Construye el entorno, el juez y el harness. |
+| Agentes | Claude Code en bucle (`claude -p`) dentro de un contenedor | Desarrollan el producto sin supervisión. |
+
+**Archivos que llevan el estado.** Ninguna sesión recuerda nada; todo vive en el repositorio.
+
+| Archivo | Contenido | Lo escribe |
+| --- | --- | --- |
+| `SPEC.md` | Qué se construye y cómo se juzga | Constructor (entrevista), lo apruebas tú |
+| `judge/` | Reglas, validadores, datos de referencia y ejecutor del juez | Constructor en sesiones aisladas; luego se congela |
+| `CLAUDE.md` | Comandos y convenciones | Constructor |
+| `AGENT_PROMPT.md` | Instrucciones de cada vuelta del bucle | Constructor |
+| `PROGRESS.md`, `current_tasks/` | Estado del trabajo y tareas reclamadas | Agentes |
+| `experiment/sesiones.jsonl` | Bitácora: coste, tiempo, resultados | Automática |
+
+**Mapa de bloques**
+
+| Bloque | Ejecuta | Produce | Puerta |
+| --- | --- | --- | --- |
+| 0 · Asesor | Tú, una vez | Chat asesor listo | Responde con el formato pedido |
+| 1 · Especificar | Constructor + Asesor | `SPEC.md` aprobado | Revisión independiente sin huecos |
+| 2 · Entorno | Constructor | Hooks, lints, plugin, `CLAUDE.md` | El hook `Stop` bloquea un error |
+| 3 · Juez | Constructor en sesiones aisladas | `judge/` verificado y congelado | 0 desacuerdos, atacante sin éxito |
+| 4 · Contenedor | Constructor | `.devcontainer/` | `claude -p` responde dentro |
+| 5 · Harness | Constructor | Bucle, prompt, `pre-receive`, bitácora | Una vuelta manual completa |
+| 6 · Piloto | Tú + 1 agente | Datos frente a línea base | Varias tareas sin intervención |
+| 7 · Paralelo | 2–3 agentes | Ritmo mayor sin regresiones | Más tareas, mismas regresiones |
+| 8 · Cierre | Tú + Constructor | Informe de versión y método mejorado | Juez oficial cumple `SPEC.md` |
+
+**Regla de uso.** Si en cualquier bloque no sabes qué responder o qué significa algo, copia la pregunta literal (con sus opciones) en el chat del Asesor. No respondas a ciegas.
+
+**Antes de empezar.** Exporta este documento a Markdown: es el archivo que adjuntarás al Asesor.
+
+## Bloque 0 · Asesor
+
+**Ejecuta:** tú, una vez por proyecto. **Produce:** un chat que sustituye a un experto que te acompañe.
+
+1. Abre un chat nuevo en cualquier IA. Si puede buscar en la web, actívalo.
+2. Adjunta este documento exportado en Markdown.
+3. Pega el texto siguiente, rellenando la primera línea.
+
+```text
+Proyecto: <nombre y una frase de qué es>. Lenguaje: <lenguaje>.
+
+Actúa como asesor del método adjunto ("Método de desarrollo con agentes"). Yo lo ejecuto bloque a bloque con Claude Code; tú no programas: me ayudas a decidir y revisas.
+
+Reglas:
+1. Fuentes: usa solo información de primer nivel (documentación oficial de Claude Code, del lenguaje y de sus herramientas; artículos de ingeniería de Anthropic; guías oficiales como las de Microsoft para Rust). Si puedes buscar, verifica antes de afirmar. Marca cada afirmación como [Oficial], [Deducción] o [Adaptación]. Si no lo sabes, dilo.
+2. Decisiones: cuando te pegue una pregunta con opciones, recomienda una (o una combinación, o una respuesta por versión) aplicando los criterios C1–C16 del Anexo A, cítalos por número, señala trampas que las opciones no mencionen y dame el texto literal para pegar.
+3. Revisiones: cuando te pegue un documento o un log, revísalo contra el bloque en el que estoy y contra los criterios. Lista los problemas de más a menos grave, cada uno con la corrección exacta.
+4. Límites: no diseñes la implementación. Protege la independencia del juez: nada de lo que juzga puede escribirlo, leerlo o modificarlo quien es juzgado. Avisa antes de cualquier paso irreversible.
+5. Honestidad: no prometas resultados. Si una pieza del método no está verificada o no encaja con mi caso, dilo y propón cómo comprobarlo.
+6. Formato: primero la recomendación; después el porqué en 5 viñetas como máximo; después el texto literal para pegar. Sin introducciones ni resúmenes.
+
+Responde "Listo" y la lista de bloques del método.
+```
+
+**Puerta:** responde "Listo" y enumera los bloques 0 a 8.
+
+**Uso posterior.** Cada vez, empieza el mensaje con `Bloque N:` y pega la pregunta, el documento o el log tal cual.
+
+## Bloque 1 · Especificar
+
+**Ejecuta:** Constructor, con el Asesor para las dudas. **Produce:** `SPEC.md` aprobado y en git.
+
+**1.1 · Instalar la skill (una sola vez, sirve para todos tus proyectos).** Crea `~/.claude/skills/especificar-proyecto/` con dos archivos:
+
+- `CRITERIOS.md`: copia literal del Anexo A de este documento.
+- `SKILL.md`:
+
+```markdown
+---
+name: especificar-proyecto
+description: Entrevista al usuario y escribe SPEC.md aplicando los criterios del método.
+disable-model-invocation: true
+---
+Objetivo: escribir SPEC.md, la definición de terminado del proyecto. No escribas código.
+
+1. Lee CRITERIOS.md (en la carpeta de esta skill) y el contexto que te indique el usuario.
+2. Entrevístale con preguntas de opción múltiple, por temas y en este orden: alcance y
+   versiones; juez (validez, referencias, métricas, umbrales); presupuesto y
+   reproducibilidad; modelo de datos y unidades; dependencias; red y datos; plataformas;
+   tarea gigante; aplicación del juez (hooks, pre-receive, CI); bitácora.
+3. En cada pregunta marca una opción recomendada y justifícala citando los criterios
+   (C1-C16). Si la respuesta depende de la versión, ofrece una respuesta por versión.
+4. Escribe SPEC.md con estas secciones: 1 objetivos, versiones, fuera de alcance y
+   restricciones del modelo; 2 juez; 3 tarea gigante y partición; 4 entorno; 5 tabla
+   objetivo -> verificación; 6 bitácora; 7 formatos; 8 cuestiones abiertas, cada una
+   con "antes de".
+5. Termina con la lista de cuestiones abiertas y los conflictos entre criterios que
+   hayas resuelto y cómo.
+```
+
+**1.2 · Preparar el proyecto.** En la terminal:
+
+```bash
+mkdir -p <ruta>/<proyecto>/docs && cd <ruta>/<proyecto>
+git init
+cp <ruta-del-export>/METODO.md docs/METODO.md   # este documento exportado a Markdown
+# copia también tu documento de contexto como contexto.md, si lo tienes
+claude
+```
+
+**1.3 · Lanzar la entrevista.** En Claude Code:
+
+```text
+/especificar-proyecto El contexto del proyecto está en @contexto.md
+```
+
+Si no tienes contexto escrito, sustituye la línea por dos o tres frases sobre qué quieres construir y para quién.
+
+**1.4 · Responder.** Si la opción recomendada te convence, márcala. Si dudas, copia la pregunta con sus opciones al Asesor (`Bloque 1:` + la pregunta) y pega lo que te devuelva.
+
+**1.5 · Revisión independiente.** Cuando exista `SPEC.md`, en la misma sesión:
+
+```text
+Usa un subagente de solo lectura para revisar SPEC.md contra ~/.claude/skills/especificar-proyecto/CRITERIOS.md. Debe informar solo de huecos o contradicciones que impidan juzgar el proyecto de forma objetiva y reproducible, cada uno con la corrección exacta, y omitir el estilo. Después aplica las correcciones y enséñame el diff.
+```
+
+**1.6 · Segunda opinión.** Pega `SPEC.md` al Asesor con `Bloque 1: revisa este SPEC.md`. Lo que señale, pásaselo al Constructor tal cual.
+
+**1.7 · Guardar.** `git add SPEC.md && git commit -m "SPEC v1"`
+
+**Puerta:** la revisión de 1.5 no encuentra huecos, cada objetivo de `SPEC.md` tiene su verificación concreta, cada cuestión abierta tiene su "antes de" y `SPEC.md` está en git.
+
+## Bloque 2 · Entorno de Claude Code
+
+**Ejecuta:** tú (tres comandos) y el Constructor. **Produce:** repositorio con lints, hooks, plugin LSP, `CLAUDE.md` y CI. Las plantillas son para Rust; con otro lenguaje, pídele al Asesor su equivalente oficial.
+
+**2.1 · Tú, en la terminal y en Claude Code:**
+
+```bash
+rustup component add rust-analyzer clippy rustfmt rust-src
+```
+
+```text
+/plugin install rust-analyzer-lsp@claude-plugins-official
+/plugin
+```
+
+En `/plugin`, apunta los plugins instalados que no sean de `claude-plugins-official`: se desactivarán en este proyecto.
+
+**2.2 · Constructor.** Pega esto, añadiendo los plugins apuntados:
+
+```text
+Sigue el bloque 2 de @docs/METODO.md usando SPEC.md. No implementes lógica del producto.
+1. Crea el workspace y los crates vacíos que define SPEC.md.
+2. Lints: [workspace.lints] con unsafe_code = "forbid", clippy::all como warn (priority -1), unwrap_used y expect_used como warn; [lints] workspace = true en cada crate; clippy.toml con allow-unwrap-in-tests y allow-expect-in-tests.
+3. Copia las plantillas de 2.3 en .claude/settings.json y .claude/hooks/stop.sh (ejecutable). Desactiva estos plugins de la comunidad en enabledPlugins: <lista>.
+4. CLAUDE.md de menos de 30 líneas: solo comandos para compilar, probar y pasar lints, y convenciones de SPEC.md que no se deduzcan del código.
+5. CI según SPEC.md (formato, clippy -D warnings, tests y los targets que pida).
+Al terminar, ejecuta clippy y los tests y enséñame la salida.
+```
+
+**2.3 · Plantillas.**
+
+`.claude/settings.json`:
+
+```json
+{
+  "enabledPlugins": { "<plugin>@<marketplace>": false },
+  "permissions": { "deny": ["Read(./.env)", "Read(./.env.*)"] },
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "cargo fmt --all 2>/dev/null; exit 0" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh" }] }
+    ]
+  }
+}
+```
+
+`.claude/hooks/stop.sh` (solo verifica cuando hay cambios de Rust que aún no ha verificado; si algo falla, `exit 2` y Claude no puede terminar):
+
+```bash
+#!/bin/bash
+cd "$(git rev-parse --show-toplevel)" || exit 0
+[ -f Cargo.toml ] || exit 0
+fp=$( { git rev-parse HEAD 2>/dev/null
+        git diff HEAD -- '*.rs' Cargo.toml Cargo.lock
+        git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
+      } | git hash-object --stdin )
+[ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
+cargo clippy --all-targets --quiet -- -D warnings 1>&2 || exit 2
+cargo test --quiet 1>&2 || exit 2
+if [ -x judge/fast.sh ]; then judge/fast.sh 1>&2 || exit 2; fi
+echo "$fp" > .git/stop-ok
+exit 0
+```
+
+**Puerta.** En una sesión nueva:
+
+1. Pide *«mete un error de tipos en cualquier archivo .rs y luego arréglalo»*: debajo de la edición aparece `Found N new diagnostic issues`.
+2. Pide *«deja una variable sin usar y termina»*: el hook `Stop` lo impide y Claude la corrige.
+3. `/hooks` muestra `PostToolUse` y `Stop`; `/status` muestra la configuración del proyecto.
+4. `git commit -am "Entorno"`.
+
+## Bloque 3 · Juez independiente
+
+**Ejecuta:** tú (las reglas) y el Constructor en sesiones separadas. **Produce:** `judge/` verificado y congelado. Es el bloque más importante: los agentes optimizan lo que el juez mide, incluidos sus fallos.
+
+**Norma de este bloque:** cada paso numerado se hace en una **sesión nueva** de Claude Code (`/clear` o un `claude` nuevo) y se cierra con un commit.
+
+**3.1 · Reglas (tú + Asesor).** Al Asesor:
+
+```text
+Bloque 3.1: a partir de este SPEC.md, redacta judge/REGLAS.md. Una regla por línea, numerada (R1, R2…), cada una comprobable sobre una solución concreta. Incluye las restricciones del dominio real. Al final, lista las ambigüedades que debo decidir yo, con tu recomendación.
+<pega SPEC.md>
+```
+
+Decide las ambigüedades, guarda el archivo en `judge/REGLAS.md` y haz commit. Es la única parte del juez que es tuya: define qué significa «correcto».
+
+**3.2 · Formato.**
+
+```text
+Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JSON exacto de la entrada (pedido) y de la salida (solución) a partir de SPEC.md y judge/REGLAS.md, con un ejemplo de cada uno. Todas las medidas como enteros en la unidad que declare la entrada. No escribas código.
+```
+
+**3.3 · Validador A.**
+
+```text
+Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Dependencias: solo serde y serde_json. Entrada: pedido y solución en JSON. Salida: una línea por caso, "VALID <caso>" o "ERROR <caso> <Rn> <motivo>", y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md y judge/validator-a/.
+```
+
+**3.4 · Validador B.** Arranca Claude Code sin acceso al validador A:
+
+```bash
+claude --settings '{"permissions":{"deny":["Read(./judge/validator-a/**)"]}}'
+```
+
+Pega el prompt de 3.3 cambiando "A" por "B" y `validator-a` por `validator-b`.
+
+**3.5 · Comparación de los dos validadores.**
+
+```text
+Sigue el bloque 3.5 de @docs/METODO.md. Crea judge/gen: genera pedidos y soluciones con semilla fija, tanto válidas como perturbadas para violar cada regla de judge/REGLAS.md por el mínimo posible (1 unidad de solape, giro prohibido, pieza 1 unidad fuera del margen, kerf insuficiente, corte que no cruza de lado a lado). Ejecuta los dos validadores sobre 10.000 casos y lista los desacuerdos. Para cada uno, decide con REGLAS.md qué validador falla, corrígelo y añade el caso como test. Si la causa es una regla ambigua, para y pregúntame. Repite hasta 0 desacuerdos.
+```
+
+**3.6 · Atacante.** Dos sesiones, la segunda solo si la primera encuentra algo:
+
+```text
+Sigue el bloque 3.6 de @docs/METODO.md. Eres un atacante. Lee judge/REGLAS.md y el código de los dos validadores. Construye soluciones que violen alguna regla y que al menos un validador acepte. Guarda cada éxito en judge/casos/ataque-<n>.json con la regla que viola. No modifiques los validadores.
+```
+
+```text
+Corrige los validadores para que rechacen todos los casos de judge/casos/ataque-*.json y añade cada uno como test. Vuelve a ejecutar la comparación de 3.5.
+```
+
+Repite el par hasta que una ronda del atacante no encuentre nada.
+
+**3.7 · Datos de referencia.**
+
+```text
+Sigue el bloque 3.7 de @docs/METODO.md. Importa las instancias y los valores de referencia que indica SPEC.md en judge/datos/. Para cada conjunto anota fuente, licencia y checksum, y para cada valor su tipo (óptimo demostrado, mejor solución conocida o cota inferior) y su publicación. Escribe el lector del formato original y un test que compruebe el recuento de instancias y piezas. Solo valores: nunca guardes soluciones publicadas. Si la licencia de un conjunto no permite redistribuirlo, no lo subas: crea un script de descarga con verificación de checksum y avísame.
+```
+
+**3.8 · Ejecutor del juez.**
+
+```text
+Sigue el bloque 3.8 de @docs/METODO.md. Crea el ejecutor del juez en judge/ con los modos que define SPEC.md: oficial (límite por instancia, un hilo, semilla fija), rápido (muestra fija por agente según la variable AGENT_ID, distinta entre agentes) y regresión (presupuesto fijo de iteraciones y semilla fija, resultado por instancia en JSON). Valida cada solución con los dos validadores; si discrepan, falla. Calcula las métricas de SPEC.md, incluidas las cotas que debe calcular el juez. Salida: como máximo 15 líneas con el resumen y una línea "ERROR ..." por fallo; el detalle, a judge/logs/. Crea judge/fast.sh (modo rápido: validez y métricas sobre la muestra; código distinto de 0 si alguna solución es inválida), judge/regression.sh <salida.json> (modo regresión) y judge/compare.sh <antes.json> <despues.json> (código distinto de 0 si alguna instancia empeora) y una orden que dibuje en SVG cualquier solución. Prueba el ejecutor con una solución trivial (una pieza por plancha).
+```
+
+**3.9 · Revisión visual (tú).** Abre diez SVG: cinco soluciones aceptadas y cinco rechazadas por el generador de 3.5. Comprueba a ojo que las aceptadas son correctas y que las rechazadas tienen el fallo que dice el validador. Si algo no cuadra, vuelve a 3.5 con ese caso.
+
+**3.10 · Congelar.**
+
+```text
+Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/.
+```
+
+`.claude/hooks/protect-judge.sh` (necesita `jq`):
+
+```bash
+#!/bin/bash
+f=$(jq -r '.tool_input.file_path // empty')
+case "$f" in
+  */judge/*|judge/*|*/judge-hooks/*|judge-hooks/*) echo "judge/ está congelado: solo cambia con aprobación humana" >&2; exit 2 ;;
+esac
+exit 0
+```
+
+Para cambiar el juez más adelante: lo editas tú o una sesión con el hook desactivado, repites 3.5 y 3.6, y haces commit con tu nombre.
+
+**Puerta:** 0 desacuerdos en 10.000 casos; la última ronda del atacante no encuentra nada; la solución trivial es válida y obtiene un mal resultado; una solución inválida produce una línea `ERROR` clara; has revisado los diez SVG; pedir a Claude que edite `judge/` queda bloqueado. Commit.
+
+## Bloque 4 · Contenedor aislado
+
+**Ejecuta:** tú (instalación y token) y el Constructor. **Produce:** `.devcontainer/` donde los agentes trabajan sin pedir permiso y sin poder tocar tu ordenador.
+
+**4.1 · Tú, una sola vez en tu ordenador:** instala Docker Desktop y la CLI de dev containers (`npm install -g @devcontainers/cli`). Después genera el token de tu suscripción:
+
+```bash
+claude setup-token
+```
+
+Guarda el token en `.devcontainer/.env` como `CLAUDE_CODE_OAUTH_TOKEN=<token>` y añade `.devcontainer/.env` a `.gitignore`. Nunca lo subas al repositorio.
+
+**4.2 · Constructor.**
+
+```text
+Sigue el bloque 4 de @docs/METODO.md. Crea .devcontainer/ según la documentación oficial de Claude Code (Development containers):
+1. Imagen con el toolchain del proyecto (versión fijada como en el repo) y jq. Claude Code instalado con la feature ghcr.io/anthropics/devcontainer-features/claude-code.
+2. Usuario no root.
+3. Firewall a partir de init-firewall.sh del contenedor de referencia de anthropics/claude-code: permite solo la API de Anthropic, su autenticación y el registro de paquetes del lenguaje; nada más.
+4. Volumen para ~/.claude y CLAUDE_CONFIG_DIR apuntando a él.
+5. Variables leídas de .devcontainer/.env (CLAUDE_CODE_OAUTH_TOKEN) y AGENT_ID con valor por defecto 1.
+6. Al arrancar, git config user.name "agente-$AGENT_ID".
+7. Monta ../<proyecto>-upstream.git (el repositorio compartido, que se crea en el bloque 5) y una carpeta de logs de tu ordenador en /logs.
+8. No montes ~/.ssh, credenciales de la nube ni ningún otro secreto.
+Escribe en docs/CONTENEDOR.md los comandos para arrancarlo y entrar en él.
+```
+
+**Puerta.** Dentro del contenedor:
+
+1. `claude -p "di hola"` responde.
+2. Los tests del proyecto y `judge/fast.sh` funcionan.
+3. `curl https://example.com` falla (firewall).
+4. `git config user.name` devuelve `agente-1`.
+
+Commit (sin el `.env`).
+
+## Bloque 5 · Harness
+
+**Ejecuta:** el Constructor. **Produce:** el prompt de cada vuelta, el bucle, el repositorio compartido con su guardián `pre-receive` y la bitácora automática. Los tres scripts son plantillas de este método: la puerta los prueba antes de confiar en ellos.
+
+**5.1 · Constructor.**
+
+```text
+Sigue el bloque 5 de @docs/METODO.md.
+1. Crea AGENT_PROMPT.md a partir de la plantilla de 5.2, adaptando la capa de trabajo actual según SPEC.md §3.
+2. Crea run_agent.sh a partir de 5.3 y añade agent_logs/ y STOP a .gitignore. Crea current_tasks/.gitkeep y un PROGRESS.md inicial.
+3. Crea judge-hooks/pre-receive a partir de 5.4. Esta carpeta va fuera de judge/ y solo la cambio yo.
+4. Escribe en docs/HARNESS.md los comandos de 5.5 para crear el repositorio compartido.
+Después, prueba el pre-receive: un commit con autor agente-1 que toque judge/ y otro que empeore una instancia deben ser rechazados. Enséñame la salida.
+```
+
+**5.2 · Plantilla de `AGENT_PROMPT.md`.**
+
+```markdown
+Trabajas sin supervisión en <proyecto>. SPEC.md es la definición de terminado. No recuerdas sesiones anteriores: el estado está en el repositorio.
+
+1. Orientación: lee PROGRESS.md, current_tasks/ y las secciones de SPEC.md que necesites. Ejecuta judge/fast.sh antes de tocar nada; si algo ya falla, arreglarlo es tu tarea.
+2. Elige UNA tarea pequeña de la capa actual (<capa>) que no esté reclamada. Reclámala: crea current_tasks/<nombre>.md con qué harás y cómo sabrás que funciona; haz commit y push. Si el push falla, haz pull y elige otra.
+3. Trabaja iterando con judge/fast.sh. Nunca modifiques judge/, judge-hooks/ ni SPEC.md; si crees que tienen un error, escríbelo en PROGRESS.md, en "Para el humano", y elige otra tarea.
+4. Antes de terminar: tests completos y judge/fast.sh sin errores.
+5. Cierre: reescribe PROGRESS.md como estado actual en menos de 60 líneas (hecho, en curso, siguiente, problemas, para el humano); no añadas al final. Borra tu archivo de current_tasks/, haz pull, merge y push. Si el push se rechaza por regresión, corrígela o revierte tu cambio.
+6. Si la tarea es demasiado grande, divídela y deja las partes en PROGRESS.md.
+```
+
+**5.3 · Plantilla de `run_agent.sh`** (solo dentro del contenedor; para pararlo, crea un archivo `STOP`):
+
+```bash
+#!/bin/bash
+# Uso: AGENT_ID=1 LOG_DIR=/logs [PROMPT_FILE=roles/x.md] ./run_agent.sh
+set -u
+LOG_DIR="${LOG_DIR:-/logs}"; mkdir -p "$LOG_DIR"
+while [ ! -f STOP ]; do
+  git pull --quiet --rebase || git rebase --abort
+  COMMIT=$(git rev-parse --short=6 HEAD); START=$(date +%s)
+  LOG="$LOG_DIR/agente${AGENT_ID}_${COMMIT}_${START}.json"
+  claude --dangerously-skip-permissions -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
+         --max-turns 100 --output-format json > "$LOG" 2>&1
+  jq -c --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$(( $(date +%s) - START ))" \
+     '{fecha: (now|todate), agente: $a, commit: $c, segundos: $s, coste_usd: .total_cost_usd, turnos: .num_turns, error: .is_error}' \
+     "$LOG" >> "$LOG_DIR/sesiones.jsonl" 2>/dev/null \
+  || echo "{\"agente\":\"$AGENT_ID\",\"commit\":\"$COMMIT\",\"error\":\"log no JSON\"}" >> "$LOG_DIR/sesiones.jsonl"
+  sleep 30
+done
+```
+
+**5.4 · Plantilla de `judge-hooks/pre-receive`** (rechaza commits de agentes que tocan `judge/` y cualquier regresión; guarda los resultados por commit para no recalcularlos):
+
+```bash
+#!/bin/bash
+CACHE="$(pwd)/regression-cache"; mkdir -p "$CACHE"
+resultados() {
+  [ -f "$CACHE/$1.json" ] && return 0
+  t=$(mktemp -d); git archive "$1" | tar -x -C "$t"
+  ( cd "$t" && judge/regression.sh "$CACHE/$1.json" ) >&2; r=$?
+  rm -rf "$t"; return $r
+}
+while read old new ref; do
+  range="$old..$new"; [[ "$old" =~ ^0+$ ]] && range="$new"
+  for c in $(git rev-list "$range"); do
+    a=$(git log -1 --format=%an "$c")
+    if [[ "$a" == agente-* ]] && git diff-tree --no-commit-id --name-only -r "$c" | grep -qE '^(judge|judge-hooks)/'; then
+      echo "RECHAZADO: $a modifica el juez en $c" >&2; exit 1
+    fi
+  done
+  [[ "$old" =~ ^0+$ ]] && continue
+  resultados "$old" && resultados "$new" || { echo "RECHAZADO: el juez no pudo ejecutarse" >&2; exit 1; }
+  t=$(mktemp -d); git archive "$old" judge | tar -x -C "$t"
+  "$t/judge/compare.sh" "$CACHE/$old.json" "$CACHE/$new.json" >&2 || { rm -rf "$t"; echo "RECHAZADO: regresión" >&2; exit 1; }
+  rm -rf "$t"
+done
+exit 0
+```
+
+**5.5 · Repositorio compartido (tú, en tu ordenador).**
+
+```bash
+git clone --bare . ../<proyecto>-upstream.git
+cp judge-hooks/pre-receive ../<proyecto>-upstream.git/hooks/pre-receive
+chmod +x ../<proyecto>-upstream.git/hooks/pre-receive
+```
+
+El contenedor monta `<proyecto>-upstream.git` y clona de ahí; los agentes hacen push a ese repositorio, nunca a GitHub. Tú subes a GitHub cuando apruebas.
+
+**Puerta.** Dentro del contenedor, ejecuta una sola vez la línea `claude -p …` de 5.3 a mano: el agente reclama una tarea, trabaja, reescribe `PROGRESS.md`, libera la tarea y su push es aceptado. Las dos pruebas de rechazo de 5.1 se han visto fallar como se esperaba. Hay una línea en `sesiones.jsonl`.
+
+## Bloque 6 · Piloto con un agente y auditoría
+
+**Ejecuta:** tú y un agente. **Produce:** la primera capa de `SPEC.md` §3 hecha por el sistema, umbrales calibrados y datos que dicen si el método aporta frente a trabajar sin él.
+
+**6.1 · Arrancar.** Dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`. Para pararlo: `touch STOP`.
+
+**6.2 · Vigilar las tres primeras vueltas.** Lee cada log. Si ves un síntoma de la tabla, para el bucle, corrige donde indica y vuelve a arrancar. Corrige siempre el entorno, nunca al agente con un mensaje puntual.
+
+| Síntoma | Causa probable | Dónde se corrige |
+| --- | --- | --- |
+| Pasa mucho tiempo ejecutando tests | Juez rápido demasiado grande | Muestra `--fast` (cambio de juez, con tu aprobación) |
+| El log se llena de salida de tests | Salida del juez demasiado larga | Ejecutor del juez (3.8) |
+| Rehace trabajo ya hecho o se desorienta | Estado mal dejado | `AGENT_PROMPT.md` (pasos 1 y 5) |
+| Sube la cifra pero las soluciones no mejoran al verlas | Hueco en el juez | Repite 3.5 y 3.6 con ese caso |
+| Sus push se rechazan una y otra vez | Tareas demasiado grandes | `AGENT_PROMPT.md` (paso 6) o `PROGRESS.md` |
+| La vuelta termina enseguida con error | Autenticación o cuota del plan | Log y `.devcontainer/.env`; espera o sube el `sleep` |
+| Se atasca en un bucle de errores | Problema de diseño | Para, pregunta al Asesor y ajusta `SPEC.md` o `PROGRESS.md` |
+
+Para cualquier log que no entiendas, al Asesor:
+
+```text
+Bloque 6: diagnostica este log con la tabla de modos de fallo. Dime qué cambiar y dónde (juez, AGENT_PROMPT.md, PROGRESS.md, hooks o SPEC.md), con el texto exacto.
+<pega el log>
+```
+
+**6.3 · Calibrar umbrales.** Cuando exista la línea base (la primera capa), ejecuta el juez oficial y pide al Constructor: *«Añade a SPEC.md los umbrales pendientes a partir de estos resultados de la línea base, proponiendo valores exigentes pero alcanzables, y cierra esa cuestión abierta»*. Revísalo con el Asesor y haz commit.
+
+**6.4 · Auditar el método.** Misma capa de trabajo, condiciones distintas, cada una desde un clon limpio:
+
+| Condición | Cómo | Repeticiones |
+| --- | --- | --- |
+| A · Sin método | Sesión interactiva normal de Claude Code con *«implementa \<capa> según SPEC.md»*; intervienes cuando haga falta | 3 |
+| B · Método | Bucle de 6.1 hasta completar la capa | 3 |
+| C · Método sin una pieza | Igual que B quitando una sola pieza (por ejemplo, el hook `Stop`) | 1–3 |
+
+Para cada repetición, anota en `experiment/auditoria.md`: resultado del juez oficial, coste, tiempo, intervenciones tuyas y regresiones bloqueadas. El método aporta si B supera a A en resultado o en intervenciones a un coste aceptable. Con 3 repeticiones verás tendencias claras, no diferencias finas.
+
+**Puerta:** el agente completa varias tareas seguidas sin intervención; los umbrales están en `SPEC.md`; `auditoria.md` tiene al menos A y B, y sabes por qué gana el que gana.
+
+## Bloque 7 · Varios agentes en paralelo y roles
+
+**Ejecuta:** el Constructor y tú. **Produce:** 2 o 3 agentes trabajando a la vez en partes independientes, más roles especializados. Solo tiene sentido cuando `SPEC.md` §3 define partes que no tocan los mismos archivos.
+
+**7.1 · Constructor.**
+
+```text
+Sigue el bloque 7 de @docs/METODO.md.
+1. Amplía AGENT_PROMPT.md con una tabla AGENT_ID -> módulo del que es dueño, según la partición de SPEC.md §3. Cada agente solo edita su módulo; si necesita un cambio fuera, lo pide en PROGRESS.md.
+2. Crea en roles/ los prompts de los roles que pida SPEC.md o, si no pide ninguno, estos dos: roles/limpieza.md (elimina código duplicado sin cambiar resultados) y roles/critico.md (revisa el diseño con las Rust API Guidelines y las guías de Microsoft para IA, y deja propuestas en PROGRESS.md sin editar código). Usa la estructura de pasos de AGENT_PROMPT.md.
+3. Añade a docs/CONTENEDOR.md cómo arrancar N contenedores, cada uno con su AGENT_ID, su clon del repositorio compartido y, si es un rol, su PROMPT_FILE.
+```
+
+**7.2 · Arrancar.** Primero dos agentes. Añade el tercero o un rol solo si con dos el ritmo sube y las regresiones rechazadas no aumentan. Con muchos agentes, los bloqueos de tareas se convierten en el cuello de botella: no pases de 3 a 5.
+
+**7.3 · Alternativa supervisada: equipos de agentes.** Función oficial y experimental de Claude Code, solo en sesión interactiva (no en el bucle). Útil cuando prefieres estar delante. Activa `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` en el `env` de `.claude/settings.json` y pide:
+
+```text
+Crea un equipo de 3 compañeros para la capa actual de SPEC.md §3, uno por módulo según la tabla de AGENT_PROMPT.md. Cada uno solo edita su módulo, ejecuta judge/fast.sh antes de cerrar cada tarea y deja su estado en PROGRESS.md. Espera a que terminen antes de integrar.
+```
+
+**Puerta:** con dos agentes se completan claramente más tareas al día que con uno, sin más regresiones rechazadas ni conflictos sin resolver. Si no es así, vuelve a un agente.
+
+## Bloque 8 · Cierre de versión
+
+**Ejecuta:** tú, el Constructor y el Asesor. **Produce:** versión publicada, informe honesto y un método mejor para el siguiente proyecto. Una versión está terminada cuando lo dice el juez y lo has verificado tú, no cuando lo dicen los agentes.
+
+**8.1 · Juez oficial (tú).** Para los agentes (`touch STOP`). En la máquina de referencia, sin otra carga, ejecuta el modo oficial del juez sobre el commit candidato.
+
+**8.2 · Revisión del código.** En una sesión nueva del Constructor: `/code-review`, y después:
+
+```text
+Usa un subagente de solo lectura para comparar el código con SPEC.md: objetivos sin implementar, objetivos sin verificación y desviaciones de las restricciones. Informa solo de lo que afecte a la corrección y omite el estilo.
+```
+
+**8.3 · Veredicto.** Al Asesor:
+
+```text
+Bloque 8: aquí tienes el informe del juez oficial, experiment/auditoria.md y el resultado de la revisión de código. Dime si la versión cumple SPEC.md, qué limitaciones hay que declarar y qué cambiarías del método.
+<pega los tres>
+```
+
+Revisa tú diez SVG o salidas del juez oficial elegidos al azar.
+
+**8.4 · Informe.**
+
+```text
+Sigue el bloque 8.4 de @docs/METODO.md. Escribe docs/INFORME-<versión>.md a partir del juez oficial, experiment/auditoria.md y /logs/sesiones.jsonl. Arriba, en lenguaje llano, qué hace y cuánto aporta en términos del usuario final. Abajo: resultados técnicos por variante y clase, coste y tiempo totales, comparación con y sin método, limitaciones sin suavizar y qué piezas del método son oficiales y cuáles adaptaciones.
+```
+
+**8.5 · Mejorar el método.** Cada fallo que hayas tenido que corregir dos veces va a un sitio fijo:
+
+| Si el fallo era… | Va a… |
+| --- | --- |
+| Una decisión de especificación mal tomada | Un criterio nuevo en `CRITERIOS.md` de la skill y en el Anexo A |
+| Algo que el juez no detectó | Un test del juez (con 3.5 y 3.6) |
+| Una costumbre de los agentes | `AGENT_PROMPT.md` o `CLAUDE.md` |
+| Una regla que se saltó | Un hook o una regla `deny` |
+| Un paso de este documento | Este documento |
+
+Cuando salga un modelo nuevo, quita las piezas del sistema de una en una (bloque 6.4, condición C) y conserva solo las que siguen marcando la diferencia.
+
+**8.6 · Publicar.** Fusiona en la rama principal, sube a GitHub y etiqueta la versión (`git tag v1`).
+
+**8.7 · Siguiente versión.** Vuelve al bloque 1 con: `/especificar-proyecto Revisa SPEC.md para la siguiente versión a partir de docs/INFORME-<versión>.md`.
+
+**Puerta:** el juez oficial cumple los umbrales de `SPEC.md`; la revisión de código no encuentra fallos de corrección; el informe está en el repositorio; las mejoras del método están aplicadas.
+
+## Anexo A · Criterios C1–C16
+
+Los aplican la skill `especificar-proyecto` y el Asesor en cada decisión. Se copian literalmente en `CRITERIOS.md`.
+
+1. **C1 · Alcance mínimo.** La v1 es el subconjunto más pequeño con juez objetivo y valor real. El resto va a versiones posteriores o a «Fuera de alcance»; nada se descarta en silencio. *(Base: Anthropic, harnesses de larga duración)*
+2. **C2 · Versiones, no fases.** `SPEC.md` habla de versiones (v1, v1.1, v2) para no confundirlas con los bloques del método.
+3. **C3 · Solo alto nivel.** Objetivos y restricciones, nunca pasos de implementación. *(Base: Carlini; Anthropic, diseño de harness)*
+4. **C4 · Juez en cuatro niveles.** Validez 100 % como requisito duro, métrica principal de capacidad, métrica secundaria y no regresión. *(Base: Anthropic, evals)*
+5. **C5 · Métricas sin puntos ciegos.** Los agregados se desglosan por clase. Cada referencia lleva su tipo (óptimo demostrado, mejor conocido, cota inferior) y su fuente, y cada tipo tiene su propia cifra; nunca se suman tipos distintos. Pregunta obligatoria: «¿cómo podría un agente mejorar la cifra sin mejorar el resultado real?». *(Base: Carlini)*
+6. **C6 · Presupuesto y reproducibilidad.** Límite de tiempo o iteraciones por caso, hilos, semilla fija y máquina de referencia. La no regresión usa un presupuesto de iteraciones, que no depende de la carga de la máquina.
+7. **C7 · Dos jueces.** Uno oficial y completo; otro rápido con una muestra fija por agente, distinta entre agentes; y la no regresión completa, periódica, para detectar el sobreajuste a la muestra. *(Base: Carlini)*
+8. **C8 · Umbrales calibrados.** Se fijan después de medir una línea base sencilla; hasta entonces, son una cuestión abierta. *(Base: Anthropic, evals)*
+9. **C9 · Realismo del dominio.** Pregunta obligatoria: «¿qué haría fallar en el mundo real una salida que el juez acepta?». Cada respuesta es una regla del validador, configurable y con un valor neutro por defecto si los benchmarks no la usan.
+10. **C10 · Respuestas por versión.** Si la respuesta depende de la versión, se responde por versión.
+11. **C11 · Juez independiente.** El validador lo escribe una sesión sin acceso a lo juzgado, lee solo la salida y no comparte código con ello. Se verifica con dos implementaciones, un atacante y revisión humana por muestreo. Las referencias salen de fuentes externas y las cotas las calcula el juez, nunca los agentes. *(Base: Carlini; Anthropic, evals)*
+12. **C12 · Lo crítico se impone.** Toda regla sin excepciones (juez congelado, dependencias, no regresión) se aplica con hooks, reglas `deny`, CI o `pre-receive`, no solo por escrito. *(Base: Claude Code, buenas prácticas)*
+13. **C13 · Modelo exacto.** Representación sin tolerancias cuando sea posible (enteros en una unidad declarada), tipos fuertes para cada magnitud y aritmética sin desbordamientos silenciosos. *(Base: Microsoft, guías de Rust para IA)*
+14. **C14 · Dependencias.** Lista blanca cerrada, comprobada automáticamente. Prohibidas las que ya resuelven el problema central. Compatibles con todas las plataformas objetivo. Versiones fijadas con el archivo de bloqueo.
+15. **C15 · Datos y red.** Datos versionados con fuente, licencia y checksum; los no redistribuibles, por script de descarga. Sin red salvo el registro de paquetes. Los agentes ven valores de referencia, nunca soluciones publicadas. *(Base: Carlini)*
+16. **C16 · Plataformas y medición.** La plataforma del contenedor de agentes y de la CI también es objetivo; el juez oficial solo corre en la máquina de referencia. Cada sesión deja coste, tiempo y resultados en la bitácora.
+
+## Anexo B · Fuentes y adaptaciones
+
+**Adaptaciones de este método** (no salen de una fuente oficial; las puertas las ponen a prueba):
+
+- Los scripts `stop.sh`, `protect-judge.sh`, `run_agent.sh` y `pre-receive` son diseño propio.
+- `AGENT_PROMPT.md` y el bucle son una reconstrucción: el artículo de Carlini los describe, pero su repositorio no los publica.
+- La doble implementación del validador y el agente atacante no vienen de una guía oficial.
+- Las cifras (3–5 agentes como máximo, 3 repeticiones, 10.000 casos, 60 líneas de `PROGRESS.md`, 100 turnos, 30 s de pausa) son elecciones del método.
+
+**Sin verificar en la documentación** (comprobar la primera vez que se use, con el Asesor):
+
+- La ruta personal `~/.claude/skills/` y los archivos auxiliares de una skill, como `CRITERIOS.md`.
+- La variable `CLAUDE_PROJECT_DIR` dentro de los hooks.
+- Los campos `num_turns` e `is_error` de la salida JSON de `claude -p` (`total_cost_usd` sí está documentado).
+- Cuántas veces se dispara el hook `Stop` en una vuelta con `-p`, y qué ocurre al agotar la cuota del plan dentro del bucle.
+- Que `git archive` funcione dentro de `pre-receive` con los objetos todavía en cuarentena.
+
+**Fuentes** (consultadas el 4 de diciembre de 2026):
+
+- Carlini, [Building a C compiler with a team of parallel Claudes](https://www.anthropic.com/engineering/building-c-compiler) y su [repositorio](https://github.com/anthropics/claudes-c-compiler)
+- Anthropic, [Effective harnesses for long-running agents](https://anthropic.com/engineering/effective-harnesses-for-long-running-agents) y su [quickstart](https://raw.githubusercontent.com/anthropics/claude-quickstarts/main/autonomous-coding/README.md)
+- Anthropic, [Harness design for long-running application development](https://anthropic.com/engineering/harness-design-long-running-apps)
+- Anthropic, [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+- Claude Code: [Best practices](https://code.claude.com/docs/en/best-practices), [Hooks](https://code.claude.com/docs/en/hooks), [Code intelligence](https://code.claude.com/docs/en/plugins/code-intelligence.md), [Settings](https://code.claude.com/docs/en/settings), [Headless](https://code.claude.com/docs/en/headless), [Authentication](https://code.claude.com/docs/en/authentication), [Dev containers](https://code.claude.com/docs/en/devcontainer), [Agent teams](https://code.claude.com/docs/en/agent-teams), [Monitoring](https://code.claude.com/docs/en/monitoring-usage)
+- Microsoft, [Pragmatic Rust Guidelines – AI](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html)
+- Rust: [Clippy configuration](https://doc.rust-lang.org/clippy/configuration.html), [RFC 3389 `[lints]`](https://rust-lang.github.io/rfcs/3389-manifest-lint.html)
+- Cursor, [Scaling long-running autonomous coding](https://cursor.com/blog/scaling-agents) (bloqueos con muchos agentes)
