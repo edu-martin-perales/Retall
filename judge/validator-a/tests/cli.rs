@@ -365,37 +365,87 @@ fn codigo_0_o_1_siempre_con_resumen() {
     }
 }
 
-/// judge/casos/ataque-1 (ronda 1 de 3.6). FORMATO.md §5.5: si no se puede escribir la salida,
-/// código 2. Con el descriptor 1 cerrado (`>&-`) o abierto solo para lectura, el validador no
-/// puede escribir y no debe salir con 0. Con `>/dev/null` sí puede: código 0.
+/// FORMATO.md §5.5 (texto de la salida descartada). Una salida que se descarta sin error no es
+/// un fallo: el código es el de los casos. Cubre judge/casos/ataque-1 (descriptor 1 cerrado,
+/// `>&-`, que el runtime sustituye por `/dev/null`) y ataque-2 (`1<>/dev/null`), los dos 0 con
+/// un par válido y 1 con uno inválido. Una escritura que devuelve error (descriptor 1 de solo
+/// lectura, EBADF) sí da 2.
 #[test]
-fn ataque_1_salida_cerrada_o_de_solo_lectura_codigo_2() {
+fn salida_descartada_sin_error_da_el_codigo_de_los_casos() {
     let casos = format!("{}/../casos", env!("CARGO_MANIFEST_DIR"));
-    let pedido = format!("{casos}/ataque-1.pedido.json");
-    let solucion = format!("{casos}/ataque-1.solucion.json");
-    let cerrado = Command::new("/bin/sh")
-        .args(["-c", "exec \"$0\" \"$@\" >&-", BIN, &pedido, &solucion])
-        .stderr(Stdio::null())
-        .status()
-        .unwrap();
-    assert_eq!(cerrado.code(), Some(2));
-    let solo_lectura = Command::new(BIN)
-        .args([&pedido, &solucion])
-        .stdout(fs::File::open(&pedido).unwrap())
-        .stderr(Stdio::null())
-        .status()
-        .unwrap();
-    assert_eq!(solo_lectura.code(), Some(2));
-    let nulo = Command::new(BIN)
-        .args([&pedido, &solucion])
-        .stdout(Stdio::null())
-        .status()
-        .unwrap();
-    assert_eq!(nulo.code(), Some(0));
-    let (out, code) = correr(&[&pedido, &solucion]);
+    let malo = tmp("descartada-malo.json");
+    fs::write(&malo, "{").unwrap();
+    let malo = malo.to_str().unwrap().to_owned();
+    let mut pares = Vec::new();
+    for n in [1, 2] {
+        let pedido = format!("{casos}/ataque-{n}.pedido.json");
+        pares.push((
+            pedido.clone(),
+            format!("{casos}/ataque-{n}.solucion.json"),
+            0,
+        ));
+        pares.push((pedido, malo.clone(), 1));
+    }
+    for (pedido, solucion, esperado) in &pares {
+        for redir in [">&-", "1<>/dev/null", ">/dev/null"] {
+            let status = Command::new("/bin/sh")
+                .args([
+                    "-c",
+                    &format!("exec \"$0\" \"$@\" {redir}"),
+                    BIN,
+                    pedido,
+                    solucion,
+                ])
+                .stderr(Stdio::null())
+                .status()
+                .unwrap();
+            assert_eq!(status.code(), Some(*esperado), "{redir} {solucion}");
+        }
+        let solo_lectura = Command::new(BIN)
+            .args([pedido, solucion])
+            .stdout(fs::File::open(pedido).unwrap())
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        assert_eq!(solo_lectura.code(), Some(2), "{solucion}");
+    }
+    let (out, code) = correr(&[&pares[0].0, &pares[0].1]);
     assert_eq!(
         out,
         "VALID ataque-1.solucion\nRESUMEN validas=1 invalidas=0\n"
     );
+    assert_eq!(code, 0);
+}
+
+/// FORMATO.md §5.5 (texto de los nombres repetidos): dos casos de la misma invocación con el
+/// mismo nombre, comparados byte a byte, son error de uso, por argumentos y con `--lista`.
+#[test]
+fn nombres_de_caso_repetidos_son_error_de_uso() {
+    let pedido = ejemplo("pedido-libre.json");
+    let d = tmp("repetidos");
+    fs::create_dir_all(d.join("a")).unwrap();
+    fs::create_dir_all(d.join("b")).unwrap();
+    for f in ["a/s.json", "b/s.json", "a/s", "a/S.json"] {
+        fs::copy(ejemplo("solucion-libre.json"), d.join(f)).unwrap();
+    }
+    let d = d.to_str().unwrap();
+    let repetidos = [
+        (format!("{d}/a/s.json"), format!("{d}/b/s.json")),
+        (format!("{d}/a/s.json"), format!("{d}/a/s.json")),
+        (format!("{d}/a/s.json"), format!("{d}/a/s")),
+    ];
+    for (s1, s2) in &repetidos {
+        error_de_uso([pedido.as_str(), s1.as_str(), pedido.as_str(), s2.as_str()]);
+        let l = tmp("repetidos.tsv");
+        fs::write(&l, format!("{pedido}\t{s1}\n{pedido}\t{s2}\n")).unwrap();
+        error_de_uso([OsString::from("--lista"), l.into_os_string()]);
+    }
+    let (out, code) = correr(&[
+        &pedido,
+        &format!("{d}/a/s.json"),
+        &pedido,
+        &format!("{d}/a/S.json"),
+    ]);
+    assert_eq!(out, "VALID s\nVALID S\nRESUMEN validas=2 invalidas=0\n");
     assert_eq!(code, 0);
 }

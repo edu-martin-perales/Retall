@@ -20,11 +20,18 @@ fn casos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, String> {
     if v.is_empty() {
         return Err("ningún caso".into());
     }
+    let mut vistos = std::collections::BTreeSet::new();
     for (_, solucion) in &v {
         let nombre = nombre_caso(solucion);
         if !es_identificador(&nombre) || nombre == "." || nombre == ".." {
             return Err(format!(
                 "el nombre del caso {nombre:?} ({}) no cumple ^[A-Za-z0-9._-]{{1,64}}$ o es . o ..",
+                solucion.display()
+            ));
+        }
+        if !vistos.insert(nombre.into_bytes()) {
+            return Err(format!(
+                "nombre de caso repetido ({}): cada caso de la invocación necesita un nombre distinto",
                 solucion.display()
             ));
         }
@@ -93,26 +100,17 @@ fn leer(ruta: &Path) -> Result<Vec<u8>, String> {
     fs::read(ruta).map_err(|e| format!("no se puede leer {}: {e}", ruta.display()))
 }
 
-/// Salida estándar como archivo propio, o `None` si no se puede escribir (FORMATO.md §5.5:
+/// Salida estándar como archivo propio, o `None` si no se puede obtener (FORMATO.md §5.5:
 /// código 2).
 ///
-/// - `std::io::Stdout` descarta en silencio los EBADF (descriptor 1 abierto solo para
-///   lectura); escribir en una copia del descriptor sí los informa.
-/// - Si el descriptor 1 llega cerrado, el runtime de Rust lo abre sobre `/dev/null` en modo
-///   lectura y escritura antes de `main`, y las escrituras «funcionan». Una redirección
-///   `>/dev/null` de la shell lo abre solo para escritura, así que un descriptor 1 que es
-///   `/dev/null` y además se puede leer se trata como cerrado.
+/// `std::io::Stdout` descarta en silencio los EBADF (descriptor 1 abierto solo para lectura);
+/// escribir en una copia del descriptor sí los informa. Una salida que se descarta sin error
+/// (`/dev/null`, también el que pone el runtime de Rust si el descriptor 1 llega cerrado) no es
+/// un fallo.
 #[cfg(unix)]
 fn salida_estandar() -> Option<Box<dyn Write>> {
-    use std::io::Read;
     use std::os::fd::AsFd;
-    use std::os::unix::fs::MetadataExt;
-    let mut f = fs::File::from(std::io::stdout().as_fd().try_clone_to_owned().ok()?);
-    let m = f.metadata().ok()?;
-    let nulo = fs::metadata("/dev/null").ok()?;
-    if m.dev() == nulo.dev() && m.ino() == nulo.ino() && f.read(&mut [0u8; 1]).is_ok() {
-        return None;
-    }
+    let f = fs::File::from(std::io::stdout().as_fd().try_clone_to_owned().ok()?);
     Some(Box::new(std::io::BufWriter::new(f)))
 }
 
@@ -144,7 +142,7 @@ fn main() -> ExitCode {
                 fallo_juez |= f.codigo == Codigo::R(22);
             }
         }
-        // FORMATO.md §5.5: si no se puede escribir la salida, código 2.
+        // FORMATO.md §5.5: si una escritura en la salida devuelve un error, código 2.
         if writeln!(out, "{}", linea(&nombre_caso(solucion), &r)).is_err() {
             return ExitCode::from(2);
         }

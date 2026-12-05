@@ -15,4 +15,3 @@ cargo test --locked
 2. **R16 en nodos profundos.** R16 se comprueba en todos los nodos internos, también los de profundidad > 2. Así, un nodo profundo que además incumple R16 se informa como R16 (antes que R18).
 3. **R17 en profundidad ≥ 3.** R17 no restringe la orientación ahí; esos nodos los rechaza R18.
 4. **Hojas repetidas.** Dos hojas que apuntan a la misma colocación no pueden empezar las dos en su esquina, así que ese caso sale como R19, que va antes que R20.
-5. **Salida que no se puede escribir (§5.5, ataque-1).** Si el descriptor 1 llega cerrado, el runtime de Rust lo reabre sobre `/dev/null` en lectura y escritura antes de `main`. El validador trata como «no se puede escribir» (código 2) un descriptor 1 que es `/dev/null` y se puede leer, y también uno de solo lectura. Consecuencia: `1<>/dev/null` da código 2, mientras que `>/dev/null` da 0 o 1 con normalidad.

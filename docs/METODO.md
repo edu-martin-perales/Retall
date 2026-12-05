@@ -378,17 +378,23 @@ Bloque 3.6: decide cada una de estas cuestiones del atacante y dame el texto lit
 **3c.** Sesión nueva de Claude Code, con este prompt y, debajo, la respuesta del Asesor desde el título «Textos para…» hasta el final:
 
 ```text
-Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Si estos textos cambian el veredicto correcto de algún caso de judge/casos/ATAQUES.md, actualízalo allí y en sus tests. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
 <pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
 ```
 
-**4.** Si `ATAQUES.md` tiene ataques nuevos, otra sesión nueva de Claude Code (corrección). Va después del paso 3 para que corrija con los documentos ya actualizados:
+**4.** Si `ATAQUES.md` tiene ataques nuevos que la sesión del paso 3c no haya corregido ya (lo dice en su resumen), otra sesión nueva de Claude Code (corrección). Va después del paso 3 para que corrija con los documentos ya actualizados:
 
 ```text
 Sigue el bloque 3.6 de @docs/METODO.md. Corrige los validadores de judge/ para que den el veredicto correcto en todos los casos de judge/casos/ATAQUES.md, a partir de REGLAS.md y FORMATO.md y sin copiar la lógica del otro validador. Añade cada caso como test del validador que fallaba. Después ejecuta judge/gen/comparar-validadores.sh 10000 1 y judge/gen/comparar-validadores.sh 10000 2: los dos deben terminar sin desacuerdos.
 ```
 
-**5.** Terminal: `git add judge && git commit -m "Juez: ronda de ataque <n> corregida (3.6)"`.
+**5.** Terminal: comprueba que los validadores siguen de acuerdo y guarda la ronda.
+
+```bash
+judge/gen/comparar-validadores.sh 10000 1 && judge/gen/comparar-validadores.sh 10000 2 && rm -rf judge/gen/target/casos && git add judge docs/METODO.md && git commit -m "Juez: ronda de ataque <n> corregida (3.6)"
+```
+
+Si el script muestra algún `DESACUERDO`, no se hace el commit: abre una sesión nueva con el prompt del paso 4.
 
 Repite desde el paso 1 hasta que una ronda no encuentre ningún ataque nuevo.
 

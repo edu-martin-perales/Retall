@@ -111,7 +111,7 @@ fn lista_valida() {
 fn nombres_de_caso_y_codigo_1() {
     let d = tmp("nombres");
     let s = std::fs::read(sl()).unwrap();
-    for n in ["a.json", "b.JSON", "c.txt", "d.json.json", "e"] {
+    for n in ["a.json", "b.JSON", "c.txt", "d.json.json", "e", "f.json"] {
         std::fs::write(d.join(n), &s).unwrap();
     }
     let mut args = Vec::new();
@@ -121,7 +121,7 @@ fn nombres_de_caso_y_codigo_1() {
     }
     // Pedido ilegible: F, y se sigue con los demás casos.
     args.push(d.join("no-existe.json"));
-    args.push(d.join("a.json"));
+    args.push(d.join("f.json"));
     // Solución ilegible.
     args.push(pl());
     args.push(d.join("falta.json"));
@@ -138,7 +138,7 @@ fn nombres_de_caso_y_codigo_1() {
             "VALID e"
         ]
     );
-    assert!(lineas[5].starts_with("ERROR a F "), "{}", lineas[5]);
+    assert!(lineas[5].starts_with("ERROR f F "), "{}", lineas[5]);
     assert!(lineas[6].starts_with("ERROR falta F "), "{}", lineas[6]);
     assert_eq!(lineas[7], "RESUMEN validas=5 invalidas=2");
     assert_eq!(lineas.len(), 8);
@@ -336,39 +336,91 @@ fn codigo_0_o_1_siempre_con_resumen() {
     }
 }
 
-/// Caso judge/casos/ataque-1 (3.6, ronda 1). FORMATO.md §5.5: si no se puede
-/// escribir la salida, el código es 2. Se prueba con stdout cerrado (`>&-`) y
-/// con stdout de solo lectura; con stdout en /dev/null la escritura funciona y
-/// el código es 0.
+/// FORMATO.md §5.5 (texto de la salida descartada): una salida que se descarta
+/// sin error no es un fallo y el código es el de los casos. Cubre
+/// judge/casos/ataque-1 (stdout cerrado, `>&-`, que el runtime sustituye por
+/// `/dev/null`) y ataque-2 (`1<>/dev/null`): 0 con un par válido y 1 con uno
+/// inválido. Una escritura que devuelve error (stdout de solo lectura, EBADF)
+/// sí da 2.
 #[test]
-fn ataque_1_stdout_cerrado_o_de_solo_lectura() {
+fn salida_descartada_sin_error_da_el_codigo_de_los_casos() {
     let casos = Path::new(env!("CARGO_MANIFEST_DIR")).join("../casos");
-    let p = casos.join("ataque-1.pedido.json");
-    let s = casos.join("ataque-1.solucion.json");
+    let d = tmp("descartada");
+    let malo = d.join("malo.json");
+    std::fs::write(&malo, "{").unwrap();
     let bin = env!("CARGO_BIN_EXE_validator-b");
     let codigo = |c: &mut Command| c.stderr(Stdio::null()).status().unwrap().code();
-    let mut cerrado = Command::new("sh");
-    cerrado
-        .arg("-c")
-        .arg(r#"exec "$@" >&-"#)
-        .arg("sh")
-        .arg(bin)
-        .arg(&p)
-        .arg(&s);
-    assert_eq!(codigo(&mut cerrado), Some(2));
-    let mut lectura = Command::new(bin);
-    lectura
-        .arg(&p)
-        .arg(&s)
-        .stdout(std::fs::File::open(&p).unwrap());
-    assert_eq!(codigo(&mut lectura), Some(2));
-    let mut nulo = Command::new(bin);
-    nulo.arg(&p).arg(&s).stdout(Stdio::null());
-    assert_eq!(codigo(&mut nulo), Some(0));
-    let r = ejecutar([p, s]);
+    let mut pares = Vec::new();
+    for n in [1, 2] {
+        let p = casos.join(format!("ataque-{n}.pedido.json"));
+        pares.push((
+            p.clone(),
+            casos.join(format!("ataque-{n}.solucion.json")),
+            0,
+        ));
+        pares.push((p, malo.clone(), 1));
+    }
+    for (p, s, esperado) in &pares {
+        for redir in [">&-", "1<>/dev/null", ">/dev/null"] {
+            let mut c = Command::new("sh");
+            c.arg("-c")
+                .arg(format!(r#"exec "$@" {redir}"#))
+                .arg("sh")
+                .arg(bin)
+                .arg(p)
+                .arg(s);
+            assert_eq!(codigo(&mut c), Some(*esperado), "{redir} {}", s.display());
+        }
+        let mut lectura = Command::new(bin);
+        lectura
+            .arg(p)
+            .arg(s)
+            .stdout(std::fs::File::open(p).unwrap());
+        assert_eq!(codigo(&mut lectura), Some(2), "{}", s.display());
+    }
+    let r = ejecutar([&pares[0].0, &pares[0].1]);
     assert_eq!(
         salida(&r),
         "VALID ataque-1.solucion\nRESUMEN validas=1 invalidas=0\n"
+    );
+    assert_eq!(r.status.code(), Some(0));
+}
+
+/// FORMATO.md §5.5 (texto de los nombres repetidos): dos casos de la misma
+/// invocación con el mismo nombre, comparados byte a byte, son error de uso,
+/// por argumentos y con `--lista`.
+#[test]
+fn nombres_de_caso_repetidos_son_error_de_uso() {
+    let d = tmp("repetidos");
+    std::fs::create_dir_all(d.join("a")).unwrap();
+    std::fs::create_dir_all(d.join("b")).unwrap();
+    for f in ["a/s.json", "b/s.json", "a/s", "a/S.json"] {
+        std::fs::copy(sl(), d.join(f)).unwrap();
+    }
+    let repetidos = [
+        (d.join("a/s.json"), d.join("b/s.json")),
+        (d.join("a/s.json"), d.join("a/s.json")),
+        (d.join("a/s.json"), d.join("a/s")),
+    ];
+    for (s1, s2) in &repetidos {
+        error_de_uso(&ejecutar([pl(), s1.clone(), pl(), s2.clone()]));
+        let l = d.join("lista");
+        std::fs::write(
+            &l,
+            format!(
+                "{p}\t{}\n{p}\t{}\n",
+                s1.display(),
+                s2.display(),
+                p = pl().display()
+            ),
+        )
+        .unwrap();
+        error_de_uso(&ejecutar([PathBuf::from("--lista"), l]));
+    }
+    let r = ejecutar([pl(), d.join("a/s.json"), pl(), d.join("a/S.json")]);
+    assert_eq!(
+        salida(&r),
+        "VALID s\nVALID S\nRESUMEN validas=2 invalidas=0\n"
     );
     assert_eq!(r.status.code(), Some(0));
 }

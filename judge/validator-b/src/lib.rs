@@ -123,11 +123,18 @@ fn casos_de_argumentos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, Str
     if casos.is_empty() {
         return Err("ningún caso".into());
     }
+    let mut vistos = std::collections::BTreeSet::new();
     for (_, solucion) in &casos {
         let nombre = nombre_caso(solucion);
         if !es_identificador(&nombre) || nombre == "." || nombre == ".." {
             return Err(format!(
                 "el nombre de caso {nombre:?} de {} no cumple el patrón de identificadores o es . o ..",
+                solucion.to_string_lossy()
+            ));
+        }
+        if !vistos.insert(nombre.into_bytes()) {
+            return Err(format!(
+                "el nombre de caso de {} repite el de otro caso de la invocación",
                 solucion.to_string_lossy()
             ));
         }
