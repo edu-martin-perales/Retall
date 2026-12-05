@@ -1,0 +1,17 @@
+{
+  "formato": "retall-pedido/1",
+  "id": "ejemplo-libre",
+  "unidad": "mm",
+  "plancha": {
+    "ancho": 1000,
+    "alto": 700,
+    "margenes": { "izquierdo": 10, "derecho": 20, "inferior": 15, "superior": 5 }
+  },
+  "kerf": 5,
+  "corte": "libre",
+  "piezas": [
+    { "id": "A", "ancho": 400, "alto": 300, "cantidad": 2, "giro": "giro90" },
+    { "id": "B", "ancho": 300, "alto": 200, "cantidad": 3, "giro": "fija" },
+    { "id": "C", "ancho": 200, "alto": 200, "cantidad": 1, "giro": "fija" }
+  ]
+}
