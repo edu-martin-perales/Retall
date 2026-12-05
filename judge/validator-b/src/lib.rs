@@ -86,9 +86,10 @@ pub fn validar_rutas(pedido: &Path, solucion: &Path) -> Result<(), Fallo> {
 /// sufijo final `.json` exacto (FORMATO.md §5.1).
 #[must_use]
 pub fn nombre_caso(solucion: &Path) -> String {
-    let base = solucion
-        .file_name()
-        .map_or_else(|| solucion.as_os_str().to_string_lossy(), |n| n.to_string_lossy());
+    let base = solucion.file_name().map_or_else(
+        || solucion.as_os_str().to_string_lossy(),
+        |n| n.to_string_lossy(),
+    );
     let base = base.strip_suffix(".json").unwrap_or(&base);
     una_linea(base)
 }
@@ -147,8 +148,12 @@ fn rutas_de_argumentos(args: &[OsString]) -> Result<Vec<(PathBuf, PathBuf)>, Str
         let [_, archivo] = args else {
             return Err("--lista necesita exactamente un archivo".into());
         };
-        let bytes = std::fs::read(archivo)
-            .map_err(|e| format!("no se puede leer la lista {}: {e}", archivo.to_string_lossy()))?;
+        let bytes = std::fs::read(archivo).map_err(|e| {
+            format!(
+                "no se puede leer la lista {}: {e}",
+                archivo.to_string_lossy()
+            )
+        })?;
         let texto = String::from_utf8(bytes).map_err(|_| "la lista no es UTF-8".to_string())?;
         if texto.contains('\r') {
             return Err("la lista contiene CR".into());

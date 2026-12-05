@@ -57,7 +57,9 @@ fn r2_valido_en_los_limites() {
     // Σ q_i = MAXPIEZAS exactamente (1000 × 100 piezas de 1×1).
     let mut p = pedido("libre", 0, vec![pieza("u", 1, 1, 100_000, "fija")]);
     p["plancha"] = json!({ "ancho": 1000, "alto": 100 });
-    let cols = (0..100_000).map(|i| col("u", i % 1000, i / 1000, false)).collect();
+    let cols = (0..100_000)
+        .map(|i| col("u", i % 1000, i / 1000, false))
+        .collect();
     let s = solucion(&p, vec![plancha(cols)]);
     esperar(&p, &s, "VALID");
 }
@@ -91,7 +93,10 @@ fn r2_invalidos() {
     let p = pedido(
         "libre",
         0,
-        vec![pieza("A", 1, 1, 50_000, "fija"), pieza("B", 1, 1, 50_001, "fija")],
+        vec![
+            pieza("A", 1, 1, 50_000, "fija"),
+            pieza("B", 1, 1, 50_001, "fija"),
+        ],
     );
     esperar(&p, &json!({}), "R2");
 }

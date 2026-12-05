@@ -38,7 +38,10 @@ pub fn reglas_pedido(p: &Pedido) -> Result<(), Fallo> {
     }
     // R2
     let en = |v: i64, lo: i128, hi: i128| (lo..=hi).contains(&i128::from(v));
-    let medidas = [("ancho de la plancha", p.ancho), ("alto de la plancha", p.alto)];
+    let medidas = [
+        ("ancho de la plancha", p.ancho),
+        ("alto de la plancha", p.alto),
+    ];
     for (que, v) in medidas {
         if !en(v, 1, MAXMED) {
             return Err(r(2, format!("{que} = {v} fuera de [1, MAXMED]")));
@@ -47,7 +50,10 @@ pub fn reglas_pedido(p: &Pedido) -> Result<(), Fallo> {
     for t in &p.piezas {
         for (que, v) in [("ancho", t.ancho), ("alto", t.alto)] {
             if !en(v, 1, MAXMED) {
-                return Err(r(2, format!("{que} de {} = {v} fuera de [1, MAXMED]", t.id)));
+                return Err(r(
+                    2,
+                    format!("{que} de {} = {v} fuera de [1, MAXMED]", t.id),
+                ));
             }
         }
     }
@@ -68,7 +74,10 @@ pub fn reglas_pedido(p: &Pedido) -> Result<(), Fallo> {
         if !en(t.cantidad, 1, MAXCANT) {
             return Err(r(
                 2,
-                format!("cantidad de {} = {} fuera de [1, MAXCANT]", t.id, t.cantidad),
+                format!(
+                    "cantidad de {} = {} fuera de [1, MAXCANT]",
+                    t.id, t.cantidad
+                ),
             ));
         }
         total = total.saturating_add(i128::from(t.cantidad));
@@ -79,7 +88,10 @@ pub fn reglas_pedido(p: &Pedido) -> Result<(), Fallo> {
     // R3
     let g = Geometria::de(p);
     if g.wu < 1 || g.hu < 1 {
-        return Err(r(3, format!("área útil vacía: Wu = {}, Hu = {}", g.wu, g.hu)));
+        return Err(r(
+            3,
+            format!("área útil vacía: Wu = {}, Hu = {}", g.wu, g.hu),
+        ));
     }
     // R4
     for t in &p.piezas {
@@ -381,7 +393,11 @@ fn aplanar<'a>(
         region,
         creado_por,
     });
-    if let ClaseNodo::Corte { horizontales, hijos } = &nodo.clase {
+    if let ClaseNodo::Corte {
+        horizontales,
+        hijos,
+    } = &nodo.clase
+    {
         for h in hijos {
             let Some((d, e)) = h.intervalo else { continue };
             let (d, e) = (i128::from(d), i128::from(e));
@@ -424,7 +440,11 @@ fn reglas_g2(g: &Geometria, s: &Solucion, huellas: &[Vec<Rect>]) -> Result<(), F
     // R16
     for (k, nodos) in planos.iter().enumerate() {
         for np in nodos {
-            let ClaseNodo::Corte { horizontales, hijos } = &np.nodo.clase else {
+            let ClaseNodo::Corte {
+                horizontales,
+                hijos,
+            } = &np.nodo.clase
+            else {
                 continue;
             };
             let (ini, fin) = if *horizontales {
@@ -437,7 +457,12 @@ fn reglas_g2(g: &Geometria, s: &Solucion, huellas: &[Vec<Rect>]) -> Result<(), F
                 .filter_map(|h| h.intervalo)
                 .map(|(d, e)| (i128::from(d), i128::from(e)))
                 .collect();
-            let mal = |m: &str| r(16, format!("plancha {k}, nodo de profundidad {}: {m}", np.prof));
+            let mal = |m: &str| {
+                r(
+                    16,
+                    format!("plancha {k}, nodo de profundidad {}: {m}", np.prof),
+                )
+            };
             if ints.len() < 2 {
                 return Err(mal("menos de dos hijos"));
             }
@@ -529,7 +554,10 @@ fn reglas_g2(g: &Geometria, s: &Solucion, huellas: &[Vec<Rect>]) -> Result<(), F
             match usize::try_from(idx).ok().and_then(|i| refs.get_mut(i)) {
                 Some(c) => *c = c.saturating_add(1),
                 None => {
-                    return Err(r(20, format!("plancha {k}: índice de colocación {idx} no válido")));
+                    return Err(r(
+                        20,
+                        format!("plancha {k}: índice de colocación {idx} no válido"),
+                    ));
                 }
             }
         }
@@ -554,7 +582,8 @@ mod tests {
         for i in 0..hs.len() {
             for j in (i + 1)..hs.len() {
                 let (p, q) = (hs[i], hs[j]);
-                let sep = p.x1 + k <= q.x0 || q.x1 + k <= p.x0 || p.y1 + k <= q.y0 || q.y1 + k <= p.y0;
+                let sep =
+                    p.x1 + k <= q.x0 || q.x1 + k <= p.x0 || p.y1 + k <= q.y0 || q.y1 + k <= p.y0;
                 if !sep {
                     return true;
                 }

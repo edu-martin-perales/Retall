@@ -3,11 +3,16 @@
 
 mod comun;
 
-use comun::{codigo, codigo_bytes, col, ejemplo, esperar, pedido, pieza, plancha, solucion, texto_ejemplo};
+use comun::{
+    codigo, codigo_bytes, col, ejemplo, esperar, pedido, pieza, plancha, solucion, texto_ejemplo,
+};
 use serde_json::{Value, json};
 
 fn libre() -> (Value, Value) {
-    (ejemplo("ejemplo-libre.pedido"), ejemplo("ejemplo-libre.solucion"))
+    (
+        ejemplo("ejemplo-libre.pedido"),
+        ejemplo("ejemplo-libre.solucion"),
+    )
 }
 
 fn g2() -> (Value, Value) {
@@ -33,7 +38,10 @@ fn json_invalido() {
     assert_eq!(codigo_bytes(p.as_bytes(), s.as_bytes()), "VALID");
     assert_eq!(codigo_bytes(b"{", s.as_bytes()), "F");
     assert_eq!(codigo_bytes(b"", s.as_bytes()), "F");
-    assert_eq!(codigo_bytes(p.as_bytes(), &s.as_bytes()[..s.len() - 2]), "F");
+    assert_eq!(
+        codigo_bytes(p.as_bytes(), &s.as_bytes()[..s.len() - 2]),
+        "F"
+    );
     let coma = cambiar(
         &s,
         "\"x\": 720, \"y\": 15,  \"girada\": false }",
@@ -41,7 +49,10 @@ fn json_invalido() {
     );
     assert_eq!(codigo_bytes(p.as_bytes(), coma.as_bytes()), "F");
     // Contenido tras la raíz.
-    assert_eq!(codigo_bytes(format!("{p} {{}}").as_bytes(), s.as_bytes()), "F");
+    assert_eq!(
+        codigo_bytes(format!("{p} {{}}").as_bytes(), s.as_bytes()),
+        "F"
+    );
 }
 
 #[test]
@@ -58,7 +69,10 @@ fn utf8_invalido() {
     s_mal.insert(0, 0xC3);
     assert_eq!(codigo_bytes(p.as_bytes(), &s_mal), "F");
     // BOM al principio.
-    assert_eq!(codigo_bytes(format!("\u{feff}{p}").as_bytes(), s.as_bytes()), "F");
+    assert_eq!(
+        codigo_bytes(format!("\u{feff}{p}").as_bytes(), s.as_bytes()),
+        "F"
+    );
 }
 
 #[test]
@@ -94,11 +108,20 @@ fn claves_duplicadas() {
 #[test]
 fn bom_sustitutos_sueltos_y_claves_desescapadas() {
     let (p, s) = textos_libre();
-    assert_eq!(codigo_bytes(format!("\u{feff}{p}").as_bytes(), s.as_bytes()), "F");
-    assert_eq!(codigo_bytes(p.as_bytes(), format!("\u{feff}{s}").as_bytes()), "F");
+    assert_eq!(
+        codigo_bytes(format!("\u{feff}{p}").as_bytes(), s.as_bytes()),
+        "F"
+    );
+    assert_eq!(
+        codigo_bytes(p.as_bytes(), format!("\u{feff}{s}").as_bytes()),
+        "F"
+    );
     let unidad = |u: &str| cambiar(&p, "\"unidad\": \"mm\"", &format!("\"unidad\": \"{u}\""));
     // Pareja alto + bajo: válida.
-    assert_eq!(codigo_bytes(unidad(r"\uD83D\uDE00").as_bytes(), s.as_bytes()), "VALID");
+    assert_eq!(
+        codigo_bytes(unidad(r"\uD83D\uDE00").as_bytes(), s.as_bytes()),
+        "VALID"
+    );
     for u in [
         r"\uD800",
         r"\uDBFF",
@@ -128,7 +151,11 @@ fn anidamiento_excesivo() {
     let (pg, sg) = g2();
     esperar(&pg, &sg, "VALID");
     let profundo = format!("{}1{}", "[".repeat(40), "]".repeat(40));
-    let pp = cambiar(&p, "\"kerf\": 5,", &format!("\"kerf\": 5, \"x\": {profundo},"));
+    let pp = cambiar(
+        &p,
+        "\"kerf\": 5,",
+        &format!("\"kerf\": 5, \"x\": {profundo},"),
+    );
     assert_eq!(codigo_bytes(pp.as_bytes(), s.as_bytes()), "F");
     let muy_profundo = format!("{{\"a\":{}1{}}}", "[".repeat(200_000), "]".repeat(200_000));
     assert_eq!(codigo_bytes(p.as_bytes(), muy_profundo.as_bytes()), "F");
@@ -137,7 +164,9 @@ fn anidamiento_excesivo() {
 #[test]
 fn campo_ausente() {
     let (p, s) = libre();
-    for k in ["formato", "id", "unidad", "plancha", "kerf", "corte", "piezas"] {
+    for k in [
+        "formato", "id", "unidad", "plancha", "kerf", "corte", "piezas",
+    ] {
         let mut p2 = p.clone();
         p2.as_object_mut().unwrap().remove(k);
         assert_eq!(codigo(&p2, &s), "F", "pedido sin {k}");
@@ -163,11 +192,17 @@ fn campo_ausente() {
         assert_eq!(codigo(&p, &s2), "F", "solución sin {k}");
     }
     let mut s2 = s.clone();
-    s2["planchas"][0].as_object_mut().unwrap().remove("colocaciones");
+    s2["planchas"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("colocaciones");
     assert_eq!(codigo(&p, &s2), "F");
     for k in ["pieza", "x", "y", "girada"] {
         let mut s2 = s.clone();
-        s2["planchas"][0]["colocaciones"][0].as_object_mut().unwrap().remove(k);
+        s2["planchas"][0]["colocaciones"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove(k);
         assert_eq!(codigo(&p, &s2), "F", "colocación sin {k}");
     }
     for k in ["num", "den"] {
@@ -257,7 +292,10 @@ fn null_y_tipos() {
         (&["planchas", "0"], json!([])),
         (&["planchas", "0", "colocaciones"], json!({})),
         (&["planchas", "0", "colocaciones", "0", "girada"], json!(0)),
-        (&["planchas", "0", "colocaciones", "0", "girada"], json!("false")),
+        (
+            &["planchas", "0", "colocaciones", "0", "girada"],
+            json!("false"),
+        ),
         (&["planchas", "0", "colocaciones", "0", "x"], json!("10")),
         (&["planchas", "0", "colocaciones", "0", "x"], Value::Null),
         (&["aprovechamiento"], json!([460_000, 1_319_200])),
@@ -280,7 +318,12 @@ fn null_y_tipos() {
 #[test]
 fn enteros() {
     let (p, s) = textos_libre();
-    for malo in ["\"kerf\": 5.0,", "\"kerf\": 5e0,", "\"kerf\": 0.5e1,", "\"kerf\": 5E+0,"] {
+    for malo in [
+        "\"kerf\": 5.0,",
+        "\"kerf\": 5e0,",
+        "\"kerf\": 0.5e1,",
+        "\"kerf\": 5E+0,",
+    ] {
         let p2 = cambiar(&p, "\"kerf\": 5,", malo);
         assert_eq!(codigo_bytes(p2.as_bytes(), s.as_bytes()), "F", "{malo}");
     }
@@ -323,7 +366,14 @@ fn identificadores() {
     p2["id"] = json!(id);
     s2["pedido"] = json!(id);
     esperar(&p2, &s2, "VALID");
-    for malo in [String::new(), "a".repeat(65), "a b".into(), "ñ".into(), "a/b".into(), "a+".into()] {
+    for malo in [
+        String::new(),
+        "a".repeat(65),
+        "a b".into(),
+        "ñ".into(),
+        "a/b".into(),
+        "a+".into(),
+    ] {
         let mut p3 = p.clone();
         let mut s3 = s.clone();
         p3["id"] = json!(malo);

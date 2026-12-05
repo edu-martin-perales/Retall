@@ -55,11 +55,7 @@ fn errores_de_uso_por_argumentos() {
     error_de_uso(&ejecutar([pl()]));
     error_de_uso(&ejecutar([pl(), sl(), pl()]));
     error_de_uso(&ejecutar(["--lista"]));
-    error_de_uso(&ejecutar([
-        PathBuf::from("--lista"),
-        pl(),
-        sl(),
-    ]));
+    error_de_uso(&ejecutar([PathBuf::from("--lista"), pl(), sl()]));
 }
 
 #[test]
@@ -134,7 +130,13 @@ fn nombres_de_caso_y_codigo_1() {
     let lineas: Vec<&str> = texto.lines().collect();
     assert_eq!(
         &lineas[..5],
-        &["VALID a", "VALID b.JSON", "VALID c.txt", "VALID d.json", "VALID e"]
+        &[
+            "VALID a",
+            "VALID b.JSON",
+            "VALID c.txt",
+            "VALID d.json",
+            "VALID e"
+        ]
     );
     assert!(lineas[5].starts_with("ERROR a F "), "{}", lineas[5]);
     assert!(lineas[6].starts_with("ERROR falta F "), "{}", lineas[6]);
@@ -146,8 +148,7 @@ fn nombres_de_caso_y_codigo_1() {
 #[test]
 fn una_linea_por_caso_con_regla() {
     let d = tmp("regla");
-    let mut s: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(sl()).unwrap()).unwrap();
+    let mut s: serde_json::Value = serde_json::from_slice(&std::fs::read(sl()).unwrap()).unwrap();
     s["aprovechamiento"]["num"] = serde_json::json!(1);
     std::fs::write(d.join("r21.json"), s.to_string()).unwrap();
     let o = ejecutar([pl(), d.join("r21.json")]);
@@ -207,7 +208,14 @@ fn errores_de_uso_sin_casos_y_argumentos_con_guiones() {
 fn nombre_de_caso_fuera_del_patron_es_error_de_uso() {
     let d = tmp("nombres-malos");
     let largo = format!("{}.json", "a".repeat(65));
-    let nombres = ["con espacio.json", "ñ.json", ".json", "a+b.json", "tab\t.json", &largo];
+    let nombres = [
+        "con espacio.json",
+        "ñ.json",
+        ".json",
+        "a+b.json",
+        "tab\t.json",
+        &largo,
+    ];
     for nombre in nombres {
         let malo = d.join(nombre);
         error_de_uso(&ejecutar([pl(), sl(), pl(), malo.clone()]));
@@ -249,7 +257,11 @@ fn rutas_relativas_desde_el_directorio_de_trabajo() {
             .current_dir(&d)
             .output()
             .unwrap();
-        assert_eq!(salida(&r), "VALID s\nRESUMEN validas=1 invalidas=0\n", "{args:?}");
+        assert_eq!(
+            salida(&r),
+            "VALID s\nRESUMEN validas=1 invalidas=0\n",
+            "{args:?}"
+        );
         assert_eq!(r.status.code(), Some(0), "{args:?}");
     }
 }

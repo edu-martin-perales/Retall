@@ -303,7 +303,11 @@ pub fn leer_solucion(v: Valor, pedido: &Pedido) -> Result<Solucion, String> {
             let y = col.entero("y")?;
             let girada = match col.tomar("girada")? {
                 Valor::Booleano(b) => b,
-                _ => return Err(format!("{ctx}.colocaciones[{j}].girada: se esperaba un booleano")),
+                _ => {
+                    return Err(format!(
+                        "{ctx}.colocaciones[{j}].girada: se esperaba un booleano"
+                    ));
+                }
             };
             col.terminar()?;
             colocaciones.push(Colocacion {
@@ -353,7 +357,10 @@ fn leer_nodo(v: Valor, raiz: bool, ctx: &str) -> Result<Nodo, String> {
             for (i, h) in c.lista("hijos")?.into_iter().enumerate() {
                 hijos.push(leer_nodo(h, false, &format!("{ctx}.hijos[{i}]"))?);
             }
-            ClaseNodo::Corte { horizontales, hijos }
+            ClaseNodo::Corte {
+                horizontales,
+                hijos,
+            }
         }
         "pieza" => ClaseNodo::Pieza(c.entero("colocacion")?),
         "desperdicio" => ClaseNodo::Desperdicio,

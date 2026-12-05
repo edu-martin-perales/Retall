@@ -11,7 +11,10 @@ fn ped(k: i64) -> Value {
     pedido(
         "libre",
         k,
-        vec![pieza("A", 10, 20, 2, "giro90"), pieza("B", 30, 30, 1, "fija")],
+        vec![
+            pieza("A", 10, 20, 2, "giro90"),
+            pieza("B", 30, 30, 1, "fija"),
+        ],
     )
 }
 
@@ -213,7 +216,13 @@ fn r21_fraccion_exacta() {
     // num = 2·200 + 900 = 1300; den = 10000.
     assert_eq!(s["aprovechamiento"], json!({ "num": 1300, "den": 10000 }));
     esperar(&p, &s, "VALID");
-    for (num, den) in [(1301, 10000), (1300, 9999), (13, 100), (-1300, 10000), (0, 0)] {
+    for (num, den) in [
+        (1301, 10000),
+        (1300, 9999),
+        (13, 100),
+        (-1300, 10000),
+        (0, 0),
+    ] {
         let mut s2 = s.clone();
         s2["aprovechamiento"] = json!({ "num": num, "den": den });
         esperar(&p, &s2, "R21");
@@ -252,7 +261,10 @@ fn orden_entre_reglas_y_planchas() {
     // R12 en la plancha 0 y R9 (falta una A): se informa R9.
     let s = solucion(
         &p,
-        vec![plancha(vec![col("A", 95, 0, false), col("B", 20, 0, false)])],
+        vec![plancha(vec![
+            col("A", 95, 0, false),
+            col("B", 20, 0, false),
+        ])],
     );
     esperar(&p, &s, "R9");
     // R13 en la plancha 0 y R12 en la plancha 1: se informa R12.

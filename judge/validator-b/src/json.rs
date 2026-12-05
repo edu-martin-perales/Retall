@@ -43,7 +43,10 @@ pub fn analizar(bytes: &[u8]) -> Result<Valor, String> {
     let valor = a.valor(1)?;
     a.espacios();
     if a.i != a.b.len() {
-        return Err(format!("contenido sobrante tras el JSON en el byte {}", a.i));
+        return Err(format!(
+            "contenido sobrante tras el JSON en el byte {}",
+            a.i
+        ));
     }
     if !matches!(valor, Valor::Objeto(_)) {
         return Err("la raíz del documento no es un objeto".into());
@@ -227,7 +230,9 @@ impl Analizador<'_> {
         let digitos = self.b.get(ini_dig..fin_dig).unwrap_or_default();
         // i64 tiene como mucho 19 cifras; con 20 o más ya está fuera de rango.
         if digitos.len() > 19 {
-            return Err(format!("entero fuera de [-2^63, 2^63-1] en el byte {inicio}"));
+            return Err(format!(
+                "entero fuera de [-2^63, 2^63-1] en el byte {inicio}"
+            ));
         }
         let mut v: i128 = 0;
         for d in digitos {
@@ -434,7 +439,11 @@ mod tests {
             b"{\"a\":\"\xff\"}",
             b"{\"a\":tru}",
         ] {
-            assert!(analizar(malo).is_err(), "{:?}", String::from_utf8_lossy(malo));
+            assert!(
+                analizar(malo).is_err(),
+                "{:?}",
+                String::from_utf8_lossy(malo)
+            );
         }
         assert!(analizar(b" \t\r\n{ \"a\" : [ true , false ] }\n").is_ok());
     }

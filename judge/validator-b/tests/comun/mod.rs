@@ -5,7 +5,10 @@ use serde_json::{Value, json};
 
 /// Contenido de un archivo de tests/ejemplos/ (sin `.json`).
 pub fn texto_ejemplo(nombre: &str) -> String {
-    let ruta = format!("{}/tests/ejemplos/{nombre}.json", env!("CARGO_MANIFEST_DIR"));
+    let ruta = format!(
+        "{}/tests/ejemplos/{nombre}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
     std::fs::read_to_string(ruta).unwrap()
 }
 
@@ -24,7 +27,10 @@ pub fn codigo_bytes(pedido: &[u8], solucion: &[u8]) -> String {
 
 /// Como [`codigo_bytes`], con documentos JSON.
 pub fn codigo(pedido: &Value, solucion: &Value) -> String {
-    codigo_bytes(pedido.to_string().as_bytes(), solucion.to_string().as_bytes())
+    codigo_bytes(
+        pedido.to_string().as_bytes(),
+        solucion.to_string().as_bytes(),
+    )
 }
 
 /// Comprueba el código y muestra el motivo si no coincide.
