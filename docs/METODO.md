@@ -49,6 +49,8 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 - Cada paso numerado empieza en una sesión nueva de Claude Code (`/exit` y `claude`, o `/clear`).
 - Tras cualquier cambio en `SPEC.md`, pide: *«busca en SPEC.md referencias que este cambio haya dejado desfasadas o contradictorias y corrígelas»*.
 - Cada cambio de este documento se vuelve a exportar a `docs/METODO.md` del proyecto, con un commit.
+- Cuando cambie este documento, adjunta el nuevo export en el chat del Asesor. Si cambia el Anexo A, cópialo también en `CRITERIOS.md` de la skill (1.1).
+- Al cerrar un paso, marca como resueltas en `SPEC.md` las cuestiones abiertas cuyo «antes de» sea ese paso, con dónde quedan resueltas.
 
 **Antes de empezar.** Exporta este documento a Markdown: es el archivo que adjuntarás al Asesor.
 
@@ -177,8 +179,9 @@ Sigue el bloque 2 de @docs/METODO.md usando SPEC.md. No implementes lógica del 
 1. Crea el workspace y los crates vacíos que define SPEC.md.
 2. Lints: [workspace.lints] con unsafe_code = "forbid", clippy::all como warn (priority -1), unwrap_used y expect_used como warn; [lints] workspace = true en cada crate; clippy.toml con allow-unwrap-in-tests y allow-expect-in-tests.
 3. Copia las plantillas de 2.3 en .claude/settings.json y .claude/hooks/stop.sh (ejecutable). Desactiva estos plugins de la comunidad en enabledPlugins: <lista>.
-4. CLAUDE.md de menos de 30 líneas: solo comandos para compilar, probar y pasar lints, y convenciones de SPEC.md que no se deduzcan del código.
+4. CLAUDE.md de menos de 30 líneas: solo comandos para compilar, probar y pasar lints, con --locked, convenciones de SPEC.md que no se deduzcan del código y la lista de lo que los agentes no deben tocar (judge/, judge-hooks/, SPEC.md, .claude/, CI, contenedor, toolchain y las secciones de lints y perfiles de Cargo.toml).
 5. CI según SPEC.md (formato, clippy -D warnings, tests y los targets que pida).
+6. .gitignore con target/ (sin barra inicial, para que cubra también los crates del juez) y .claude/settings.local.json.
 Al terminar, ejecuta clippy y los tests y enséñame la salida.
 ```
 
@@ -209,12 +212,17 @@ Al terminar, ejecuta clippy y los tests y enséñame la salida.
 cd "$(git rev-parse --show-toplevel)" || exit 0
 [ -f Cargo.toml ] || exit 0
 fp=$( { git rev-parse HEAD 2>/dev/null
-        git diff HEAD -- '*.rs' Cargo.toml Cargo.lock
+        git diff HEAD -- '*.rs' '*Cargo.toml' '*Cargo.lock'
         git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
       } | git hash-object --stdin )
 [ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
 cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || exit 2
 cargo test --locked --quiet 1>&2 || exit 2
+for m in judge/*/Cargo.toml; do   # crates del juez: workspace propio
+  [ -f "$m" ] || continue
+  cargo clippy --locked --manifest-path "$m" --all-targets --quiet -- -D warnings 1>&2 || exit 2
+  cargo test --locked --manifest-path "$m" --quiet 1>&2 || exit 2
+done
 if [ -x judge/fast.sh ]; then judge/fast.sh 1>&2 || exit 2; fi
 echo "$fp" > .git/stop-ok
 exit 0
@@ -240,7 +248,7 @@ Bloque 3.1: a partir de este SPEC.md, redacta judge/REGLAS.md. Una regla por lí
 <pega SPEC.md>
 ```
 
-Decide las ambigüedades, guarda el archivo en `judge/REGLAS.md` y haz commit. Es la única parte del juez que es tuya: define qué significa «correcto».
+Decide las ambigüedades, guarda el archivo en `judge/REGLAS.md` y haz commit; antes, pásalo por la Segunda opinión del bloque 0. Es la única parte del juez que es tuya: define qué significa «correcto».
 
 **3.2 · Formato.**
 
@@ -251,16 +259,27 @@ Sigue el bloque 3.2 de @docs/METODO.md. Define en judge/FORMATO.md el formato JS
 **3.3 · Validador A.**
 
 ```text
-Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] vacío en su Cargo.toml. Dependencias: solo serde y serde_json. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md; si FORMATO.md no lo define, usa una línea "VALID <caso>" o "ERROR <caso> <Rn> <motivo>" por caso y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md y judge/validator-a/.
+Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/validator-a como crate independiente, solo a partir de judge/REGLAS.md y judge/FORMATO.md. Que no pertenezca al workspace del solver: dale su propio [workspace] en su Cargo.toml, con los mismos [workspace.lints] que el Cargo.toml raíz. Dependencias: solo serde y serde_json, fijadas en su propio Cargo.lock. La invocación, el formato de las líneas de salida, los códigos de error, el orden en que se informan los fallos, la aritmética y los códigos de salida son exactamente los del contrato del validador de judge/FORMATO.md; si FORMATO.md no lo define, usa una línea "VALID <caso>" o "ERROR <caso> <Rn> <motivo>" por caso y al final "RESUMEN validas=N invalidas=M". Incluye un test válido y uno inválido por cada regla y por cada error de formato, y los ejemplos de FORMATO.md como tests válidos. No leas nada fuera de judge/REGLAS.md, judge/FORMATO.md y judge/validator-a/.
 ```
 
-**3.4 · Validador B.** Arranca Claude Code sin acceso al validador A:
+**Comprobación (terminal):** `cd judge/validator-a && cargo test --locked --quiet && cargo clippy --locked --all-targets -- -D warnings; cd ../..`. Pasan los tests y clippy no da avisos. Commit.
+
+**Decisiones del validador.** Si el Constructor ha tomado decisiones que `REGLAS.md` y `FORMATO.md` no fijaban (en un `NOTAS.md` o en su resumen final), no pases a 3.4 sin llevarlas a esos documentos. Pégaselas al Asesor con `Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md`. Si cambian reglas, pide la segunda opinión. Copia los textos aprobados y haz commit. Así el validador B parte de las mismas decisiones sin ver el código de A. Si alguna decisión aprobada difiere de lo que hace A, la comparación de 3.5 lo detectará.
+
+**3.4 · Validador B.** Se escribe en una copia del proyecto sin el validador A y sin historial de git. Las reglas `deny` de lectura no frenan todo lo que Bash puede leer (por ejemplo `grep -r` o un script), y desde el historial `git show` llega al código de A. Antes, haz commit de las decisiones de 3.3. En la terminal, desde la carpeta del proyecto:
 
 ```bash
-claude --settings '{"permissions":{"deny":["Read(./judge/validator-a/**)"]}}'
+B=../$(basename "$PWD")-b && rm -rf "$B" && mkdir "$B"
+git archive HEAD Cargo.toml clippy.toml rust-toolchain.toml docs/METODO.md judge/REGLAS.md judge/FORMATO.md | tar -x -C "$B"
+cd "$B" && git init -q && git add -A && git commit -qm "Base del validador B" && claude
 ```
 
-Pega el prompt de 3.3 cambiando "A" por "B" y `validator-a` por `validator-b`.
+Pega el prompt de 3.3 cambiando "A" por "B" y `validator-a` por `validator-b`. Haz con B la comprobación y el paso de decisiones de 3.3; las decisiones nuevas van a `FORMATO.md` o `REGLAS.md` del proyecto, no de la copia. Después, en la carpeta del proyecto:
+
+```bash
+rsync -a --exclude target ../$(basename "$PWD")-b/judge/validator-b judge/
+git add judge/validator-b && git commit -m "Juez: validador B (3.4)"
+```
 
 **3.5 · Comparación de los dos validadores.**
 
@@ -297,7 +316,7 @@ Sigue el bloque 3.8 de @docs/METODO.md. Crea el ejecutor del juez en judge/ con 
 **3.10 · Congelar.**
 
 ```text
-Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/.
+Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/, y un job que ejecute clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio).
 ```
 
 `.claude/hooks/protect-judge.sh` (necesita `jq`):
