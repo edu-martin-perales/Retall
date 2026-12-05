@@ -288,11 +288,11 @@ Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresp
 
 **3.4 · Validador B.** Lo escribe una sesión que nunca ha visto el A, en una copia del proyecto que solo contiene las reglas, el formato, el método y la configuración de Rust. Una regla `deny` no basta: Bash puede leer con `grep -r` o con un script, y `git show` llega al código de A desde el historial. Antes, haz el commit de las decisiones de 3.3.
 
-1. Terminal, en la carpeta del proyecto. Crea la copia al lado (`<proyecto>-b`) y abre Claude Code dentro:
+1. Terminal, dentro de la carpeta del proyecto (entra con cd). Pega las tres líneas de una vez: no crees ninguna carpeta a mano. Crean la copia al lado (`<proyecto>-b`) y abren Claude Code dentro de ella; la última línea ya ejecuta claude:
 
 ```bash
 B=../$(basename "$PWD")-b && rm -rf "$B" && mkdir "$B"
-git archive HEAD Cargo.toml clippy.toml rust-toolchain.toml docs/METODO.md judge/REGLAS.md judge/FORMATO.md | tar -x -C "$B"
+git archive HEAD .gitignore Cargo.toml clippy.toml rust-toolchain.toml docs/METODO.md judge/REGLAS.md judge/FORMATO.md | tar -x -C "$B"
 cd "$B" && git init -q && git add -A && git commit -qm "Base del validador B" && claude
 ```
 
