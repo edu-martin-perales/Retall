@@ -270,15 +270,17 @@ Sigue el bloque 3.3 de @docs/METODO.md. Implementa el validador A en judge/valid
 1. Al Asesor, con el `NOTAS.md` completo (no el resumen):
 
 ```text
-Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md.
+Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para judge/FORMATO.md o judge/REGLAS.md. Te pego los dos documentos tal como están: propone cambios mínimos, no repitas lo que ya dicen y no contradigas nada sin señalarlo. Para cada texto indica la sección exacta y si añade o sustituye.
 <pega el NOTAS.md del validador>
+<pega judge/REGLAS.md>
+<pega judge/FORMATO.md>
 ```
 
 2. Si algún texto cambia una regla de `REGLAS.md`, pide la segunda opinión (bloque 0).
 3. En una sesión nueva de Claude Code:
 
 ```text
-Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto.
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
 <pega los textos aprobados>
 ```
 
