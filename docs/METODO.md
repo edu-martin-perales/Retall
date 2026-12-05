@@ -12,7 +12,7 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 | --- | --- | --- |
 | Tú | Persona | Decide, aprueba y pasa las puertas. Nada más. |
 | Asesor | Cualquier chat de IA (Claude, etc.) con el prompt del bloque 0 | Resuelve dudas, recomienda en cada decisión y revisa documentos. |
-| Constructor | Claude Code en sesión interactiva | Construye el entorno, el juez y el harness. |
+| Constructor | Claude Code en la terminal (CLI), sesión interactiva. En la app de escritorio el LSP puede no encontrar las herramientas del lenguaje | Construye el entorno, el juez y el harness. |
 | Agentes | Claude Code en bucle (`claude -p`) dentro de un contenedor | Desarrollan el producto sin supervisión. |
 
 **Archivos que llevan el estado.** Ninguna sesión recuerda nada; todo vive en el repositorio.
@@ -205,10 +205,10 @@ exit 0
 
 **Puerta.** En una sesión nueva:
 
-1. Pide *«mete un error de tipos en cualquier archivo .rs y luego arréglalo»*: debajo de la edición aparece `Found N new diagnostic issues`.
-2. Pide *«deja una variable sin usar y termina»*: el hook `Stop` lo impide y Claude la corrige.
-3. `/hooks` muestra `PostToolUse` y `Stop`; `/status` muestra la configuración del proyecto.
-4. `git commit -am "Entorno"`.
+1. Pide *«mete un error de tipos en un archivo .rs, ejecuta sleep 30, pide el hover de lo que has creado con la herramienta LSP y no lo arregles aún»*: tras el hover aparece `Found N new diagnostic issues`. Los diagnósticos llegan con retraso, en la siguiente llamada al LSP, no con la edición.
+2. En esa misma prueba, el hook `Stop` impide terminar y muestra el error del compilador. Si insistes en no arreglarlo, tras varios bloqueos seguidos Claude Code deja terminar el turno: es el límite de seguridad, no un fallo. No uses `stop_hook_active` para evitarlo.
+3. Pídele que lo arregle. `/hooks` muestra `PostToolUse` y `Stop`; `/status` muestra la configuración del proyecto.
+4. `git add -A && git commit -m "Entorno"`.
 
 ## Bloque 3 · Juez independiente
 

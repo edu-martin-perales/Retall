@@ -6,8 +6,8 @@ fp=$( { git rev-parse HEAD 2>/dev/null
         git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
       } | git hash-object --stdin )
 [ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
-cargo clippy --all-targets --quiet -- -D warnings 1>&2 || exit 2
-cargo test --quiet 1>&2 || exit 2
+cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || exit 2
+cargo test --locked --quiet 1>&2 || exit 2
 if [ -x judge/fast.sh ]; then judge/fast.sh 1>&2 || exit 2; fi
 echo "$fp" > .git/stop-ok
 exit 0
