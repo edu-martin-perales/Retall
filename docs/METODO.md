@@ -249,16 +249,19 @@ Al terminar, ejecuta clippy y los tests y enséñame la salida.
         "hooks": [{ "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && cargo fmt --all 2>/dev/null; for m in judge/*/Cargo.toml; do [ -f \"$m\" ] && cargo fmt --manifest-path \"$m\" 2>/dev/null; done; exit 0" }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh" }] }
+      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh", "timeout": 3600 }] }
     ]
   }
 }
 ```
 
-`.claude/hooks/stop.sh` (solo verifica cuando hay cambios de Rust que aún no ha verificado; si algo falla, `exit 2` y Claude no puede terminar):
+`.claude/hooks/stop.sh` (solo verifica cuando hay cambios de Rust que aún no ha verificado; si algo falla, escribe una línea en stdout y en stderr y sale con `exit 2`, y Claude no puede terminar. Si el hook supera su `timeout` (600 s por defecto) o sale con 2 con stdout vacío y «No such file» o «can't open» en stderr, Claude Code no bloquea: por eso el `timeout` alto y la función `falla`):
 
 ```bash
 #!/bin/bash
+# Cada fallo escribe una línea en stdout y en stderr antes de exit 2: con stdout
+# vacío y "No such file" o "can't open" en stderr, Claude Code no bloquea el Stop.
+falla() { echo "stop.sh: falla $1" >&2; echo "stop.sh: falla $1 (detalle en stderr)"; exit 2; }
 cd "$(git rev-parse --show-toplevel)" || exit 0
 [ -f Cargo.toml ] || exit 0
 fp=$( { git rev-parse HEAD 2>/dev/null
@@ -266,14 +269,20 @@ fp=$( { git rev-parse HEAD 2>/dev/null
         git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
       } | git hash-object --stdin )
 [ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
-cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || exit 2
-cargo test --locked --quiet 1>&2 || exit 2
+cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || falla clippy
+cargo test --locked --quiet 1>&2 || falla tests
 for m in judge/*/Cargo.toml; do   # crates del juez: workspace propio
   [ -f "$m" ] || continue
-  cargo clippy --locked --manifest-path "$m" --all-targets --quiet -- -D warnings 1>&2 || exit 2
-  cargo test --locked --manifest-path "$m" --quiet 1>&2 || exit 2
+  cargo clippy --locked --manifest-path "$m" --all-targets --quiet -- -D warnings 1>&2 || falla "clippy de $m"
+  cargo test --locked --manifest-path "$m" --quiet 1>&2 || falla "tests de $m"
 done
-if [ -x judge/fast.sh ]; then judge/fast.sh 1>&2 || exit 2; fi
+# Juez del producto (la especificación): solo si los cambios sin commit tocan crates/.
+# crates/: carpeta del código del producto; cámbiala por la tuya.
+if [ -n "$(git diff HEAD --name-only -- crates/)$(git ls-files -o --exclude-standard -- crates/)" ]; then
+  # Aquí, unset de las variables con las que el juez usaría otro solver.
+  bash judge/fast.sh 1>&2 || falla "judge/fast.sh"
+  # No regresión sobre la muestra: se añade aquí en el bloque 6.1.
+fi
 echo "$fp" > .git/stop-ok
 exit 0
 ```
@@ -482,7 +491,7 @@ Sigue el bloque 3.8 de @docs/METODO.md. Crea el ejecutor del juez en judge/ con 
 **3.10 · Congelar.**
 
 ```text
-Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/, y un job que ejecute cargo fmt --check, clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio).
+Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/, y un job que ejecute cargo fmt --check, clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio). En .claude/hooks/stop.sh, justo después de `[ -f Cargo.toml ] || exit 0`, añade esta línea: case "$(git config user.name)" in agente-*) [ -z "$(git status --porcelain -- judge judge-hooks)" ] || falla "judge/ o judge-hooks/ con cambios sin commit (congelados)" ;; esac
 ```
 
 `.claude/hooks/protect-judge.sh` (necesita `jq`):
@@ -530,7 +539,7 @@ Escribe en docs/CONTENEDOR.md los comandos para arrancarlo y entrar en él.
 **Puerta.** Dentro del contenedor:
 
 1. `claude -p "di hola"` responde.
-2. Los tests del proyecto y `judge/fast.sh` funcionan.
+2. Los tests del proyecto pasan y `judge/fast.sh` se ejecuta con los datos del juez disponibles en el contenedor, sin ninguna línea `ERROR JUEZ` (si el producto aún no resuelve nada, sus soluciones pueden salir inválidas y el código ser 1).
 3. `curl https://example.com` falla (firewall).
 4. `git config user.name` devuelve `agente-1`.
 
@@ -590,11 +599,15 @@ done
 ```bash
 #!/bin/bash
 CACHE="$(pwd)/regression-cache"; mkdir -p "$CACHE"
+unset AGENT_ID   # y las variables con las que el juez usa otro solver (en retall, RETALL_SOLVER)
+# Si los datos del juez no están en git, exige aquí la variable que los localiza (en retall: : "${RETALL_CLASS:?RETALL_CLASS no definida}")
 resultados() {
   [ -f "$CACHE/$1.json" ] && return 0
   t=$(mktemp -d); git archive "$1" | tar -x -C "$t"
   ( cd "$t" && judge/regression.sh "$CACHE/$1.json" ) >&2; r=$?
-  rm -rf "$t"; return $r
+  rm -rf "$t"
+  [ "$r" -le 1 ] && [ -f "$CACHE/$1.json" ] && return 0   # 1 = hay inválidas, pero el JSON vale
+  rm -f "$CACHE/$1.json"; return 1                         # fallo del juez: no se guarda
 }
 while read old new ref; do
   range="$old..$new"; [[ "$old" =~ ^0+$ ]] && range="$new"
@@ -629,7 +642,7 @@ El contenedor monta `<proyecto>-upstream.git` y clona de ahí; los agentes hacen
 
 **Ejecuta:** tú y un agente. **Produce:** la primera capa de `SPEC.md` §3 hecha por el sistema, umbrales calibrados y datos que dicen si el método aporta frente a trabajar sin él.
 
-**6.1 · Arrancar.** Dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`. Para pararlo: `touch STOP`.
+**6.1 · Arrancar.** Antes, en tu ordenador, sustituye en `.claude/hooks/stop.sh` la línea `# No regresión sobre la muestra: se añade aquí en el bloque 6.1.` por el bloque de la no regresión sobre la muestra que te dé el Asesor, haz commit con tu nombre y súbelo al repositorio compartido (`git push ../<proyecto>-upstream.git`). Desde aquí, el hook `Stop` no deja terminar el turno mientras la muestra tenga soluciones inválidas o empeore frente al último commit aceptado, salvo cuando se alcanza el tope de continuaciones seguidas de Claude Code. Después, dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`. Para pararlo: `touch STOP`.
 
 **6.2 · Vigilar las tres primeras vueltas.** Lee cada log. Si ves un síntoma de la tabla, para el bucle, corrige donde indica y vuelve a arrancar. Corrige siempre el entorno, nunca al agente con un mensaje puntual.
 
