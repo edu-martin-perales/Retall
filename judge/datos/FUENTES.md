@@ -75,5 +75,5 @@ Uso: `cargo run --release --bin generar-control -- <semilla> <por_grupo> <carpet
 
 ## Observaciones para Edu
 
-- CHI2019, p. 20, dice que con otra configuración resolvieron la instancia 9 de la clase 3, n = 40, con un óptimo de 7 planchas. La tabla 3 no lo incluye (L = 93, U = 94, opt = 9). Se ha transcrito la tabla tal cual: el grupo queda como «mejor conocida».
-- libre/90° y g2/90° siguen sin fuente (A2).
+- CHI2019, p. 20, dice que con otra configuración resolvieron la instancia 9 de la clase 3, n = 40, con un óptimo de 7 planchas. La tabla 3 no lo incluye (L = 93, U = 94, opt = 9). Por decisión de Edu, se mantiene la tabla: SPEC.md §2.4 exige tabla y fila, y el texto no dice si cambia L_g o U_g. El grupo queda como «mejor conocida». Se revisará con la versión publicada (SPEC.md, A16).
+- libre/90° y g2/90° siguen sin fuente (SPEC.md §2.4).

@@ -51,11 +51,11 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 |---|---|---|
 | **`judge/REGLAS.md`** | Definición formal de qué es una solución válida para cada tipo de corte, rotación, kerf y margen. | **Edu**, a mano. |
 | **Validador** | Programa que recibe pedido y solución y responde *válida / inválida (motivo)*. | Sesiones separadas, **sin acceso al código del solver**, solo a partir de `REGLAS.md`. |
-| **Valores de referencia** | Mejor solución conocida y mejor cota inferior de cada instancia y variante. | **Literatura publicada** (2DPackLib y los artículos que cita), con la fuente anotada. |
+| **Valores de referencia** | Mejor solución conocida y, si se publica, mejor cota inferior de cada grupo y variante con fuente (§2.4). | **Literatura** (las fuentes de §2.4), con publicación, versión, tabla y fila anotadas. 2DPackLib solo aporta las instancias. |
 | **Cota de área** | ⌈área total de las piezas / área útil de la plancha⌉. | Calculada por el **juez**, nunca por los agentes. |
 | **Ejecutor del juez** | Lanza el solver sobre las instancias, valida cada solución, calcula las métricas y escribe el informe. | Parte de `judge/`. |
 
-**Reglas de dominio (C9):** kerf, márgenes, rotación por pieza, número de etapas y recorte final de guillotina (A1) son parámetros del pedido. En las instancias de benchmark valen kerf = 0, márgenes = 0 y la rotación que fije la variante. El validador comprueba además que se coloca exactamente la cantidad pedida de cada pieza, ni más ni menos. Otras reglas de dominio para la v1: cuestión A13.
+**Reglas de dominio (C9):** kerf, márgenes, rotación por pieza y tipo de corte (libre o guillotina de 2 etapas, con el recorte de R19; A1) son parámetros del pedido. En las instancias de benchmark valen kerf = 0, márgenes = 0 y la rotación que fije la variante. El validador comprueba además que se coloca exactamente la cantidad pedida de cada pieza, ni más ni menos. Otras reglas de dominio para la v1: cuestión A13.
 
 ### 2.2 Garantías de independencia del validador
 
@@ -71,7 +71,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 
 - **Juez oficial de la v1:** las **500 instancias clásicas de bin packing 2D**, clases 1–10 (Berkey & Wang, clases 1–6; Martello & Vigo, clases 7–10), tomadas de **2DPackLib**.
 - **Variantes evaluadas:** {rotación fija, rotación 90°} × {libre, guillotina 2 etapas}, es decir, **4 variantes**.
-- Instancias y valores de referencia **versionados en el repositorio**, con su fuente, su **licencia** y su checksum. Los conjuntos cuya licencia no permita redistribuirlos en un repositorio público se descargan por script con verificación de checksum y no se suben al repositorio (cuestión A8).
+- Los valores de referencia se **versionan en el repositorio** con su fuente y su versión. 2DPackLib no declara licencia, así que sus instancias no se redistribuyen: se descargan con un script de `judge/` que verifica sus checksums (versionados) y quedan fuera de git (A8). Fuentes, licencias y checksums: `judge/datos/FUENTES.md`.
 - Los agentes solo tienen acceso a los **valores** de referencia, nunca a las soluciones publicadas (cómo están colocadas las piezas).
 
 ### 2.4 Métricas (cuatro niveles)
@@ -79,7 +79,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 **Grupos y referencias:**
 
 - **Grupo:** (clase, n), 10 instancias. Las clases se emparejan con cada fuente por sus parámetros de generación, nunca por su número.
-- **Referencia de grupo, por variante:** U_g = suma publicada de las mejores soluciones del grupo y, si se publica, L_g = suma de cotas inferiores, cada una con fuente, tabla y fila. Si la fuente publica medias, U_g = media × 10; el importador falla si el resultado no es entero.
+- **Referencia de grupo, por variante:** U_g = suma publicada de las mejores soluciones del grupo y, si se publica, L_g = suma de cotas inferiores, cada una con fuente, versión, tabla y fila. Si la fuente publica medias, U_g = media × 10; el importador falla si el resultado no es entero.
 - **Tipo de grupo:** "óptimo demostrado" si las 10 instancias están demostradas (Opt = 10, o U_g = L_g); si no, "mejor conocida".
 - **Por instancia**, la única referencia es la cota de área que calcula el juez.
 
@@ -92,9 +92,10 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 
 **Fuentes:**
 
-- **libre/fija:** Côté, Haouari e Iori (2021), *INFORMS J. Comput.* 33(3), tabla por clase y n (sumas U y L).
-- **g2/fija:** Puchinger y Raidl (2007), *EJOR* 183(3), tabla 2, columna 2LBP (media z con un decimal y Opt).
+- **libre/fija:** Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), tabla 3 (L, U y opt por clase y n). No es la versión publicada en *INFORMS J. Comput.* 33(3), 2021 (A16).
+- **g2/fija:** Puchinger y Raidl, preprint de 2005, tabla 2, columna 2LBP (media z con un decimal y Opt). No es la versión publicada en *EJOR* 183(3), 2007 (A16).
 - **libre/90° y g2/90°:** sin fuente verificada. Hasta que la haya, solo gap frente a la cota de área (y, en g2, frente a cota relajada).
+- **Generadores de las clases 1–10 (conjunto de control):** fuente secundaria, Blum y Schmid, arXiv 1209.0880v1 (2012), tablas 1–3. Los originales (Berkey y Wang, 1987; Martello y Vigo, 1998) no se han consultado (A16).
 - Lodi, Martello y Vigo (2004) no sirve como referencia: solo publica cocientes redondeados.
 
 **Gap frente a cota relajada (g2):** una cifra sobre los grupos con L_g publicado del problema libre con la misma rotación, frente a esa Σ L_g; otra sobre los demás, frente a la suma de cotas de área. Nunca se suman.
@@ -171,7 +172,7 @@ Cada fase pasa antes por las cinco preguntas de autonomía de Anthropic: qué es
 
 ### 4.2 Acceso a internet
 
-- Las instancias redistribuibles, todas las referencias y todos los checksums están **versionados en el repositorio**. Los conjuntos no redistribuibles los descarga Edu fuera del contenedor con el script de `judge/` a una carpeta fuera de git, que se monta en solo lectura en el contenedor, en el entorno del `pre-receive` y en el runner de la CI (cuestión A10). El juez verifica sus checksums antes de cada ejecución y falla si falta alguno. Los agentes y el juez funcionan **sin red**.
+- Todas las referencias y todos los checksums están **versionados en el repositorio**. Las instancias de 2DPackLib, que no son redistribuibles (A8), las descarga Edu fuera del contenedor con `judge/datos/descargar-class.sh` a `judge/datos/instancias/` (ignorada por git) o a la carpeta que indique `RETALL_CLASS`, y llegan en solo lectura al contenedor, al entorno del `pre-receive` y al runner de la CI (cuestión A10). El juez verifica sus checksums antes de cada ejecución y falla si falta alguno. Los agentes y el juez funcionan **sin red**.
 - La única excepción es que `cargo` descargue crates de la lista blanca.
 - Si algún agente consulta fuentes externas, queda registrado en la bitácora.
 
@@ -244,18 +245,19 @@ Se resuelven antes de la fase indicada.
 | # | Cuestión | Antes de |
 |---|---|---|
 | A1 | ~~Semántica exacta del **kerf** en corte libre y en guillotina, y de los **márgenes**. La guillotina de 3 etapas ¿exacta o con recorte final (*trimming*)? Lo fija Edu en `judge/REGLAS.md`.~~ Resuelta para la v1 en `judge/REGLAS.md`: kerf según R14 y R16, márgenes según R12, y guillotina de 2 etapas con recorte según R19. La definición de la guillotina de 3 etapas se decidirá en la v1.1. | Validador |
-| A2 | Verificar qué **valores de referencia publica 2DPackLib** (o la literatura) para cada una de las 4 variantes, y anotar la cobertura real. 2DPackLib no publica valores por instancia ni licencia. Fuentes por grupo: las de la §2.4. libre/90° y g2/90° siguen sin fuente. | Importar datos |
+| A2 | ~~Verificar qué **valores de referencia publica 2DPackLib** (o la literatura) para cada una de las 4 variantes, y anotar la cobertura real.~~ Resuelta: 2DPackLib no publica valores por instancia ni licencia. libre/fija y g2/fija tienen valores por grupo en las fuentes de §2.4, en los 50 grupos; la cobertura está en `judge/datos/FUENTES.md`. libre/90° y g2/90° siguen sin fuente (§2.4). | Importar datos |
 | A3 | Tamaño y composición de la **muestra `--fast` por agente**. Objetivo orientativo: que el hook `Stop` no supere ~1–2 minutos. | Juez rápido |
 | A4a | **Presupuesto de iteraciones** de la no regresión. | Ejecutor del juez |
 | A4b | Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 4), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra. | Bucle sin supervisión |
 | A5 | El juez oficial completo cuesta 4 variantes × 500 × 10 s ≈ **5,6 h** en secuencia. Decidir si se paraleliza (y cómo, dado que los núcleos de eficiencia del M4 son más lentos y eso afecta al límite por tiempo) o si se ejecuta por variante. | Primer juez oficial |
 | A6 | Umbrales por variante: X_v (gap frente a óptimo demostrado y frente a mejor conocida, por separado) e Y_v (% de grupos con Σ planchas ≤ U_g), para v ∈ {libre/fija, libre/90°}; X₂_v para guillotina de 2 etapas. X₃_v pasa a la v1.1. Se calibran con la línea base. | Capa 2 (búsqueda local) |
 | A7 | Zonas defectuosas: ¿v1.1 o v2? | Cierre de la v1 |
-| A8 | **Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum. | Importar datos |
-| A9 | **Conjunto de control oculto**: tamaño, generadores, y ruta y permisos del archivo de la semilla secreta en el Mac de referencia. | Primer juez oficial |
-| A10 | Si algún conjunto no es redistribuible: ¿cómo lo obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)? | Importar datos |
+| A8 | ~~**Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum.~~ Resuelta: 2DPackLib no declara licencia, así que sus instancias no se redistribuyen (§2.3). Los valores de referencia, solo números con su fuente, sí se versionan. | Importar datos |
+| A9 | **Conjunto de control oculto**: tamaño, y ruta y permisos del archivo de la semilla secreta y de las instancias que se generen con ella, fuera del alcance de los agentes, en el Mac de referencia. Los generadores ya están en `judge/datos`, a partir de la fuente secundaria de §2.4 (A16). | Primer juez oficial |
+| A10 | Las instancias de 2DPackLib no son redistribuibles (A8): ¿cómo las obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)? | Ejecutor del juez |
 | A11 | ~~Triple de Linux de la CI.~~ Resuelta: `x86_64-unknown-linux-gnu` (§4.3). | Entorno (bloque 2) |
 | A12 | Rango máximo de las medidas (ancho del entero). | Validador |
 | A13 | Otras reglas de dominio de C9 para la v1 (p. ej. pieza mínima cortable, veta), cada una con valor neutro. | Validador |
 | A14 | Medida única de coste para sesiones interactivas y para el bucle (p. ej. ejecutar también las interactivas con salida JSON o usar la telemetría oficial). | Piloto (bloque 6) |
 | A15 | ~~Redondeo de los porcentajes de aprovechamiento mostrados.~~ Resuelta: dos decimales truncando hacia abajo (`judge/FORMATO.md` §4). | Formato (`judge/FORMATO.md`) |
+| A16 | Comparar con las versiones publicadas lo que se ha tomado de versiones abiertas: los valores de Côté, Haouari e Iori (*INFORMS J. Comput.* 33(3), 2021) y de Puchinger y Raidl (*EJOR* 183(3), 2007), y los generadores de las clases 1–10 con Berkey y Wang (1987) y Martello y Vigo (1998). Incluye la instancia 9 de la clase 3, n = 40, que el preprint de Côté et al. da por resuelta (7 planchas) solo en el texto (p. 20) y no en la tabla 3, y la deducción de que 2LBP admite el recorte de R19. Cada diferencia la decide Edu y se corrige en `judge/datos/`. | Primer juez oficial |
