@@ -57,3 +57,23 @@ Ninguno.
 - Barrido de R13/R14 a escala: 400 pedidos `libre` con rejillas de hasta 3 600 piezas iguales, kerf 0, 1, 3 o 1 000, márgenes distintos y una pieza movida ±1 en `x` o `y` (solape de 1 unidad, kerf 1 unidad corto o fuera de U), frente a un oráculo propio: 0 desacuerdos (248 VALID, 92 R14, 54 R13, 4 R12, 2 R11).
 - Nombres de caso `.json`, `..json`, `...json`, `x/.json` y `--x.json`: error de uso en los dos, sin líneas de caso (§5.1 y §5.5). `a.JSON` da el caso `a.JSON` y `-.json` el caso `-`.
 - Revisión del código de A y B contra REGLAS.md y FORMATO.md: la normalización de `-0` de A (fuera de cadenas, sin tocar exponentes) no convierte un documento inválido en válido; el barrido por eventos de B (cierres antes que aperturas en la misma `x`, intervalos activos disjuntos) equivale a la definición de «separados con K»; R16–R20 se comprueban en todas las planchas en orden numérico en los dos; la solución no se lee si el pedido falla F o R1–R6.
+
+## Ronda 4 (2026-12-06)
+
+Primera ronda tras el cambio de R16 (raíz con un hijo y sobrante final de hasta K, commit f804db4).
+
+### Ataques
+
+Ninguno.
+
+### Cuestiones (REGLAS.md y FORMATO.md no lo deciden)
+
+Ninguna.
+
+### Probado sin éxito (los dos validadores aciertan y coinciden)
+
+- Oráculo independiente de R7–R20 (Python, por fuerza bruta, escrito a partir de REGLAS.md y FORMATO.md §3.2) frente a A y B en 18 000 pares `g2` de cuatro semillas: árboles aleatorios con raíz hoja, raíz con uno o varios hijos, sobrante final de 0 a K en la raíz y en profundidad 2, K de 0 a 40 (también mayor que Hu), márgenes, recortes y piezas giradas, y perturbaciones (`desde`/`hasta` ±1, ±K y ±(K+1), hijo quitado, orientación cambiada, `x`/`y` ±1, índice de colocación ±1): 0 desacuerdos (VALID, R11–R14, R16, R17, R19, R20).
+- Casos a mano de R16 nuevo: raíz con un hijo «desperdicio» (R20); raíz con un hijo que es un nodo de un solo hijo (R16); raíz `verticales` con un hijo (R17); raíz sin hijos (R16); K = MAXMED con Hu = 10^6 y un hijo [0, 1] (VALID); K > Hu (VALID); `hasta` = 2^63 − 1 y `desde` = −2^63 en el hijo único (R16); sobrante K + 1 en profundidad 2 (R16); sobrante válido en profundidad 2 con hoja exacta (VALID) y con la huella hasta el fin de la región en una hoja que acaba antes (R19); hoja única de la raíz que acaba en f − 1 con una pieza de altura Hu (R19); nodo de profundidad 3 con una partición válida (R18) y con un solo hijo (R16, antes que R18).
+- `judge/gen/comparar-validadores.sh 10000 77`: 0 desacuerdos, 0 avisos, todos los códigos presentes.
+- JSON y Unicode en `unidad`: `\u0000`, parejas `😀` y `􏿿` (VALID); parejas invertidas, alto seguido de `A` o de `\\`, `\u000`, `\U0041` (F); U+1F600, U+2028 y U+0085 sin escapar (VALID); TAB sin escapar (F); DEL sin escapar (VALID); cadena vacía (R1). `-0` con espacios y TAB alrededor (VALID), `[-0]` y `-0E0` en `x` (F), `null` en `kerf` (F).
+- CLI: `s.json` y `./s.json` en la misma invocación (error de uso por nombre repetido); directorio no UTF-8 con nombre válido (F por archivo ilegible, caso `u1`); nombre con LF final y ruta con `/` final (error de uso); pedido con nombre no UTF-8 (F).
