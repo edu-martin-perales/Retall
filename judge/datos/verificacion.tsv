@@ -1,0 +1,151 @@
+variante	clase	n	valor	tipo	publicación	tabla	fila
+libre/fija	1	20	71	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 20, columna U (opt = 10)
+libre/fija	1	20	71	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 20, columna L
+libre/fija	1	40	134	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 40, columna U (opt = 10)
+libre/fija	1	40	134	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 40, columna L
+libre/fija	1	60	200	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 60, columna U (opt = 10)
+libre/fija	1	60	200	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 60, columna L
+libre/fija	1	80	275	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 80, columna U (opt = 10)
+libre/fija	1	80	275	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 80, columna L
+libre/fija	1	100	317	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 100, columna U (opt = 10)
+libre/fija	1	100	317	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 1, n 100, columna L
+libre/fija	2	20	10	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 20, columna U (opt = 10)
+libre/fija	2	20	10	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 20, columna L
+libre/fija	2	40	19	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 40, columna U (opt = 10)
+libre/fija	2	40	19	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 40, columna L
+libre/fija	2	60	25	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 60, columna U (opt = 10)
+libre/fija	2	60	25	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 60, columna L
+libre/fija	2	80	31	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 80, columna U (opt = 10)
+libre/fija	2	80	31	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 80, columna L
+libre/fija	2	100	39	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 100, columna U (opt = 10)
+libre/fija	2	100	39	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 2, n 100, columna L
+libre/fija	3	20	51	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 20, columna U (opt = 10)
+libre/fija	3	20	51	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 20, columna L
+libre/fija	3	40	94	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 40, columna U (opt = 9)
+libre/fija	3	40	93	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 40, columna L
+libre/fija	3	60	139	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 60, columna U (opt = 10)
+libre/fija	3	60	139	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 60, columna L
+libre/fija	3	80	189	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 80, columna U (opt = 10)
+libre/fija	3	80	189	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 80, columna L
+libre/fija	3	100	223	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 100, columna U (opt = 10)
+libre/fija	3	100	223	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 3, n 100, columna L
+libre/fija	4	20	10	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 20, columna U (opt = 10)
+libre/fija	4	20	10	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 20, columna L
+libre/fija	4	40	19	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 40, columna U (opt = 10)
+libre/fija	4	40	19	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 40, columna L
+libre/fija	4	60	23	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 60, columna U (opt = 10)
+libre/fija	4	60	23	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 60, columna L
+libre/fija	4	80	31	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 80, columna U (opt = 9)
+libre/fija	4	80	30	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 80, columna L
+libre/fija	4	100	37	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 100, columna U (opt = 10)
+libre/fija	4	100	37	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 4, n 100, columna L
+libre/fija	5	20	65	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 20, columna U (opt = 10)
+libre/fija	5	20	65	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 20, columna L
+libre/fija	5	40	119	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 40, columna U (opt = 10)
+libre/fija	5	40	119	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 40, columna L
+libre/fija	5	60	180	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 60, columna U (opt = 10)
+libre/fija	5	60	180	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 60, columna L
+libre/fija	5	80	247	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 80, columna U (opt = 10)
+libre/fija	5	80	247	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 80, columna L
+libre/fija	5	100	281	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 100, columna U (opt = 9)
+libre/fija	5	100	280	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 5, n 100, columna L
+libre/fija	6	20	10	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 20, columna U (opt = 10)
+libre/fija	6	20	10	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 20, columna L
+libre/fija	6	40	17	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 40, columna U (opt = 8)
+libre/fija	6	40	15	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 40, columna L
+libre/fija	6	60	21	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 60, columna U (opt = 10)
+libre/fija	6	60	21	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 60, columna L
+libre/fija	6	80	30	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 80, columna U (opt = 10)
+libre/fija	6	80	30	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 80, columna L
+libre/fija	6	100	33	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 100, columna U (opt = 9)
+libre/fija	6	100	32	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 6, n 100, columna L
+libre/fija	7	20	55	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 20, columna U (opt = 10)
+libre/fija	7	20	55	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 20, columna L
+libre/fija	7	40	111	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 40, columna U (opt = 10)
+libre/fija	7	40	111	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 40, columna L
+libre/fija	7	60	158	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 60, columna U (opt = 9)
+libre/fija	7	60	157	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 60, columna L
+libre/fija	7	80	231	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 80, columna U (opt = 6)
+libre/fija	7	80	227	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 80, columna L
+libre/fija	7	100	271	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 100, columna U (opt = 10)
+libre/fija	7	100	271	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 7, n 100, columna L
+libre/fija	8	20	58	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 20, columna U (opt = 10)
+libre/fija	8	20	58	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 20, columna L
+libre/fija	8	40	113	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 40, columna U (opt = 10)
+libre/fija	8	40	113	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 40, columna L
+libre/fija	8	60	161	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 60, columna U (opt = 9)
+libre/fija	8	60	160	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 60, columna L
+libre/fija	8	80	224	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 80, columna U (opt = 10)
+libre/fija	8	80	224	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 80, columna L
+libre/fija	8	100	277	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 100, columna U (opt = 9)
+libre/fija	8	100	276	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 8, n 100, columna L
+libre/fija	9	20	143	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 20, columna U (opt = 10)
+libre/fija	9	20	143	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 20, columna L
+libre/fija	9	40	278	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 40, columna U (opt = 10)
+libre/fija	9	40	278	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 40, columna L
+libre/fija	9	60	437	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 60, columna U (opt = 10)
+libre/fija	9	60	437	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 60, columna L
+libre/fija	9	80	577	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 80, columna U (opt = 10)
+libre/fija	9	80	577	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 80, columna L
+libre/fija	9	100	695	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 100, columna U (opt = 10)
+libre/fija	9	100	695	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 9, n 100, columna L
+libre/fija	10	20	42	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 20, columna U (opt = 10)
+libre/fija	10	20	42	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 20, columna L
+libre/fija	10	40	74	óptimo demostrado	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 40, columna U (opt = 10)
+libre/fija	10	40	74	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 40, columna L
+libre/fija	10	60	100	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 60, columna U (opt = 8)
+libre/fija	10	60	98	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 60, columna L
+libre/fija	10	80	128	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 80, columna U (opt = 7)
+libre/fija	10	80	125	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 80, columna L
+libre/fija	10	100	158	mejor conocida	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 100, columna U (opt = 5)
+libre/fija	10	100	153	cota inferior	Côté, Haouari e Iori, preprint arXiv 1909.06835v1 (2019), no la versión publicada en INFORMS J. Comput. 33(3) (2021)	3	clase 10, n 100, columna L
+g2/fija	1	20	73	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 1, n 20, columna 2LBP: z = 7.3 (valor = z × 10), Opt = 10
+g2/fija	1	40	138	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 1, n 40, columna 2LBP: z = 13.8 (valor = z × 10), Opt = 10
+g2/fija	1	60	203	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 1, n 60, columna 2LBP: z = 20.3 (valor = z × 10), Opt = 10
+g2/fija	1	80	277	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 1, n 80, columna 2LBP: z = 27.7 (valor = z × 10), Opt = 10
+g2/fija	1	100	324	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 1, n 100, columna 2LBP: z = 32.4 (valor = z × 10), Opt = 10
+g2/fija	2	20	10	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 2, n 20, columna 2LBP: z = 1.0 (valor = z × 10), Opt = 10
+g2/fija	2	40	20	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 2, n 40, columna 2LBP: z = 2.0 (valor = z × 10), Opt = 10
+g2/fija	2	60	28	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 2, n 60, columna 2LBP: z = 2.8 (valor = z × 10), Opt = 9
+g2/fija	2	80	33	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 2, n 80, columna 2LBP: z = 3.3 (valor = z × 10), Opt = 10
+g2/fija	2	100	41	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 2, n 100, columna 2LBP: z = 4.1 (valor = z × 10), Opt = 9
+g2/fija	3	20	54	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 3, n 20, columna 2LBP: z = 5.4 (valor = z × 10), Opt = 10
+g2/fija	3	40	98	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 3, n 40, columna 2LBP: z = 9.8 (valor = z × 10), Opt = 10
+g2/fija	3	60	140	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 3, n 60, columna 2LBP: z = 14.0 (valor = z × 10), Opt = 10
+g2/fija	3	80	197	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 3, n 80, columna 2LBP: z = 19.7 (valor = z × 10), Opt = 10
+g2/fija	3	100	228	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 3, n 100, columna 2LBP: z = 22.8 (valor = z × 10), Opt = 9
+g2/fija	4	20	10	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 4, n 20, columna 2LBP: z = 1.0 (valor = z × 10), Opt = 10
+g2/fija	4	40	20	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 4, n 40, columna 2LBP: z = 2.0 (valor = z × 10), Opt = 10
+g2/fija	4	60	27	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 4, n 60, columna 2LBP: z = 2.7 (valor = z × 10), Opt = 8
+g2/fija	4	80	34	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 4, n 80, columna 2LBP: z = 3.4 (valor = z × 10), Opt = 9
+g2/fija	4	100	42	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 4, n 100, columna 2LBP: z = 4.2 (valor = z × 10), Opt = 6
+g2/fija	5	20	67	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 5, n 20, columna 2LBP: z = 6.7 (valor = z × 10), Opt = 10
+g2/fija	5	40	123	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 5, n 40, columna 2LBP: z = 12.3 (valor = z × 10), Opt = 10
+g2/fija	5	60	183	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 5, n 60, columna 2LBP: z = 18.3 (valor = z × 10), Opt = 10
+g2/fija	5	80	250	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 5, n 80, columna 2LBP: z = 25.0 (valor = z × 10), Opt = 10
+g2/fija	5	100	288	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 5, n 100, columna 2LBP: z = 28.8 (valor = z × 10), Opt = 10
+g2/fija	6	20	10	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 6, n 20, columna 2LBP: z = 1.0 (valor = z × 10), Opt = 10
+g2/fija	6	40	19	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 6, n 40, columna 2LBP: z = 1.9 (valor = z × 10), Opt = 10
+g2/fija	6	60	23	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 6, n 60, columna 2LBP: z = 2.3 (valor = z × 10), Opt = 9
+g2/fija	6	80	30	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 6, n 80, columna 2LBP: z = 3.0 (valor = z × 10), Opt = 10
+g2/fija	6	100	37	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 6, n 100, columna 2LBP: z = 3.7 (valor = z × 10), Opt = 7
+g2/fija	7	20	57	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 7, n 20, columna 2LBP: z = 5.7 (valor = z × 10), Opt = 10
+g2/fija	7	40	115	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 7, n 40, columna 2LBP: z = 11.5 (valor = z × 10), Opt = 10
+g2/fija	7	60	162	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 7, n 60, columna 2LBP: z = 16.2 (valor = z × 10), Opt = 10
+g2/fija	7	80	233	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 7, n 80, columna 2LBP: z = 23.3 (valor = z × 10), Opt = 10
+g2/fija	7	100	276	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 7, n 100, columna 2LBP: z = 27.6 (valor = z × 10), Opt = 9
+g2/fija	8	20	61	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 8, n 20, columna 2LBP: z = 6.1 (valor = z × 10), Opt = 10
+g2/fija	8	40	115	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 8, n 40, columna 2LBP: z = 11.5 (valor = z × 10), Opt = 10
+g2/fija	8	60	164	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 8, n 60, columna 2LBP: z = 16.4 (valor = z × 10), Opt = 10
+g2/fija	8	80	227	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 8, n 80, columna 2LBP: z = 22.7 (valor = z × 10), Opt = 9
+g2/fija	8	100	282	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 8, n 100, columna 2LBP: z = 28.2 (valor = z × 10), Opt = 9
+g2/fija	9	20	143	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 9, n 20, columna 2LBP: z = 14.3 (valor = z × 10), Opt = 10
+g2/fija	9	40	278	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 9, n 40, columna 2LBP: z = 27.8 (valor = z × 10), Opt = 10
+g2/fija	9	60	437	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 9, n 60, columna 2LBP: z = 43.7 (valor = z × 10), Opt = 10
+g2/fija	9	80	577	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 9, n 80, columna 2LBP: z = 57.7 (valor = z × 10), Opt = 10
+g2/fija	9	100	695	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 9, n 100, columna 2LBP: z = 69.5 (valor = z × 10), Opt = 10
+g2/fija	10	20	45	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 10, n 20, columna 2LBP: z = 4.5 (valor = z × 10), Opt = 10
+g2/fija	10	40	77	óptimo demostrado	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 10, n 40, columna 2LBP: z = 7.7 (valor = z × 10), Opt = 10
+g2/fija	10	60	105	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 10, n 60, columna 2LBP: z = 10.5 (valor = z × 10), Opt = 9
+g2/fija	10	80	135	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 10, n 80, columna 2LBP: z = 13.5 (valor = z × 10), Opt = 7
+g2/fija	10	100	164	mejor conocida	Puchinger y Raidl, preprint enviado a Elsevier el 30/11/2005, no la versión publicada en EJOR 183(3) (2007)	2	clase 10, n 100, columna 2LBP: z = 16.4 (valor = z × 10), Opt = 7
