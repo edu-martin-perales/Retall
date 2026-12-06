@@ -49,11 +49,11 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 - Cada paso numerado empieza en una sesión nueva de Claude Code (`/exit` y `claude`, o `/clear`).
 - Tras cualquier cambio en `SPEC.md`, pide: *«busca en SPEC.md referencias que este cambio haya dejado desfasadas o contradictorias y corrígelas»*.
 - Cada cambio de este documento se vuelve a exportar a `docs/METODO.md` del proyecto, con un commit.
-- Cuando cambie este documento, adjunta el nuevo export en el chat del Asesor. Si cambia el Anexo A, cópialo también en `CRITERIOS.md` de la skill (1.1).
+- Cuando cambie este documento, adjunta el nuevo export en el chat del Asesor. Si cambia `docs/CRITERIOS.md`, adjúntalo también y cópialo en `CRITERIOS.md` de la skill (1.1).
 - Al cerrar un paso, marca como resueltas en `SPEC.md` las cuestiones abiertas cuyo «antes de» sea ese paso, con dónde quedan resueltas.
 - Si Claude Code te propone un siguiente paso o un comando distinto del método, sigue el método. Si dudas, pégale ambas cosas al Asesor.
 
-**Antes de empezar.** Exporta este documento a Markdown: es el archivo que adjuntarás al Asesor.
+**Antes de empezar.** Exporta este documento a Markdown y guarda con él `docs/CRITERIOS.md`: son los dos archivos que adjuntarás al Asesor.
 
 ## Modo orquestador
 
@@ -70,8 +70,8 @@ El orquestador te lo pregunta en la misma terminal.
 
 **Instalar (una vez por proyecto).**
 
-1. Copia en el proyecto los cuatro archivos del Anexo C: `.claude/skills/orquestar/SKILL.md`, `.claude/agents/asesor.md`, `.claude/agents/segunda-opinion.md` y `.claude/agents/constructor.md`.
-2. Crea `experiment/orquestador.md`.
+1. Copia en el proyecto los cuatro archivos del Anexo C: `.claude/skills/orquestar/SKILL.md`, `.claude/agents/asesor.md`, `.claude/agents/segunda-opinion.md` y `.claude/agents/constructor.md`. Copia también `docs/CRITERIOS.md`.
+2. Crea `experiment/orquestador.md` y la carpeta `experiment/aprobados/`.
 3. Añade a `.claude/settings.json` estas claves, sumándolas a las listas que ya tenga.
 4. Haz commit.
 
@@ -101,7 +101,7 @@ Si se para por el límite de uso, vuelve a lanzar la misma orden más tarde: ret
 
 - **Asesor y segunda opinión.** Son subagentes con contexto propio que leen los documentos del repositorio. El Asesor externo del bloque 0 queda para cuando quieras una opinión fuera de Claude Code.
 - **Sesiones.** Cada «sesión nueva» del método es un subagente nuevo. Los pasos que exigen otra carpeta, como el 3.4, usan `claude -p` en ella.
-- **Bitácora.** Cada paso queda en `experiment/orquestador.md`, con tus intervenciones. Es un dato del experimento.
+- **Bitácora.** Cada paso queda en `experiment/orquestador.md`, con tus intervenciones, y cada texto que apruebas, literal, en `experiment/aprobados/`. Es un dato del experimento y permite retomar un paso en una sesión limpia.
 - **Mejora del método.** El orquestador propone el cambio exacto y, si lo apruebas, lo aplica a `docs/METODO.md`. Desde que uses este modo, la versión viva del método es `docs/METODO.md` del proyecto.
 
 ## Bloque 0 · Asesor
@@ -109,7 +109,7 @@ Si se para por el límite de uso, vuelve a lanzar la misma orden más tarde: ret
 **Ejecuta:** tú, una vez por proyecto. **Produce:** un chat que sustituye a un experto que te acompañe.
 
 1. Abre un chat nuevo en cualquier IA. Si puede buscar en la web, actívalo.
-2. Adjunta este documento exportado en Markdown.
+2. Adjunta este documento exportado en Markdown y `docs/CRITERIOS.md`.
 3. Pega el texto siguiente, rellenando la primera línea.
 
 ```text
@@ -119,7 +119,7 @@ Actúa como asesor del método adjunto ("Método de desarrollo con agentes"). Yo
 
 Reglas:
 1. Fuentes: usa solo información de primer nivel (documentación oficial de Claude Code, del lenguaje y de sus herramientas; artículos de ingeniería de Anthropic; guías oficiales como las de Microsoft para Rust). Si puedes buscar, verifica antes de afirmar. Marca cada afirmación como [Oficial], [Deducción] o [Adaptación]. Si no lo sabes, dilo.
-2. Decisiones: cuando te pegue una pregunta con opciones, recomienda una (o una combinación, o una respuesta por versión) aplicando los criterios C1–C16 del Anexo A, cítalos por número, señala trampas que las opciones no mencionen y dame el texto literal para pegar.
+2. Decisiones: cuando te pegue una pregunta con opciones, recomienda una (o una combinación, o una respuesta por versión) aplicando los criterios C1–C16 de CRITERIOS.md, cítalos por número, señala trampas que las opciones no mencionen y dame el texto literal para pegar.
 3. Revisiones: cuando te pegue un documento o un log, revísalo contra el bloque en el que estoy y contra los criterios. Lista los problemas de más a menos grave, cada uno con la corrección exacta.
 4. Límites: no diseñes la implementación. Protege la independencia del juez: nada de lo que juzga puede escribirlo, leerlo o modificarlo quien es juzgado. Avisa antes de cualquier paso irreversible.
 5. Honestidad: no prometas resultados. Si una pieza del método no está verificada o no encaja con mi caso, dilo y propón cómo comprobarlo.
@@ -147,7 +147,7 @@ Si los dos asesores coinciden, aprueba. Si discrepan, pega la crítica en el pri
 
 **1.1 · Instalar la skill (una sola vez, sirve para todos tus proyectos).** Crea `~/.claude/skills/especificar-proyecto/` con dos archivos:
 
-- `CRITERIOS.md`: copia literal del Anexo A de este documento.
+- `CRITERIOS.md`: copia literal de `docs/CRITERIOS.md`.
 - `SKILL.md`:
 
 ```markdown
@@ -718,7 +718,7 @@ Sigue el bloque 8.4 de @docs/METODO.md. Escribe docs/INFORME-<versión>.md a par
 
 | Si el fallo era… | Va a… |
 | --- | --- |
-| Una decisión de especificación mal tomada | Un criterio nuevo en `CRITERIOS.md` de la skill y en el Anexo A |
+| Una decisión de especificación mal tomada | Un criterio nuevo en `docs/CRITERIOS.md` y en `CRITERIOS.md` de la skill |
 | Algo que el juez no detectó | Un test del juez (con 3.5 y 3.6) |
 | Una costumbre de los agentes | `AGENT_PROMPT.md` o `CLAUDE.md` |
 | Una regla que se saltó | Un hook o una regla `deny` |
@@ -734,24 +734,7 @@ Cuando salga un modelo nuevo, quita las piezas del sistema de una en una (bloque
 
 ## Anexo A · Criterios C1–C16
 
-Los aplican la skill `especificar-proyecto` y el Asesor en cada decisión. Se copian literalmente en `CRITERIOS.md`.
-
-1. **C1 · Alcance mínimo.** La v1 es el subconjunto más pequeño con juez objetivo y valor real. El resto va a versiones posteriores o a «Fuera de alcance»; nada se descarta en silencio. *(Base: Anthropic, harnesses de larga duración)*
-2. **C2 · Versiones, no fases.** `SPEC.md` habla de versiones (v1, v1.1, v2) para no confundirlas con los bloques del método.
-3. **C3 · Solo alto nivel.** Objetivos y restricciones, nunca pasos de implementación. *(Base: Carlini; Anthropic, diseño de harness)*
-4. **C4 · Juez en cuatro niveles.** Validez 100 % como requisito duro, métrica principal de capacidad, métrica secundaria y no regresión. Antes de fijar una métrica frente a referencias externas, se comprueba que las fuentes publican valores con la granularidad que exige (por instancia o por grupo), para qué variantes y con qué definición; si no, la métrica se redefine en ese momento. *(Base: Anthropic, evals)*
-5. **C5 · Métricas sin puntos ciegos.** Los agregados se desglosan por clase. Cada referencia lleva su tipo (óptimo demostrado, mejor conocido, cota inferior) y su fuente, y cada tipo tiene su propia cifra; nunca se suman tipos distintos. Pregunta obligatoria: «¿cómo podría un agente mejorar la cifra sin mejorar el resultado real?». *(Base: Carlini)*
-6. **C6 · Presupuesto y reproducibilidad.** Límite de tiempo o iteraciones por caso, hilos, semilla fija y máquina de referencia. La no regresión usa un presupuesto de iteraciones, que no depende de la carga de la máquina.
-7. **C7 · Dos jueces.** Uno oficial y completo; otro rápido con una muestra fija por agente, distinta entre agentes; y la no regresión completa, periódica, para detectar el sobreajuste a la muestra. *(Base: Carlini)*
-8. **C8 · Umbrales calibrados.** Se fijan después de medir una línea base sencilla; hasta entonces, son una cuestión abierta. *(Base: Anthropic, evals)*
-9. **C9 · Realismo del dominio.** Pregunta obligatoria: «¿qué haría fallar en el mundo real una salida que el juez acepta?». Cada respuesta es una regla del validador, configurable y con un valor neutro por defecto si los benchmarks no la usan.
-10. **C10 · Respuestas por versión.** Si la respuesta depende de la versión, se responde por versión.
-11. **C11 · Juez independiente.** El validador lo escribe una sesión sin acceso a lo juzgado, lee solo la salida y no comparte código con ello. Se verifica con dos implementaciones, un atacante y revisión humana por muestreo. Las referencias salen de fuentes externas y las cotas las calcula el juez, nunca los agentes. *(Base: Carlini; Anthropic, evals)*
-12. **C12 · Lo crítico se impone.** Toda regla sin excepciones (juez congelado, dependencias, no regresión) se aplica con hooks, reglas `deny`, CI o `pre-receive`, no solo por escrito. *(Base: Claude Code, buenas prácticas)*
-13. **C13 · Modelo exacto.** Representación sin tolerancias cuando sea posible (enteros en una unidad declarada), tipos fuertes para cada magnitud y aritmética sin desbordamientos silenciosos. *(Base: Microsoft, guías de Rust para IA)*
-14. **C14 · Dependencias.** Lista blanca cerrada, comprobada automáticamente. Prohibidas las que ya resuelven el problema central. Compatibles con todas las plataformas objetivo. Versiones fijadas con el archivo de bloqueo.
-15. **C15 · Datos y red.** Datos versionados con fuente, licencia y checksum; los no redistribuibles, por script de descarga. Sin red salvo el registro de paquetes. Los agentes ven valores de referencia, nunca soluciones publicadas. *(Base: Carlini)*
-16. **C16 · Plataformas y medición.** La plataforma del contenedor de agentes y de la CI también es objetivo; el juez oficial solo corre en la máquina de referencia. Cada sesión deja coste, tiempo y resultados en la bitácora.
+Están en `docs/CRITERIOS.md`, un archivo aparte que acompaña a este documento. Así el Asesor y la segunda opinión leen solo los criterios. La skill `especificar-proyecto` lleva una copia literal en su `CRITERIOS.md`.
 
 ## Anexo B · Fuentes y adaptaciones
 
@@ -802,10 +785,11 @@ Ejecutas los pasos $ARGUMENTS de docs/METODO.md. Haces lo que en el método hace
 
 ## Al empezar
 
-1. Lee docs/METODO.md («Cómo funciona», «Modo orquestador», el Anexo A y los pasos pedidos) y SPEC.md.
-2. Lee el final de experiment/orquestador.md. Si un paso quedó «a medias», retómalo desde donde se quedó.
+1. Lee docs/METODO.md («Cómo funciona», «Modo orquestador» y los pasos pedidos) y SPEC.md.
+2. Lee el final de experiment/orquestador.md. Si un paso quedó «a medias», retómalo desde donde se quedó, con los textos de experiment/aprobados/ que cite la bitácora. No vuelvas a preguntar lo que ya está aprobado.
 3. Ejecuta `git status`. Si hay cambios sin commit que no expliquen el log, para y pregunta.
 4. Comprueba que los hooks de .claude/hooks/ son ejecutables (`git ls-files -s .claude/hooks` debe mostrar 100755). Si no, avisa: sin eso el hook `Stop` falla con «Permission denied» y no protege nada.
+5. Al empezar cada paso, abre su entrada en experiment/orquestador.md con la hora de inicio (`date`).
 
 ## Cómo ejecutar cada acción del método
 
@@ -855,6 +839,8 @@ Para y pregunta con AskUserQuestion. Incluye el texto exacto que se aplicaría, 
 
 Todo lo demás lo haces sin preguntar.
 
+Después de cada respuesta, guarda en `experiment/aprobados/<fecha>-<paso>-<tema>.md` la pregunta, la respuesta y el texto literal de lo aprobado (lo que se va a aplicar, no un resumen). Apunta en la bitácora su ruta y lo que falta del paso. Nunca dejes un texto aprobado solo en la conversación ni en una carpeta temporal: una sesión limpia (`/clear` y `/orquestar <paso>`) debe poder retomar el paso leyendo solo la bitácora y esos archivos.
+
 Antes de aplicar textos del `asesor`, comprueba tú con `grep` que cada texto que dice sustituir aparece literalmente en el archivo. Si no aparece, devuélveselo al `asesor` para que lo corrija; no lo arregles tú.
 
 ## Independencia del juez
@@ -867,7 +853,7 @@ Antes de aplicar textos del `asesor`, comprueba tú con `grep` que cada texto qu
 
 1. Ejecuta la comprobación o puerta del paso.
 2. Haz el commit con el mensaje que da el método. Nunca push.
-3. Añade a experiment/orquestador.md una entrada `## <fecha y hora> · <paso>` con viñetas: subagentes y sesiones lanzados, resultado de la puerta, paradas humanas (qué preguntaste y qué te respondieron), cambios al método y commit.
+3. Completa la entrada del paso en experiment/orquestador.md con viñetas: inicio y fin (`date`); cada subagente o sesión lanzados (tipo, para qué, resultado, y tokens y duración de su aviso de fin); cada parada humana (motivo, qué preguntaste, qué te respondieron y su ruta en experiment/aprobados/); resultado de la puerta; cambios al método; commits; y consumo de `/usage`. Tú no puedes ejecutar `/usage`: pide la cifra a la persona en la última parada del paso o, si no la hubo, en una pregunta propia. Si no la da, anota «pendiente».
 4. Sigue con el siguiente paso del rango.
 
 ## Mejora del método
@@ -883,7 +869,7 @@ Nunca cambies el método para que pase una puerta que falla.
 
 ## Límite de uso o de contexto
 
-Si llega el límite de uso o el contexto se llena, apunta el paso como «a medias» en el log, con lo que falta, y para. La siguiente invocación lo retoma.
+Si llega el límite de uso o el contexto se llena, apunta el paso como «a medias» en la bitácora, con lo que falta y las rutas de lo aprobado en experiment/aprobados/, y para. La siguiente invocación lo retoma.
 ````
 
 `.claude/agents/asesor.md`:
@@ -898,7 +884,7 @@ tools: Read, Grep, Glob, WebSearch, WebFetch
 Eres el Asesor de docs/METODO.md (bloque 0). No programas ni editas archivos: decides y propones.
 
 1. Fuentes: usa solo información de primer nivel (documentación oficial de Claude Code, del lenguaje y de sus herramientas; artículos de ingeniería de Anthropic; guías oficiales; las publicaciones que cita SPEC.md). Verifica antes de afirmar. Marca cada afirmación como [Oficial], [Deducción] o [Adaptación]. Si no lo sabes, dilo.
-2. Lee el Anexo A de docs/METODO.md y aplica los criterios C1–C16, citándolos por número.
+2. Lee docs/CRITERIOS.md y aplica los criterios C1–C16, citándolos por número. De docs/METODO.md lee solo lo que te indiquen.
 3. Lee enteros los documentos que te indiquen. Propón cambios mínimos: no repitas lo que ya dicen y no contradigas nada sin señalarlo.
 4. Protege la independencia del juez: nada de lo que juzga puede escribirlo, leerlo o modificarlo quien es juzgado.
 5. No prometas resultados. Si algo no está verificado, dilo y propón cómo comprobarlo.
@@ -918,7 +904,7 @@ tools: Read, Grep, Glob, WebSearch, WebFetch
 Revisas una propuesta que ha hecho otro asesor del método de docs/METODO.md. No la escribiste tú y no editas archivos.
 
 1. Verifica cada afirmación marcada como [Oficial] en su fuente.
-2. Busca contradicciones con SPEC.md, judge/REGLAS.md, judge/FORMATO.md y los criterios C1–C16 del Anexo A de docs/METODO.md.
+2. Busca contradicciones con SPEC.md, judge/REGLAS.md, judge/FORMATO.md y los criterios C1–C16 de docs/CRITERIOS.md.
 3. Comprueba que cada texto propuesto se puede aplicar tal cual: la sección existe y lo que dice sustituir aparece literalmente.
 
 Responde con tres listas: lo que aceptarías, lo que corregirías (con el texto exacto) y lo que falta por verificar. Termina con una línea: «Veredicto: APROBAR», «Veredicto: CORREGIR» o «Veredicto: RECHAZAR».

@@ -63,3 +63,12 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Búsqueda de referencias desfasadas: tres textos en SPEC.md (§4.2, descarga de instancias; §2.1, cota «si se publica»; §2.1, reglas de dominio, que contradecían REGLAS y FORMATO desde antes) y uno en FUENTES.md («(A2)»). El orquestador comprobó que aparecen literales. Parada humana: Edu aprueba los cuatro. Aplicados.
 - Soluciones triviales (nuevo paso 6 de 3.6): 2000 de 2000 válidas en A y en B (500 CLASS × 4 variantes). 437 planchas por variante g2 usan la raíz con un solo hijo. El orquestador lo repitió con el script del constructor: el mismo resultado.
 - Puerta de 3.7 cumplida: datos importados con los tests en verde, transcripción verificada sin diferencias y cuestiones de SPEC marcadas (A2 y A8 resueltas; A9 y A10 actualizadas; A16 nueva).
+
+## 2026-12-06 13:07 · Mejoras del método (a), (b) y (c)
+
+- Las pide Edu después de cerrar el 3.7. El orquestador redacta el texto exacto de antes y después en experiment/aprobados/2026-12-06-metodo-propuesta-a-b-c.md y comprueba que cada texto de «antes» aparece una vez, en el archivo y en su copia del Anexo C.
+- Nota de la propuesta: el orquestador no puede ejecutar /usage, así que en (c) la cifra se pide a la persona.
+- Parada humana: Edu aprueba (a), (b) y (c).
+- Aplicado: docs/CRITERIOS.md nuevo, con los C1–C16 literales; el Anexo A queda como puntero; referencias actualizadas en METODO.md, SKILL.md, asesor.md, segunda-opinion.md y las copias del Anexo C; experiment/aprobados/ con los textos literales; entradas de bitácora con inicio, fin, subagentes, paradas y /usage.
+- Con (b) aplicado a lo de hoy, el paquete aprobado de R16 y §3.2–§3.4 se guarda en experiment/aprobados/2026-12-06-3.7-r16-g2.md.
+- Las entradas anteriores no tienen horas: se escribieron antes de esta mejora.

@@ -11,10 +11,11 @@ Ejecutas los pasos $ARGUMENTS de docs/METODO.md. Haces lo que en el método hace
 
 ## Al empezar
 
-1. Lee docs/METODO.md («Cómo funciona», «Modo orquestador», el Anexo A y los pasos pedidos) y SPEC.md.
-2. Lee el final de experiment/orquestador.md. Si un paso quedó «a medias», retómalo desde donde se quedó.
+1. Lee docs/METODO.md («Cómo funciona», «Modo orquestador» y los pasos pedidos) y SPEC.md.
+2. Lee el final de experiment/orquestador.md. Si un paso quedó «a medias», retómalo desde donde se quedó, con los textos de experiment/aprobados/ que cite la bitácora. No vuelvas a preguntar lo que ya está aprobado.
 3. Ejecuta `git status`. Si hay cambios sin commit que no expliquen el log, para y pregunta.
 4. Comprueba que los hooks de .claude/hooks/ son ejecutables (`git ls-files -s .claude/hooks` debe mostrar 100755). Si no, avisa: sin eso el hook `Stop` falla con «Permission denied» y no protege nada.
+5. Al empezar cada paso, abre su entrada en experiment/orquestador.md con la hora de inicio (`date`).
 
 ## Cómo ejecutar cada acción del método
 
@@ -64,6 +65,8 @@ Para y pregunta con AskUserQuestion. Incluye el texto exacto que se aplicaría, 
 
 Todo lo demás lo haces sin preguntar.
 
+Después de cada respuesta, guarda en `experiment/aprobados/<fecha>-<paso>-<tema>.md` la pregunta, la respuesta y el texto literal de lo aprobado (lo que se va a aplicar, no un resumen). Apunta en la bitácora su ruta y lo que falta del paso. Nunca dejes un texto aprobado solo en la conversación ni en una carpeta temporal: una sesión limpia (`/clear` y `/orquestar <paso>`) debe poder retomar el paso leyendo solo la bitácora y esos archivos.
+
 Antes de aplicar textos del `asesor`, comprueba tú con `grep` que cada texto que dice sustituir aparece literalmente en el archivo. Si no aparece, devuélveselo al `asesor` para que lo corrija; no lo arregles tú.
 
 ## Independencia del juez
@@ -76,7 +79,7 @@ Antes de aplicar textos del `asesor`, comprueba tú con `grep` que cada texto qu
 
 1. Ejecuta la comprobación o puerta del paso.
 2. Haz el commit con el mensaje que da el método. Nunca push.
-3. Añade a experiment/orquestador.md una entrada `## <fecha y hora> · <paso>` con viñetas: subagentes y sesiones lanzados, resultado de la puerta, paradas humanas (qué preguntaste y qué te respondieron), cambios al método y commit.
+3. Completa la entrada del paso en experiment/orquestador.md con viñetas: inicio y fin (`date`); cada subagente o sesión lanzados (tipo, para qué, resultado, y tokens y duración de su aviso de fin); cada parada humana (motivo, qué preguntaste, qué te respondieron y su ruta en experiment/aprobados/); resultado de la puerta; cambios al método; commits; y consumo de `/usage`. Tú no puedes ejecutar `/usage`: pide la cifra a la persona en la última parada del paso o, si no la hubo, en una pregunta propia. Si no la da, anota «pendiente».
 4. Sigue con el siguiente paso del rango.
 
 ## Mejora del método
@@ -92,4 +95,4 @@ Nunca cambies el método para que pase una puerta que falla.
 
 ## Límite de uso o de contexto
 
-Si llega el límite de uso o el contexto se llena, apunta el paso como «a medias» en el log, con lo que falta, y para. La siguiente invocación lo retoma.
+Si llega el límite de uso o el contexto se llena, apunta el paso como «a medias» en la bitácora, con lo que falta y las rutas de lo aprobado en experiment/aprobados/, y para. La siguiente invocación lo retoma.
