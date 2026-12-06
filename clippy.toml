@@ -1,2 +1,15 @@
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
+# SPEC.md §2.4: el solver usa un solo hilo y un solo proceso.
+disallowed-methods = [
+  { path = "std::thread::spawn", reason = "SPEC.md §2.4: un solo hilo" },
+  { path = "std::thread::scope", reason = "SPEC.md §2.4: un solo hilo" },
+  { path = "std::thread::Builder::new", reason = "SPEC.md §2.4: un solo hilo" },
+  { path = "std::thread::Builder::spawn", reason = "SPEC.md §2.4: un solo hilo" },
+  { path = "std::thread::Builder::spawn_scoped", reason = "SPEC.md §2.4: un solo hilo" },
+  { path = "std::process::Command::new", reason = "SPEC.md §2.4: un solo proceso" },
+]
+disallowed-types = [
+  { path = "std::thread::Builder", reason = "SPEC.md §2.4: un solo hilo" },
+  { path = "std::process::Command", reason = "SPEC.md §2.4: un solo proceso" },
+]

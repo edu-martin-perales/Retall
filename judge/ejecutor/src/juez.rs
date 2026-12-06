@@ -349,7 +349,7 @@ fn ronda(
             cfg.semilla,
             limite,
             &registros.join(format!("{caso}.log")),
-        );
+        )?;
         let (codigo, motivo) = match &e.estado {
             _ if let Some(m) = e.hilos() => ("HILOS".into(), m),
             Estado::Ok if solucion.is_file() => (String::new(), String::new()),

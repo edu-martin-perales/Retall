@@ -69,6 +69,9 @@ pub struct Ejecucion {
     pub reloj_ms: u64,
     /// Tiempo de CPU (usuario + sistema) del solver, si se pudo medir.
     pub cpu_ms: Option<u64>,
+    /// Al terminar el solver quedaba vivo algún proceso de su grupo (el
+    /// ejecutor lo mata siempre). `false` si no arranca o se excede.
+    pub vivos: bool,
 }
 
 /// Tolerancia del tiempo de CPU sobre el de reloj: si el solver la supera,
@@ -76,19 +79,22 @@ pub struct Ejecucion {
 pub const TOLERANCIA_HILOS_MS: u64 = 50;
 
 impl Ejecucion {
-    /// Motivo por el que la ejecución incumple «un solo hilo», si lo incumple:
-    /// tiempo de CPU mayor que el de reloj más [`TOLERANCIA_HILOS_MS`], o
-    /// terminar con código 0 sin que se pueda medir el tiempo de CPU.
+    /// Motivo por el que la ejecución incumple «un solo hilo y un solo
+    /// proceso», si lo incumple: tiempo de CPU mayor que el de reloj más
+    /// [`TOLERANCIA_HILOS_MS`], dejar procesos vivos en su grupo al terminar,
+    /// o terminar con código 0 sin que se pueda medir el tiempo de CPU.
     ///
     /// # Examples
     ///
     /// ```
     /// use ejecutor::proceso::{Ejecucion, Estado};
-    /// let e = |estado, reloj_ms, cpu_ms| Ejecucion { estado, reloj_ms, cpu_ms };
+    /// let e = |estado, reloj_ms, cpu_ms| Ejecucion { estado, reloj_ms, cpu_ms, vivos: false };
     /// assert!(e(Estado::Ok, 1000, Some(1050)).hilos().is_none());
     /// assert!(e(Estado::Ok, 1000, Some(1051)).hilos().is_some());
     /// assert!(e(Estado::Ok, 1000, None).hilos().is_some());
     /// assert!(e(Estado::Excedido, 1200, None).hilos().is_none());
+    /// let vivos = Ejecucion { vivos: true, ..e(Estado::Ok, 1000, Some(10)) };
+    /// assert_eq!(vivos.hilos().as_deref(), Some("deja procesos vivos al terminar"));
     /// ```
     #[must_use]
     pub fn hilos(&self) -> Option<String> {
@@ -97,6 +103,7 @@ impl Ejecucion {
                 "usa más de un hilo: {c} ms de CPU en {} ms de reloj",
                 self.reloj_ms
             )),
+            _ if self.vivos => Some("deja procesos vivos al terminar".to_owned()),
             None if self.estado == Estado::Ok => {
                 Some("termina con 0 y no se puede medir su tiempo de CPU".to_owned())
             }
@@ -109,12 +116,43 @@ fn ms(d: Duration) -> u64 {
     u64::try_from(d.as_millis()).unwrap_or(u64::MAX)
 }
 
-/// Espera a `hijo` hasta `tope`. Si no termina, mata su grupo de procesos.
-fn esperar(hijo: &mut Child, tope: Duration) -> (Option<ExitStatus>, Duration) {
+/// Mata con `SIGKILL` el grupo de procesos `grupo` (el hijo es líder de su
+/// grupo, `process_group(0)`). Devuelve si quedaba algún proceso en él
+/// (`kill` termina con 0).
+///
+/// # Errors
+///
+/// Fallo del juez: no se puede ejecutar `kill`.
+fn matar_grupo(grupo: u32) -> Result<bool, String> {
+    Command::new("kill")
+        .args(["-s", "KILL", "--", &format!("-{grupo}")])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .map_err(|e| format!("no se puede ejecutar kill: {e}"))
+}
+
+/// Espera a `hijo` hasta `tope`. Si no termina, mata su grupo de procesos y
+/// devuelve `None`; si termina, devuelve su estado y si quedaba algún proceso
+/// vivo en su grupo, que se mata siempre.
+///
+/// # Errors
+///
+/// Fallo del juez: no se puede ejecutar `kill`.
+fn esperar(
+    hijo: &mut Child,
+    tope: Duration,
+) -> Result<(Option<(ExitStatus, bool)>, Duration), String> {
     let inicio = Instant::now();
     loop {
         match hijo.try_wait() {
-            Ok(Some(s)) => return (Some(s), inicio.elapsed()),
+            Ok(Some(s)) => {
+                let t = inicio.elapsed();
+                // El líder ya está recogido: se mata lo que quede del grupo.
+                let vivos = matar_grupo(hijo.id())?;
+                return Ok((Some((s, vivos)), t));
+            }
             Ok(None) => {}
             Err(_) => break,
         }
@@ -124,16 +162,12 @@ fn esperar(hijo: &mut Child, tope: Duration) -> (Option<ExitStatus>, Duration) {
         thread::sleep(Duration::from_millis(2));
     }
     let t = inicio.elapsed();
-    // El hijo es líder de su grupo (process_group(0)): se mata el grupo
-    // entero para no dejar nietos vivos.
-    let _ = Command::new("kill")
-        .args(["-s", "KILL", "--", &format!("-{}", hijo.id())])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    // Se mata el grupo entero para no dejar nietos vivos.
+    let matado = matar_grupo(hijo.id());
     let _ = hijo.kill();
     let _ = hijo.wait();
-    (None, t)
+    matado?;
+    Ok((None, t))
 }
 
 /// Lee la salida de `times` de bash: la segunda línea son los tiempos de
@@ -164,8 +198,12 @@ fn leer_times(texto: &str) -> Option<u64> {
 /// ```
 ///
 /// La salida estándar y la de errores del solver van a `registro`. El tiempo
-/// de CPU se mide con `times` de bash, que envuelve al solver.
-#[must_use]
+/// de CPU se mide con `times` de bash, que envuelve al solver. Al terminar
+/// el solver se mata siempre su grupo de procesos ([`Ejecucion::vivos`]).
+///
+/// # Errors
+///
+/// Fallo del juez: no se puede ejecutar `kill` para matar el grupo.
 pub fn lanzar_solver(
     solver: &Path,
     pedido: &Path,
@@ -173,7 +211,7 @@ pub fn lanzar_solver(
     semilla: u64,
     limite: Limite,
     registro: &Path,
-) -> Ejecucion {
+) -> Result<Ejecucion, String> {
     let tiempos = registro.with_extension("times");
     let (opcion, valor, tope) = match limite {
         Limite::Tiempo(t) => ("--limite-ms", t, t.saturating_add(margen_ms(t))),
@@ -182,11 +220,12 @@ pub fn lanzar_solver(
     let salida = match File::create(registro).and_then(|f| Ok((f.try_clone()?, f))) {
         Ok(s) => s,
         Err(e) => {
-            return Ejecucion {
+            return Ok(Ejecucion {
                 estado: Estado::NoArranca(format!("registro {}: {e}", registro.display())),
                 reloj_ms: 0,
                 cpu_ms: None,
-            };
+                vivos: false,
+            });
         }
     };
     let mut orden = Command::new("bash");
@@ -211,22 +250,24 @@ pub fn lanzar_solver(
     let mut hijo = match orden.spawn() {
         Ok(h) => h,
         Err(e) => {
-            return Ejecucion {
+            return Ok(Ejecucion {
                 estado: Estado::NoArranca(e.to_string()),
                 reloj_ms: 0,
                 cpu_ms: None,
-            };
+                vivos: false,
+            });
         }
     };
-    let (fin, t) = esperar(&mut hijo, Duration::from_millis(tope));
+    let (fin, t) = esperar(&mut hijo, Duration::from_millis(tope))?;
+    let vivos = fin.is_some_and(|(_, v)| v);
     let cpu_ms = fs::read_to_string(&tiempos)
         .ok()
         .and_then(|s| leer_times(&s));
     let _ = fs::remove_file(&tiempos);
     let estado = match fin {
         None => Estado::Excedido,
-        Some(s) if s.success() => Estado::Ok,
-        Some(s) => Estado::Fallo(match s.code() {
+        Some((s, _)) if s.success() => Estado::Ok,
+        Some((s, _)) => Estado::Fallo(match s.code() {
             Some(127) => format!("no se encuentra el solver {}", solver.display()),
             Some(c) => format!("código de salida {c}"),
             None => "terminado por una señal".to_owned(),
@@ -240,11 +281,12 @@ pub fn lanzar_solver(
         }
         (e, _) => e,
     };
-    Ejecucion {
+    Ok(Ejecucion {
         estado,
         reloj_ms: ms(t),
         cpu_ms,
-    }
+        vivos,
+    })
 }
 
 /// Veredicto de un validador para un caso: `VALID` o el código (`F`, `R1`…).
@@ -283,8 +325,8 @@ pub fn validar(
         .process_group(0)
         .spawn()
         .map_err(|e| format!("no se puede lanzar el validador {nombre}: {e}"))?;
-    let (fin, _) = esperar(&mut hijo, Duration::from_millis(LIMITE_VALIDADOR_MS));
-    let fin = fin.ok_or_else(|| format!("el validador {nombre} supera su límite"))?;
+    let (fin, _) = esperar(&mut hijo, Duration::from_millis(LIMITE_VALIDADOR_MS))?;
+    let (fin, _) = fin.ok_or_else(|| format!("el validador {nombre} supera su límite"))?;
     let codigo = fin.code();
     if !matches!(codigo, Some(0..=2)) {
         return Err(format!("el validador {nombre} termina con {fin}"));

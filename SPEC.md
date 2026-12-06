@@ -104,7 +104,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
 
 **Integridad de la medida:**
 
-- Una instancia sin solución, con fallo del proceso, que excede su límite más el margen del ejecutor o que usa más de un hilo (tiempo de CPU mayor que el de reloj; `judge/ejecutor/NOTAS.md`) cuenta como **solución inválida** (requisito duro). Nunca se excluye.
+- Una instancia sin solución, con fallo del proceso, que excede su límite más el margen del ejecutor o que usa más de un hilo o de un proceso (`judge/ejecutor/NOTAS.md`) cuenta como **solución inválida** (requisito duro). Nunca se excluye. Como el tiempo de CPU no ve todos los procesos del solver, Clippy prohíbe además crear hilos y procesos en el workspace del producto, salvo en los tests (`clippy.toml`), y lo comprueban el hook `Stop`, la CI y el `pre-receive`.
 - El ejecutor falla con un error del juez, y la ejecución no es válida, si una instancia usa menos planchas que su cota de área, si un grupo suma menos que L_g, o si un grupo de tipo óptimo suma menos que U_g.
 - El solver no puede contener datos específicos de instancias del benchmark (soluciones, semillas o parámetros por instancia ni identificación de instancias). El juez oficial lo comprueba con un **conjunto de control**: instancias generadas con los generadores de las clases 1–10 a partir de una semilla secreta. Esa semilla se guarda en un archivo del Mac de referencia, fuera del repositorio y sin montar en el contenedor de los agentes, y la lee el script del juez oficial. Se informa su gap frente a la cota de área, aparte (cuestión A9).
 - La semilla del juez oficial la genera el propio juez al arrancar, de forma aleatoria, y queda en el informe para poder reproducir la ejecución.
@@ -127,7 +127,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
   - Si los cambios tocan el solver: además, el juez rápido y la no regresión sobre la muestra `--fast`.
   - Si algo falla, `exit 2` y Claude no puede terminar el turno.
 - **Hook `PostToolUse`:** `cargo fmt` tras cada edición.
-- **Bucle sin supervisión:** un hook **`pre-receive`** en el repositorio bare compartido comprueba la no regresión de forma determinista y **rechaza el push** si alguna instancia empeora.
+- **Bucle sin supervisión:** un hook **`pre-receive`** en el repositorio bare compartido ejecuta Clippy (`-D warnings`) sobre el commit nuevo, comprueba la no regresión de forma determinista y **rechaza el push** si Clippy falla o si alguna instancia empeora.
 - **CI:** compilación (incluido `wasm32` para `core`), Clippy, tests, juez rápido y no regresión según A4b.
 
 ---

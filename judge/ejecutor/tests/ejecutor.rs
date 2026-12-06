@@ -138,8 +138,24 @@ fn solucion_invalida_da_una_linea_error() {
     );
 }
 
-/// Código `HILOS`: un solver con dos hilos ocupados durante 500 ms es
-/// inválido; el trivial, con uno solo, no.
+/// Código `HILOS`: un solver con varios hilos en paralelo es inválido; el
+/// trivial, con uno solo, no.
+///
+/// Robusto frente a la carga de la máquina sin tocar la tolerancia de 50 ms.
+/// La regla compara CPU con reloj, así que el test necesita un solver que de
+/// verdad gaste más CPU que reloj aunque la máquina esté ocupada; con dos
+/// hilos ocupados 500 ms no siempre pasaba (con 20 procesos ocupados en 10
+/// núcleos, dos hilos gastan menos CPU que reloj, y no dar `HILOS` es lo
+/// correcto). Por eso `dos_hilos` usa un hilo por núcleo (al menos dos) y no
+/// se ocupa un tiempo fijo, sino hasta que su CPU supera al reloj en 500 ms
+/// (`src/bin/dos_hilos.rs`). Si no lo consigue en 5 s, falla con un motivo
+/// `SOLVER` que lo dice. El límite de 10 s deja sitio a esos 5 s.
+///
+/// El exceso cuenta desde que arrancan los hilos, pero el ejecutor mide el
+/// reloj desde que lanza el proceso. En macOS, la primera ejecución de
+/// `dos_hilos` en cada proceso de tests tarda de 100 a 400 ms más en
+/// arrancar (medido), lo que se comía el exceso. Por eso se ejecuta una vez
+/// antes, sin argumentos (termina enseguida).
 #[test]
 fn varios_hilos_da_hilos() {
     if std::thread::available_parallelism().map_or(1, usize::from) < 2 {
@@ -148,17 +164,84 @@ fn varios_hilos_da_hilos() {
     }
     let (_, mut cfg) = preparar("hilos", "NINGUNA");
     cfg.modo = Modo::Rapido;
-    cfg.limites = vec![Limite::Tiempo(2000)];
+    cfg.limites = vec![Limite::Tiempo(10_000)];
     cfg.variantes = vec![Variante::LibreFija];
     cfg.salida = None;
     let inf = juez::ejecutar(&cfg);
     assert_eq!(inf.codigo, 0, "trivial: {inf:?}");
     cfg.solver = PathBuf::from(env!("CARGO_BIN_EXE_dos_hilos"));
+    let calentar = std::process::Command::new(&cfg.solver)
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(!calentar.success(), "sin argumentos tiene que fallar");
     let inf = juez::ejecutar(&cfg);
     assert_eq!(inf.codigo, 1, "{inf:?}");
     assert_eq!(inf.errores.len(), 2, "{inf:?}");
     for e in &inf.errores {
         assert!(e.contains(".libre-fija HILOS usa más de un hilo"), "{e}");
+    }
+}
+
+/// Un solo proceso (NOTAS.md, «Contrato con el solver»): el trivial no deja
+/// procesos vivos al terminar y es válido, sin un falso `HILOS`.
+#[test]
+fn trivial_no_deja_procesos_vivos() {
+    let (_, mut cfg) = preparar("sin-vivos", "NINGUNA");
+    cfg.modo = Modo::Rapido;
+    cfg.limites = vec![Limite::Tiempo(1000)];
+    cfg.salida = None;
+    let inf = juez::ejecutar(&cfg);
+    assert_eq!(inf.codigo, 0, "{inf:?}");
+    assert!(inf.errores.is_empty(), "{inf:?}");
+}
+
+/// Código `HILOS` (NOTAS.md, «Contrato con el solver»): un solver que deja
+/// un proceso vivo en su grupo al terminar es inválido, y el ejecutor mata
+/// ese proceso.
+#[test]
+fn procesos_vivos_da_hilos() {
+    let (dir, mut cfg) = preparar("vivos", "NINGUNA");
+    let pids = dir.join("pids");
+    guion(
+        &dir.join("vivos.sh"),
+        &format!(
+            "#!/bin/bash\nsleep 5 &\necho $! >> {}\n{} \"$@\"\n",
+            pids.display(),
+            env!("CARGO_BIN_EXE_trivial")
+        ),
+    );
+    cfg.solver = dir.join("vivos.sh");
+    cfg.modo = Modo::Rapido;
+    cfg.limites = vec![Limite::Tiempo(2000)];
+    cfg.variantes = vec![Variante::LibreFija];
+    cfg.salida = None;
+    let inf = juez::ejecutar(&cfg);
+    assert_eq!(inf.codigo, 1, "{inf:?}");
+    assert_eq!(inf.errores.len(), 2, "{inf:?}");
+    for e in &inf.errores {
+        assert!(
+            e.ends_with(".libre-fija HILOS deja procesos vivos al terminar"),
+            "{e}"
+        );
+    }
+    let pids = fs::read_to_string(&pids).unwrap();
+    assert_eq!(pids.lines().count(), 2, "{pids}");
+    for pid in pids.lines() {
+        // El sleep matado puede tardar un poco en ser recogido (zombi).
+        let vivo = || {
+            std::process::Command::new("kill")
+                .args(["-0", pid])
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        };
+        let inicio = std::time::Instant::now();
+        while vivo() && inicio.elapsed() < std::time::Duration::from_secs(2) {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(!vivo(), "el proceso {pid} sigue vivo");
     }
 }
 

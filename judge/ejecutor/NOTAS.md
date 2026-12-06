@@ -24,10 +24,10 @@ Argumentos comunes del ejecutor: `--solver`, `--validador-a`, `--validador-b`, `
 ```
 
 - `--limite-ms` en los modos oficial y rápido; `--iteraciones` en la no regresión. Siempre una sola de las dos.
-- El solver escribe la solución (FORMATO.md §3) en la ruta de `--solucion` y termina con código 0. Usa un solo hilo.
+- El solver escribe la solución (FORMATO.md §3) en la ruta de `--solucion` y termina con código 0. Usa un solo hilo y un solo proceso: no crea hilos ni procesos.
 - Su salida estándar y de errores se guardan en `judge/logs/<ejecución>/<límite>/solver/<caso>.log`.
 - Cuenta como solución inválida (código `SOLVER`, SPEC.md §2.4): terminar con otro código o por una señal, no escribir la solución, o no terminar en límite + margen.
-- Si su tiempo de CPU supera su tiempo de reloj en más de 50 ms, ha usado más de un hilo: solución inválida con código `HILOS`. También lo es si termina con código 0 y no se puede medir su tiempo de CPU.
+- Si su tiempo de CPU supera su tiempo de reloj en más de 50 ms, ha usado más de un hilo: solución inválida con código `HILOS`. También lo es si termina con código 0 y no se puede medir su tiempo de CPU, o si al terminar queda vivo algún proceso de su grupo. El ejecutor mata siempre el grupo al terminar el solver.
 - Directorio de trabajo: el del que lanza el script. Las rutas que recibe son absolutas.
 
 ## Modos
@@ -40,7 +40,9 @@ Argumentos comunes del ejecutor: `--solver`, `--validador-a`, `--validador-b`, `
 
 - **Muestra `--fast`:** una instancia por clase y variante (40). Para la clase c y la variante v (0–3 en el orden de arriba), la instancia j = (agente + 13·c + 29·v) mod 50 del grupo de la clase (tamaño `TAMANOS[j / 10]`, índice `j mod 10 + 1`). Dos agentes que difieren módulo 50 no comparten ningún par (instancia, variante); los agentes 0–49 cubren las 2000. Sin `AGENT_ID`, la muestra 0. `AGENT_ID=1,2,3` ejecuta la unión (para la CI).
 - **Margen del ejecutor (O13):** max(200 ms, 10 % del límite). Al llegar a límite + margen se mata el grupo de procesos del solver.
-- **Tiempo de CPU:** usuario + sistema del solver, medido con `times` de bash, que lo envuelve. Va en el JSON de cada modo.
+- **Tiempo de CPU:** usuario + sistema del solver, medido con `times` de bash, que lo envuelve. Va en el JSON de cada modo. Igual que `getrusage`, solo cuenta los procesos que terminan y se esperan. Escapan los que el solver no espera o saca de su grupo de procesos (por ejemplo, con `setsid`) y, al menos en macOS, los hijos que espera antes de hacer `exec` (comprobado: un envoltorio de `dos_hilos` dio 9 ms de CPU con 1294 ms de reloj). Sin dependencias nuevas no se puede medir mejor. Lo cubre Clippy, que prohíbe crear hilos y procesos en el workspace del producto (`clippy.toml`, SPEC.md §2.4) y que ejecutan el hook `Stop`, la CI y el `pre-receive`. El solver del repositorio es el único que evalúan el juez oficial, el hook `Stop` y el `pre-receive`. Con `RETALL_SOLVER`, el agujero sigue abierto.
+- **Envoltorio con `exec` (prueba manual, 2026-12-06):** un script que espera a `dos_hilos` y luego hace `exec` de `trivial`, con `RETALL_SOLVER` y `judge/fast.sh --variantes libre-fija`. En macOS (Darwin 25.2.0, arm64) dio 9 de 10 válidas, con 2–5 ms de CPU por unos 515 ms de reloj (el `dos_hilos` de entonces ocupaba dos hilos 500 ms, unos 1000 ms de CPU; hoy ocupa un hilo por núcleo hasta que la CPU supera al reloj en 500 ms): ni `HILOS` ni los procesos vivos lo detectan. La décima superó límite + margen en la primera ejecución. En Linux (contenedor y CI): pendiente.
+- **Procesos vivos:** el ejecutor lanza `kill -s KILL -- -<pid>` cuando el solver termina, después de recogerlo con `try_wait`. Si en ese intervalo el grupo está vacío y su PID se reutiliza para el líder de un grupo nuevo, saldría un falso `HILOS` y se mataría un proceso ajeno. Exige dar la vuelta a todo el espacio de PID, así que es despreciable mientras las instancias se ejecuten en secuencia; hay que revisarlo si se paraleliza el juez. Si no se puede ejecutar `kill`, es un fallo del juez.
 - **Salvaguarda de la no regresión:** 300 s por instancia. Superarla cuenta como inválida.
 - **Límite de cada validador:** 600 s por invocación. Superarlo es un fallo del juez.
 - **Conjunto de control (oficial):** `--control-semilla` lee un u64 de un archivo y genera `--control-por-grupo` instancias por grupo con `judge/datos` (`ctl_CC_NNN_KK`). Se informa aparte, solo frente a la cota de área. La semilla no se escribe en ningún log; los pedidos generados sí, y por eso `oficial.sh` escribe los logs fuera del repositorio, junto al archivo de la semilla.
