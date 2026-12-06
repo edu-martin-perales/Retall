@@ -88,7 +88,7 @@ El lector del formato 2DPackLib (paso 3.7) produce, por cada instancia y variant
 - `unidad`: `"u"` (2DPackLib no declara unidad).
 - `kerf`: 0. `margenes`: ausente (todos 0).
 - `corte` y `giro` según la variante: `libre-fija` → `"libre"` y todas `"fija"`; `libre-90` → `"libre"` y todas `"giro90"`; `g2-fija` → `"g2"` y todas `"fija"`; `g2-90` → `"g2"` y todas `"giro90"`.
-- `id`: `<instancia>.<variante>`, donde `<instancia>` es el nombre que asigna el lector de 3.7 (por ejemplo, `cl01_020_01.g2-90`).
+- `id`: `<instancia>.<variante>`, donde `<instancia>` es el nombre que asigna el lector de 3.7 (por ejemplo, `cl_01_020_01.g2-90`).
 - Piezas: un tipo por línea de ítems del archivo original, en su orden, con `id` `p1`, `p2`, …
 
 ## 3. Solución
@@ -319,7 +319,7 @@ num = 2 × 120 000 + 60 000 + 659 600 + 3 × 204 000 + 203 100 = 1 774 700; den 
 
 ## 4. Porcentaje de aprovechamiento mostrado (cuestión A15)
 
-Cualquier porcentaje que muestren la CLI, el SVG o los informes se deriva de la fracción `num/den` así:
+El porcentaje de aprovechamiento que muestren la CLI, el SVG o los informes se deriva de la fracción `num/den` así (los gaps del juez se redondean en el otro sentido, hacia +∞: `judge/ejecutor/NOTAS.md`, «Métricas»):
 
 - Centésimas de punto porcentual, **truncando** hacia abajo: `c = ⌊num × 10 000 / den⌋`, calculado en enteros sin desbordamiento (por ejemplo, u128).
 - Texto: `⌊c / 100⌋`, un punto, `c mod 100` con dos cifras, y `%`, sin espacio. Ejemplos: 460000/1319200 → `34.86%`; 1774700/3298000 → `53.81%`; 1/1 → `100.00%`.
@@ -375,3 +375,7 @@ Los validadores evalúan todas las sumas y comparaciones de las reglas sin desbo
 Última línea: `RESUMEN validas=N invalidas=M`, con N + M = número de casos (un caso con R22 cuenta como inválido). Código de salida: 0 si todos los casos son válidos; 1 si alguno es inválido; 2 si hubo algún R22 o un error de uso (argumentos mal formados). Son errores de uso: ningún caso (sin argumentos, o una lista sin líneas no vacías); número impar de rutas; `--lista` sin archivo o con más argumentos; cualquier argumento que empiece por `--` salvo `--lista` como primer argumento; archivo de lista que no se puede leer o no es UTF-8; línea no vacía de la lista sin exactamente un TAB que separe dos rutas no vacías; CR en el archivo de lista (§5.1); nombre de caso que no cumple el patrón o que es `.` o `..` (§5.1); dos casos de la misma invocación con el mismo nombre, comparados byte a byte. Con error de uso no se escribe ninguna línea de caso ni `RESUMEN`, y el mensaje va a stderr. Así, el código 2 con `RESUMEN` indica R22, y sin `RESUMEN`, error de uso.
 
 Si una escritura en la salida devuelve un error (por ejemplo, `EPIPE` porque quien lee ha cerrado la tubería), el validador termina con código 2 y no se garantiza `RESUMEN`. Una salida que se descarta sin error (redirigida a `/dev/null`, o un descriptor cerrado que el entorno sustituye por `/dev/null` antes de arrancar) no es un fallo: el código de salida es el de los casos. Quien necesite el resultado lo lee por una tubería o un archivo y comprueba que hay `RESUMEN`. Cualquier código de salida distinto de 0, 1 y 2 (por ejemplo, un pánico) es un fallo del validador. Un código 0 o 1 sin `RESUMEN` también es un fallo del validador. El contrato no fija el tiempo de ejecución: el ejecutor del juez aplica su propio límite a cada invocación, y un validador que lo supera es un fallo del juez, que no cuenta la solución ni como válida ni como inválida. Los fallos al escribir en stderr no están regulados: el validador puede terminar con código 2 o con cualquier otro código, que este apartado ya trata como fallo del validador.
+
+## 6. Invocación del solver
+
+La línea de órdenes con la que el juez lanza el solver, y lo que cuenta como fallo, están en `judge/ejecutor/NOTAS.md`, «Contrato con el solver». Forma parte de este contrato.

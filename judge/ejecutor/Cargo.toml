@@ -1,0 +1,36 @@
+[package]
+name = "ejecutor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Ejecutor del juez de retall: modos oficial, rápido y de no regresión, métricas, comparación y SVG (bloque 3.8)"
+
+# Crate independiente: no pertenece al workspace del solver.
+[workspace]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+missing_errors_doc = "deny"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = "1"
+datos = { path = "../datos" }
+
+# Ninguna operación desborda en silencio, en ningún perfil.
+[profile.dev]
+overflow-checks = true
+
+[profile.release]
+overflow-checks = true
+
+[profile.test]
+overflow-checks = true
