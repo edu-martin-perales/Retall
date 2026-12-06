@@ -23,7 +23,7 @@ Ejecutas los pasos $ARGUMENTS de docs/METODO.md. Haces lo que en el método hace
 | Un bloque `text` para Claude Code («sesión nueva») | Lanza un subagente `constructor` nuevo con el prompt literal. Una sesión nueva del método es siempre un subagente nuevo. |
 | Trabajar en una copia o carpeta aparte (por ejemplo, 3.4) | Ejecuta los bloques `bash` del paso y lanza `claude -p` en esa carpeta (abajo), no un subagente: la independencia depende de que no pueda ver el proyecto. |
 | «Al Asesor» | Subagente `asesor` con el prompt literal. Donde dice «pega <archivo>», dale la ruta: lo lee él. |
-| «Segunda opinión» | Subagente `segunda-opinion` con la propuesta y las rutas de los documentos. |
+| «Segunda opinión» | Subagente `segunda-opinion` con la propuesta literal del `asesor` (nunca un resumen tuyo) y las rutas de los documentos. |
 | Un bloque `bash` o «Terminal» | Lo ejecutas tú, tal cual. |
 | Una comprobación o puerta | La ejecutas tú y lees la salida. Nunca la das por buena por lo que diga un subagente. |
 | Algo que hace la persona («tú», revisión visual, conseguir un archivo, un token) | Parada humana. |

@@ -329,7 +329,7 @@ Bloque 3.3: decide cada una de estas cuestiones y dame el texto literal para jud
 3. En una sesión nueva de Claude Code:
 
 ```text
-Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador o el generador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
 <pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
 ```
 
@@ -381,7 +381,7 @@ Bloque 3.4: decide cada una de estas cuestiones del validador B y dame el texto 
 5.3. En una sesión nueva de Claude Code en la carpeta del proyecto:
 
 ```text
-Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador o el generador de judge/ no los cumple, corrígelo y añade un test por cada texto. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
 <pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
 ```
 
@@ -427,7 +427,7 @@ Bloque 3.6: decide cada una de estas cuestiones del atacante y dame el texto lit
 **3c.** Sesión nueva de Claude Code, con este prompt y, debajo, la respuesta del Asesor desde el título «Textos para…» hasta el final:
 
 ```text
-Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador de judge/ no los cumple, corrígelo y añade un test por cada texto. Si estos textos cambian el veredicto correcto de algún caso de judge/casos/ATAQUES.md, actualízalo allí y en sus tests. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
+Añade estos textos aprobados a judge/FORMATO.md y judge/REGLAS.md donde corresponda, sin cambiar nada más. Si algún validador o el generador de judge/ no los cumple, corrígelo y añade un test por cada texto. Si estos textos cambian el veredicto correcto de algún caso de judge/casos/ATAQUES.md, actualízalo allí y en sus tests. Quita de los NOTAS.md de judge/ lo que ya quede escrito en estos documentos.
 <pega la parte de la respuesta del Asesor con los textos y dónde va cada uno: desde el título «Textos para…» hasta el final>
 ```
 
@@ -445,6 +445,14 @@ judge/gen/comparar-validadores.sh 10000 1 && judge/gen/comparar-validadores.sh 1
 
 Si el script muestra algún `DESACUERDO`, no se hace el commit: abre una sesión nueva con el prompt del paso 4.
 
+**6.** Soluciones triviales. Si los dos validadores rechazan a la vez algo válido, ni la comparación ni el atacante lo ven. Por eso, comprueba que cada instancia real admite su solución más simple. Si aún no tienes las instancias reales, haz este paso en 3.7, justo después de importarlas. Sesión nueva de Claude Code:
+
+```text
+Sigue el bloque 3.6 de @docs/METODO.md. Para cada instancia real del proyecto y cada variante de SPEC.md, construye la solución trivial a partir de judge/REGLAS.md y judge/FORMATO.md, sin leer el código de los validadores: cada pieza sola en su propia plancha, con la estructura que la variante exija declarar (por ejemplo, el árbol de corte). Pásala por los dos validadores. Pon los archivos temporales en judge/gen/target/tmp y bórralos al terminar. Enséñame cada caso que algún validador rechace, con su código y su motivo, y para cada uno di si la solución es imposible según REGLAS.md o si el validador se equivoca. No corrijas nada.
+```
+
+Si alguna solución trivial se rechaza, decídelo como una cuestión del paso 3: o cambian las reglas, o la instancia no tiene solución en esa variante y la métrica lo tiene que prever.
+
 **Cuándo parar.** Repite desde el paso 1 hasta que una ronda no encuentre ataques nuevos. Si esa ronda deja cuestiones, resuélvelas con el paso 3 y haz el paso 5. Si en el paso 3c hubo que cambiar el código de algún validador, haz una ronda más; si solo cambiaron los documentos, el 3.6 ha terminado.
 
 **3.7 · Datos de referencia.**
@@ -458,7 +466,7 @@ Si la sesión para porque le falta una publicación, consíguela (por ejemplo, d
 **Verificación de la transcripción.** Un valor mal copiado hace que el juez mida mal para siempre, así que otra sesión lo transcribe de nuevo sin ver el primero. Sesión nueva:
 
 ```text
-Sigue el bloque 3.7 de @docs/METODO.md. Sin leer los valores de referencia que hay en judge/datos/, transcribe otra vez desde las publicaciones originales los valores que indica SPEC.md, a judge/datos/verificacion.tsv (variante, clase, n, valor, tipo, publicación, tabla y fila). Después compáralos con los de judge/datos/ y enséñame cada diferencia. No corrijas nada.
+Sigue el bloque 3.7 de @docs/METODO.md. Sin leer los valores de referencia que hay en judge/datos/, transcribe otra vez desde las mismas publicaciones que indica SPEC.md (las versiones que se usaron al importar) los valores que indica SPEC.md, a judge/datos/verificacion.tsv (variante, clase, n, valor, tipo, publicación, tabla y fila). Después compáralos con los de judge/datos/ y enséñame cada diferencia. No corrijas nada.
 ```
 
 Si hay diferencias, mira tú el valor en la publicación y pide a Claude Code que corrija el que esté mal. Commit: `git add judge && git commit -m "Juez: transcripción verificada (3.7)"`.
@@ -806,7 +814,7 @@ Ejecutas los pasos $ARGUMENTS de docs/METODO.md. Haces lo que en el método hace
 | Un bloque `text` para Claude Code («sesión nueva») | Lanza un subagente `constructor` nuevo con el prompt literal. Una sesión nueva del método es siempre un subagente nuevo. |
 | Trabajar en una copia o carpeta aparte (por ejemplo, 3.4) | Ejecuta los bloques `bash` del paso y lanza `claude -p` en esa carpeta (abajo), no un subagente: la independencia depende de que no pueda ver el proyecto. |
 | «Al Asesor» | Subagente `asesor` con el prompt literal. Donde dice «pega <archivo>», dale la ruta: lo lee él. |
-| «Segunda opinión» | Subagente `segunda-opinion` con la propuesta y las rutas de los documentos. |
+| «Segunda opinión» | Subagente `segunda-opinion` con la propuesta literal del `asesor` (nunca un resumen tuyo) y las rutas de los documentos. |
 | Un bloque `bash` o «Terminal» | Lo ejecutas tú, tal cual. |
 | Una comprobación o puerta | La ejecutas tú y lees la salida. Nunca la das por buena por lo que diga un subagente. |
 | Algo que hace la persona («tú», revisión visual, conseguir un archivo, un token) | Parada humana. |
