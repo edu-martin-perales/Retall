@@ -1,2 +1,4 @@
 .claude/settings.local.json
 target/
+# Instancias CLASS de 2DPackLib: sin licencia de redistribución (A8). Se descargan con judge/datos/descargar-class.sh.
+judge/datos/instancias/

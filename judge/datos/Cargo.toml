@@ -1,0 +1,40 @@
+[package]
+name = "datos"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Datos de referencia del juez de retall: lector 2DPackLib, valores publicados y generadores de las clases 1-10 (bloque 3.7)"
+
+# Crate independiente: no pertenece al workspace del solver.
+[workspace]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+missing_errors_doc = "deny"
+
+[lints]
+workspace = true
+
+[dependencies]
+rand = "0.10"
+rand_chacha = "0.10"
+
+# Ninguna operación desborda en silencio, en ningún perfil.
+[profile.dev]
+overflow-checks = true
+
+[profile.release]
+overflow-checks = true
+
+[profile.test]
+overflow-checks = true
+
+[[bin]]
+name = "generar-control"
+path = "src/main.rs"
