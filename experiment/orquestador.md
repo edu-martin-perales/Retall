@@ -113,3 +113,15 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Pendiente para 3.10 y 5.4: experiment/aprobados/2026-12-06-3.8-aprobado-cpu.md, «Pendiente».
 - /usage: 61 % del límite de 5 horas a mitad del paso, en la parada de los textos. No se volvió a pedir al cerrar.
 - Fin: 2026-12-06 14:17.
+
+## 2026-12-06 14:48 · 3.9 Revisión visual
+
+- Inicio: 2026-12-06 14:48.
+- Preparación (orquestador): `judge/gen/comparar-validadores.sh 300 39`, con 0 desacuerdos y 0 avisos. Elegidos 5 válidos (2 libre, 3 g2, con y sin kerf y márgenes) y 5 rechazados (R10, R12, R13, R14, R16). SVG con judge/svg.sh en judge/logs/revision-3.9/ (ignorada por git), con una guía LEEME.md que da el veredicto de A y de B de cada caso.
+- Parada humana: revisión visual de los diez SVG (paso de la persona).
+- Respuesta de Edu: los diez cuadran. Revisión a ojo, contrastada con un verificador independiente sobre los JSON. c00006: además del par que informa el validador, hay un segundo solape (esquina de 1 × 1), y FORMATO §5.3 permite informar un solo par. c00020: el error de R16 está en el árbol (hoja hasta 408), no en la pieza, y el SVG no lo muestra. Literal en experiment/aprobados/2026-12-06-3.9-revision-visual.md.
+- Observación sin cambio: judge/svg.sh no deja ver los errores del árbol de corte que no afectan a las piezas (c00020). No lo pide el método ni bloquea la puerta. Queda anotado por si conviene en 3.10 o en el bloque 6.
+- Puerta de 3.9: cumplida (cinco aceptadas correctas y cinco rechazadas con el fallo que da el validador). Ningún caso vuelve a 3.5.
+- Subagentes: ninguno. Cambios al método: ninguno.
+- /usage: pendiente (no se dio en la parada).
+- Fin: 2026-12-06 16:31.
