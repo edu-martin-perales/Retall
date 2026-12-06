@@ -43,7 +43,7 @@ R14. Kerf: para p ≠ q en la misma plancha, p y q están separados con K. El ke
 ## Solución: guillotina de 2 etapas (solo T = g2)
 
 R15. Cada plancha declara un árbol de corte cuya raíz es la región U.
-R16. Cada nodo interno divide su región con cortes paralelos de lado a lado, en una sola orientación, en hijos [s_1, e_1], …, [s_m, e_m] a lo largo del eje que esos cortes delimitan, con m ≥ 2, s_1 = inicio de la región en ese eje, e_m = fin de la región en ese eje, e_j > s_j y s_{j+1} = e_j + K. En el otro eje, cada hijo ocupa toda la región.
+R16. Cada nodo interno divide su región con cortes paralelos de lado a lado, en una sola orientación, en hijos [s_1, e_1], …, [s_m, e_m] a lo largo del eje que esos cortes delimitan, con m ≥ 2 (en la raíz basta m ≥ 1), s_1 = inicio de la región en ese eje, f − K ≤ e_m ≤ f, donde f es el fin de la región en ese eje, e_j > s_j y s_{j+1} = e_j + K. En el otro eje, cada hijo ocupa toda la región. Si e_m < f, hay un último corte en e_m: su kerf [e_m, e_m + K] cubre el sobrante [e_m, f] y no se exige que quepa en U. Con K = 0, e_m = f.
 R17. Los nodos de profundidad 1 (la raíz) usan cortes horizontales y los de profundidad 2 usan cortes verticales.
 R18. Ningún nodo interno está a una profundidad mayor que 2.
 R19. Cada hoja es «pieza» o «desperdicio». La huella de una hoja «pieza» empieza en el inicio de la hoja en los dos ejes. En el eje que delimitan los cortes que crearon la hoja, su intervalo coincide con el de la hoja. En el otro eje no supera la hoja (recorte permitido). Si la raíz es una hoja, la huella coincide con U.

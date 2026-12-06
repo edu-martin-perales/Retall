@@ -79,13 +79,33 @@ impl Constructor<'_> {
         }
     }
 
+    /// Sobrante final r ∈ [0, K] de un nodo interno (R16); con K = 0, 0.
+    fn sobrante(&mut self) -> i64 {
+        if self.k < 1 || !self.az.pm(350) {
+            0
+        } else if self.az.pm(300) {
+            self.k
+        } else {
+            self.az.rango(1, self.k)
+        }
+    }
+
     fn nodo(&mut self, reg: [i64; 4], prof: usize, eje_padre: Option<bool>) -> Nodo {
         let [x0, x1, y0, y1] = reg;
         let p_div = [850, 600, 500, 450];
         if prof <= self.orient.len() && self.az.pm(p_div[(prof - 1).min(3)]) {
             let h = self.orient[prof - 1];
             let (ini, fin) = if h { (y0, y1) } else { (x0, x1) };
-            if let Some(parts) = particion(self.az, ini, fin, self.k) {
+            // Sobrante final de 0 a K (R16): el último hijo acaba en fin − r.
+            let r = self.sobrante();
+            let parts = if prof == 1 && self.az.pm(250) {
+                // Raíz con un solo hijo (R16: en la raíz basta m ≥ 1).
+                (fin - r > ini).then(|| vec![(ini, fin - r)])
+            } else {
+                particion(self.az, ini, fin - r, self.k)
+                    .or_else(|| particion(self.az, ini, fin, self.k))
+            };
+            if let Some(parts) = parts {
                 let hijos = parts
                     .into_iter()
                     .map(|(s, e)| {
@@ -389,6 +409,88 @@ mod tests {
         }
     }
 
+    /// R16 de judge/REGLAS.md sobre un árbol: devuelve, por cada nodo
+    /// interno, (profundidad, m, sobrante f − e_m); falla si se viola.
+    fn r16(n: &Nodo, reg: [i64; 4], prof: usize, k: i64, out: &mut Vec<(usize, usize, i64)>) {
+        let Nodo::Corte {
+            horizontales,
+            hijos,
+        } = n
+        else {
+            return;
+        };
+        let [x0, x1, y0, y1] = reg;
+        let (ini, fin) = if *horizontales { (y0, y1) } else { (x0, x1) };
+        let m = hijos.len();
+        assert!(m >= if prof == 1 { 1 } else { 2 });
+        assert_eq!(hijos[0].desde, ini);
+        let em = hijos[m - 1].hasta;
+        assert!(fin - k <= em && em <= fin);
+        for (j, h) in hijos.iter().enumerate() {
+            assert!(h.hasta > h.desde);
+            if j + 1 < m {
+                assert_eq!(hijos[j + 1].desde, h.hasta + k);
+            }
+            let r = if *horizontales {
+                [x0, x1, h.desde, h.hasta]
+            } else {
+                [h.desde, h.hasta, y0, y1]
+            };
+            r16(&h.nodo, r, prof + 1, k, out);
+        }
+        out.push((prof, m, fin - em));
+    }
+
+    #[test]
+    fn las_bases_g2_cubren_raiz_unica_y_sobrante() {
+        let mut az = Azar::new(5);
+        let orient = [true, false];
+        // [raíz única con hoja «pieza», raíz única con nodo vertical,
+        //  sobrante en la raíz, sobrante en profundidad 2, sobrante = K]
+        let mut visto = [false; 5];
+        for _ in 0..3000 {
+            let (p, s) = generar(
+                &mut az,
+                &Params {
+                    g2: true,
+                    kerf_min: 1,
+                    orient: &orient,
+                },
+            );
+            let con_margenes = p.m().iter().all(|&v| v > 0);
+            for pl in &s.planchas {
+                let Some(a) = &pl.arbol else {
+                    panic!("g2 sin árbol")
+                };
+                let mut v = Vec::new();
+                r16(a, p.util(), 1, p.kerf, &mut v);
+                if let Nodo::Corte { hijos, .. } = a
+                    && hijos.len() == 1
+                {
+                    match hijos[0].nodo {
+                        Nodo::Pieza(_) => visto[0] = true,
+                        Nodo::Corte {
+                            horizontales: false,
+                            ..
+                        } => visto[1] = true,
+                        _ => {}
+                    }
+                }
+                if con_margenes {
+                    for &(prof, _, r) in &v {
+                        if r > 0 {
+                            visto[if prof == 1 { 2 } else { 3 }] = true;
+                        }
+                        if r == p.kerf {
+                            visto[4] = true;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(visto, [true; 5]);
+    }
+
     #[test]
     fn las_bases_cumplen_geometria_y_recuento() {
         let mut az = Azar::new(11);
@@ -419,6 +521,7 @@ mod tests {
                     let Some(a) = &k.arbol else {
                         panic!("g2 sin árbol")
                     };
+                    r16(a, p.util(), 1, p.kerf, &mut Vec::new());
                     let mut refs: Vec<i64> = recorrer(a, p.util())
                         .iter()
                         .filter_map(|n| match n.clase {

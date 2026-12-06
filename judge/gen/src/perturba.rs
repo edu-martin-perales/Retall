@@ -462,9 +462,12 @@ fn nodos(az: &mut Azar, p: &Pedido, s: &Solucion) -> Option<(usize, Vec<Info>)> 
 
 fn r16(az: &mut Azar, p: &Pedido, s: &mut Solucion) -> Option<&'static str> {
     let (k, infos) = nodos(az, p, s)?;
+    let kerf = p.kerf;
     let raiz = s.planchas[k].arbol.as_mut()?;
-    if az.pm(150) {
-        // Hoja envuelta en un nodo con un solo hijo (m = 1).
+    // ¿La raíz es un nodo con un solo hijo (válido en la raíz)?
+    let raiz_unica = matches!(&*raiz, Nodo::Corte { hijos, .. } if hijos.len() == 1);
+    if az.pm(250) {
+        // Un nodo con un solo hijo fuera de la raíz (m = 1 a profundidad ≥ 2).
         let hojas: Vec<&Info> = infos
             .iter()
             .filter(|i| !matches!(i.clase, Clase::Interno(_)))
@@ -473,24 +476,40 @@ fn r16(az: &mut Azar, p: &Pedido, s: &mut Solucion) -> Option<&'static str> {
             return None;
         }
         let h = hojas[az.indice(hojas.len())].clone();
-        let horiz = match h.prof {
-            1 => true,
-            2 => false,
-            _ => az.pm(500),
-        };
         let [x0, x1, y0, y1] = h.reg;
-        let (d, e) = if horiz { (y0, y1) } else { (x0, x1) };
         let n = nodo_mut(raiz, &h.ruta)?;
         let viejo = std::mem::replace(n, Nodo::Desperdicio);
-        *n = Nodo::Corte {
-            horizontales: horiz,
-            hijos: vec![Hijo {
-                desde: d,
-                hasta: e,
-                nodo: viejo,
-            }],
+        let envolver = |horiz: bool, nodo: Nodo| {
+            let (d, e) = if horiz { (y0, y1) } else { (x0, x1) };
+            Nodo::Corte {
+                horizontales: horiz,
+                hijos: vec![Hijo {
+                    desde: d,
+                    hasta: e,
+                    nodo,
+                }],
+            }
         };
-        return Some("hijo-unico");
+        return Some(match h.prof {
+            1 => {
+                // La raíz hoja pasa a raíz con un hijo (válido) que es un
+                // nodo vertical con un solo hijo (R16).
+                *n = envolver(true, envolver(false, viejo));
+                "hijo-unico-bajo-raiz-unica"
+            }
+            2 => {
+                *n = envolver(false, viejo);
+                if raiz_unica {
+                    "hijo-unico-prof2-raiz-unica"
+                } else {
+                    "hijo-unico-prof2"
+                }
+            }
+            _ => {
+                *n = envolver(az.pm(500), viejo);
+                "hijo-unico-prof3"
+            }
+        });
     }
     let internos: Vec<&Info> = infos
         .iter()
@@ -499,14 +518,25 @@ fn r16(az: &mut Azar, p: &Pedido, s: &mut Solucion) -> Option<&'static str> {
     if internos.is_empty() {
         return None;
     }
-    let ruta = internos[az.indice(internos.len())].ruta.clone();
-    let Nodo::Corte { hijos, .. } = nodo_mut(raiz, &ruta)? else {
+    // Con raíz de un solo hijo, la mitad de las veces se perturba la raíz.
+    let ni = if raiz_unica && az.pm(500) {
+        internos[0].clone()
+    } else {
+        internos[az.indice(internos.len())].clone()
+    };
+    let Clase::Interno(horiz) = ni.clase else {
+        return None;
+    };
+    let [x0, x1, y0, y1] = ni.reg;
+    let (ini, fin) = if horiz { (y0, y1) } else { (x0, x1) };
+    let Nodo::Corte { hijos, .. } = nodo_mut(raiz, &ni.ruta)? else {
         return None;
     };
     let m = hijos.len();
+    let unico = m == 1;
     let j = az.indice(m);
     let delta = if az.pm(500) { 1 } else { -1 };
-    Some(match az.rango(0, 5) {
+    Some(match az.rango(0, 6) {
         0 if m >= 2 => {
             let j = 1 + az.indice(m - 1);
             hijos[j].desde += delta;
@@ -517,18 +547,32 @@ fn r16(az: &mut Azar, p: &Pedido, s: &mut Solucion) -> Option<&'static str> {
             }
         }
         1 => {
-            hijos[m - 1].hasta += delta;
-            "fin-desplazado"
+            // El último hijo acaba 1 después del fin de la región.
+            hijos[m - 1].hasta = fin + 1;
+            if unico { "fin+1-raiz-unica" } else { "fin+1" }
         }
         2 => {
-            hijos[0].desde += delta;
-            "inicio-desplazado"
+            // Sobrante final K + 1: el último hijo acaba K + 1 antes del fin.
+            let e = fin - kerf - 1;
+            if e <= hijos[m - 1].desde {
+                return None;
+            }
+            hijos[m - 1].hasta = e;
+            if unico {
+                "sobrante-k+1-raiz-unica"
+            } else {
+                "sobrante-k+1"
+            }
         }
         3 => {
+            hijos[0].desde = ini + delta;
+            "inicio-desplazado"
+        }
+        4 => {
             hijos[j].hasta = hijos[j].desde;
             "hijo-vacio"
         }
-        4 => {
+        5 => {
             let h = &mut hijos[j];
             std::mem::swap(&mut h.desde, &mut h.hasta);
             "hijo-invertido"

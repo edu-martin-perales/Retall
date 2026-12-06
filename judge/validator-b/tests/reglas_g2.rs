@@ -93,8 +93,18 @@ fn r15_arbol_obligatorio() {
 
 #[test]
 fn r16_particion() {
-    // Un solo hijo.
-    con_arbol(raiz("horizontales", vec![desp(3, 96)]), "R16");
+    // Un solo hijo en un nodo de profundidad 2.
+    con_arbol(
+        raiz(
+            "horizontales",
+            vec![
+                corte(3, 43, "verticales", vec![desp(1, 98)]),
+                hoja(45, 65, 2),
+                desp(67, 96),
+            ],
+        ),
+        "R16",
+    );
     // Sin hijos.
     con_arbol(raiz("horizontales", vec![]), "R16");
     // El primer hijo no empieza en el inicio de la región.
@@ -109,11 +119,11 @@ fn r16_particion() {
         }),
         "R16",
     );
-    // El último no acaba en el fin.
+    // El último acaba más de K antes del fin (96, K = 2) o después del fin.
     con_arbol(
         raiz(
             "horizontales",
-            vec![franja1(), hoja(45, 65, 2), desp(67, 95)],
+            vec![franja1(), hoja(45, 65, 2), desp(67, 93)],
         ),
         "R16",
     );
@@ -200,6 +210,300 @@ fn r16_tambien_en_profundidad_3() {
             ],
         ),
         "R16",
+    );
+}
+
+/// Caso de los textos aprobados de R16 (raíz con un hijo y sobrante final): plancha de 10×10
+/// con márgenes `[mI, mD, mInf, mSup]`, corte g2, piezas fijas de cantidad 1 (`P0`, `P1`…),
+/// una colocación sin girar por pieza en `pos` y el árbol `a`.
+fn c10(kerf: i64, m: [i64; 4], piezas: &[(i64, i64)], pos: &[(i64, i64)], a: Value) -> String {
+    let tipos = piezas
+        .iter()
+        .enumerate()
+        .map(|(i, &(w, h))| pieza(&format!("P{i}"), w, h, 1, "fija"))
+        .collect();
+    let mut p = pedido("g2", kerf, tipos);
+    p["plancha"] = json!({
+        "ancho": 10,
+        "alto": 10,
+        "margenes": { "izquierdo": m[0], "derecho": m[1], "inferior": m[2], "superior": m[3] },
+    });
+    let cols = pos
+        .iter()
+        .enumerate()
+        .map(|(i, &(x, y))| col(&format!("P{i}"), x, y, false))
+        .collect();
+    comun::codigo(&p, &solucion(&p, vec![plancha_g2(cols, a)]))
+}
+
+const SIN_M: [i64; 4] = [0, 0, 0, 0];
+
+fn h(hijos: Vec<Value>) -> Value {
+    raiz("horizontales", hijos)
+}
+
+#[test]
+fn r16_texto_raiz_m1_y_sobrante_final() {
+    // REGLAS.md R16: m ≥ 1 en la raíz y f − K ≤ e_m ≤ f. Casos aprobados V1–V9, I1–I6.
+    let casos: Vec<(&str, String, &str)> = vec![
+        (
+            "V1",
+            c10(2, SIN_M, &[(10, 9)], &[(0, 0)], h(vec![hoja(0, 9, 0)])),
+            "VALID",
+        ),
+        (
+            "V2",
+            c10(2, SIN_M, &[(10, 8)], &[(0, 0)], h(vec![hoja(0, 8, 0)])),
+            "VALID",
+        ),
+        (
+            "V3",
+            c10(2, SIN_M, &[(9, 9)], &[(0, 0)], h(vec![hoja(0, 9, 0)])),
+            "VALID",
+        ),
+        (
+            "V4",
+            c10(
+                2,
+                SIN_M,
+                &[(4, 9), (3, 9)],
+                &[(0, 0), (6, 0)],
+                h(vec![corte(
+                    0,
+                    9,
+                    "verticales",
+                    vec![hoja(0, 4, 0), hoja(6, 9, 1)],
+                )]),
+            ),
+            "VALID",
+        ),
+        (
+            "V5",
+            c10(
+                2,
+                SIN_M,
+                &[(10, 7)],
+                &[(0, 0)],
+                h(vec![hoja(0, 7, 0), desp(9, 10)]),
+            ),
+            "VALID",
+        ),
+        (
+            "V6",
+            c10(
+                2,
+                SIN_M,
+                &[(10, 4), (10, 3)],
+                &[(0, 0), (0, 6)],
+                h(vec![hoja(0, 4, 0), hoja(6, 9, 1)]),
+            ),
+            "VALID",
+        ),
+        (
+            "V7",
+            c10(
+                2,
+                [0, 0, 0, 1],
+                &[(10, 8)],
+                &[(0, 0)],
+                h(vec![hoja(0, 8, 0)]),
+            ),
+            "VALID",
+        ),
+        (
+            "V8",
+            c10(
+                2,
+                [0, 1, 0, 0],
+                &[(4, 9), (2, 9)],
+                &[(0, 0), (6, 0)],
+                h(vec![corte(
+                    0,
+                    9,
+                    "verticales",
+                    vec![hoja(0, 4, 0), hoja(6, 8, 1)],
+                )]),
+            ),
+            "VALID",
+        ),
+        (
+            "V9",
+            c10(
+                2,
+                SIN_M,
+                &[(10, 5)],
+                &[(0, 0)],
+                h(vec![hoja(0, 5, 0), desp(7, 9)]),
+            ),
+            "VALID",
+        ),
+        (
+            "raíz con un hijo vertical, K = 0",
+            c10(
+                0,
+                SIN_M,
+                &[(4, 10)],
+                &[(0, 0)],
+                h(vec![corte(
+                    0,
+                    10,
+                    "verticales",
+                    vec![hoja(0, 4, 0), desp(4, 10)],
+                )]),
+            ),
+            "VALID",
+        ),
+        (
+            "I1",
+            c10(2, SIN_M, &[(10, 7)], &[(0, 0)], h(vec![hoja(0, 7, 0)])),
+            "R16",
+        ),
+        (
+            "I2",
+            c10(0, SIN_M, &[(10, 9)], &[(0, 0)], h(vec![hoja(0, 9, 0)])),
+            "R16",
+        ),
+        (
+            "I3",
+            c10(
+                2,
+                SIN_M,
+                &[(10, 7)],
+                &[(0, 0)],
+                h(vec![hoja(0, 7, 0), desp(9, 12)]),
+            ),
+            "R16",
+        ),
+        (
+            "I4",
+            c10(2, SIN_M, &[(10, 9)], &[(0, 1)], h(vec![hoja(1, 10, 0)])),
+            "R16",
+        ),
+        (
+            "I5",
+            c10(
+                2,
+                SIN_M,
+                &[(9, 9)],
+                &[(0, 0)],
+                h(vec![corte(0, 9, "verticales", vec![hoja(0, 9, 0)])]),
+            ),
+            "R16",
+        ),
+        (
+            "I6",
+            c10(
+                2,
+                SIN_M,
+                &[(3, 9), (2, 9)],
+                &[(0, 0), (5, 0)],
+                h(vec![corte(
+                    0,
+                    9,
+                    "verticales",
+                    vec![hoja(0, 3, 0), hoja(5, 7, 1)],
+                )]),
+            ),
+            "R16",
+        ),
+        (
+            "raíz vertical con un hijo",
+            c10(
+                2,
+                SIN_M,
+                &[(10, 10)],
+                &[(0, 0)],
+                raiz("verticales", vec![hoja(0, 10, 0)]),
+            ),
+            "R17",
+        ),
+        (
+            "raíz sin hijos",
+            c10(2, SIN_M, &[(10, 9)], &[(0, 0)], h(vec![])),
+            "R16",
+        ),
+    ];
+    for (nombre, obtenido, esperado) in casos {
+        assert_eq!(obtenido, esperado, "{nombre}");
+    }
+}
+
+#[test]
+fn formato_raiz_con_un_solo_hijo() {
+    // FORMATO.md §3.2, «Raíz con un solo hijo».
+    // Hijo = U entera: la primera etapa no corta.
+    let u = || h(vec![hoja(0, 10, 0)]);
+    assert_eq!(c10(2, SIN_M, &[(10, 10)], &[(0, 0)], u()), "VALID");
+    // Hoja «pieza» con recorte en x; en y coincide con [desde, hasta].
+    assert_eq!(c10(2, SIN_M, &[(6, 10)], &[(0, 0)], u()), "VALID");
+    // Recortarla en y no vale: los cortes que la crearon son los horizontales de la raíz.
+    assert_eq!(c10(2, SIN_M, &[(10, 6)], &[(0, 0)], u()), "R19");
+    // Nodo hijo con cortes horizontales: R17.
+    let nodo_h = corte(0, 10, "horizontales", vec![hoja(0, 4, 0), desp(6, 10)]);
+    assert_eq!(c10(2, SIN_M, &[(10, 4)], &[(0, 0)], h(vec![nodo_h])), "R17");
+    // Una franja con una sola pieza como nodo de un hijo: R16.
+    let nodo_1 = corte(0, 10, "verticales", vec![hoja(0, 10, 0)]);
+    assert_eq!(
+        c10(2, SIN_M, &[(10, 10)], &[(0, 0)], h(vec![nodo_1])),
+        "R16"
+    );
+    // Hoja «desperdicio» como hijo único: colocación sin hoja (R20)…
+    assert_eq!(
+        c10(2, SIN_M, &[(10, 10)], &[(0, 0)], h(vec![desp(0, 10)])),
+        "R20"
+    );
+    // … o plancha sin colocaciones (R7).
+    assert_eq!(c10(2, SIN_M, &[], &[], h(vec![desp(0, 10)])), "R7");
+}
+
+#[test]
+fn formato_sobrante_final() {
+    // FORMATO.md §3.2, «Sobrante final»: el ejemplo literal.
+    let arbol: Value = serde_json::from_str(
+        r#"{ "tipo": "corte", "cortes": "horizontales", "hijos": [ { "desde": 0, "hasta": 9, "tipo": "pieza", "colocacion": 0 } ] }"#,
+    )
+    .unwrap();
+    assert_eq!(c10(2, SIN_M, &[(10, 9)], &[(0, 0)], arbol), "VALID");
+    // Hasta K antes del fin, no más.
+    assert_eq!(
+        c10(2, SIN_M, &[(10, 8)], &[(0, 0)], h(vec![hoja(0, 8, 0)])),
+        "VALID"
+    );
+    assert_eq!(
+        c10(2, SIN_M, &[(10, 7)], &[(0, 0)], h(vec![hoja(0, 7, 0)])),
+        "R16"
+    );
+    // Con K = 0 acaba siempre en el fin.
+    assert_eq!(
+        c10(0, SIN_M, &[(10, 9)], &[(0, 0)], h(vec![hoja(0, 9, 0)])),
+        "R16"
+    );
+    // Un sobrante mayor que K se declara como desperdicio después del kerf.
+    assert_eq!(
+        c10(
+            2,
+            SIN_M,
+            &[(10, 7)],
+            &[(0, 0)],
+            h(vec![hoja(0, 7, 0), desp(9, 10)])
+        ),
+        "VALID"
+    );
+    // El kerf que pasa de U cae en el margen (mSup = 1).
+    assert_eq!(
+        c10(
+            2,
+            [0, 0, 0, 1],
+            &[(10, 7)],
+            &[(0, 0)],
+            h(vec![hoja(0, 7, 0)])
+        ),
+        "VALID"
+    );
+    // Al inicio no hay sobrante.
+    assert_eq!(
+        c10(2, SIN_M, &[(10, 9)], &[(0, 1)], h(vec![hoja(1, 10, 0)])),
+        "R16"
     );
 }
 

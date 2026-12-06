@@ -147,6 +147,10 @@ Otro valor de `tipo` → error de formato.
 
 **Profundidad.** La raíz tiene profundidad 1; sus hijos, 2; los hijos de estos, 3 (R17, R18).
 
+**Raíz con un solo hijo.** La raíz puede tener un solo hijo (R16). Es la forma de un nivel de toda la altura de U, o de casi toda: el hijo lleva `desde` = mInf y un `hasta` entre H − mSup − K y H − mSup (ver «Sobrante final»). Si `hasta` = H − mSup, ese hijo es la región U entera y la primera etapa no hace ningún corte. Si no, la primera etapa hace un único corte, en `hasta`. En los dos casos la raíz declara `cortes = "horizontales"` (R17), y para R19 los cortes que crearon ese hijo son los horizontales que declara la raíz. Si es una hoja «pieza», su huella coincide en `y` con [`desde`, `hasta`] y puede recortarse en `x`. Si es un nodo, lleva `cortes = "verticales"` (R17) y al menos dos hijos (R16): una franja con una sola pieza se declara como hoja «pieza», no como nodo. Una hoja «desperdicio» como hijo único no viola R16–R19, pero deja la plancha sin colocaciones (R7) o con colocaciones sin hoja (R20).
+
+**Sobrante final (R16).** Con K > 0, el último hijo de un nodo puede acabar hasta K unidades antes del fin de la región; con K = 0 acaba siempre en el fin. Si acaba antes, el último corte se hace en su `hasta`, y su kerf [`hasta`, `hasta` + K] cubre el sobrante. La parte del kerf que pase de U cae en el margen o fuera de la plancha, igual que en el corte libre una pieza puede quedar a menos de K del borde de U (R14). Un sobrante mayor que K se declara como hoja «desperdicio» después del kerf. Al inicio de la región no hay sobrante: el primer hijo empieza siempre en el inicio. Ejemplo: plancha de 10×10 sin márgenes, K = 2 y una pieza fija de 10×9 en (0, 0): `{ "tipo": "corte", "cortes": "horizontales", "hijos": [ { "desde": 0, "hasta": 9, "tipo": "pieza", "colocacion": 0 } ] }`. El corte en y = 9 tiene el kerf [9, 11], que cubre el sobrante [9, 10] y sale 1 de la plancha.
+
 **Correspondencia hoja–colocación (R20).** La hoja «pieza» toma la huella de la colocación a la que apunta su índice, así que las coordenadas de hoja y colocación son las mismas por construcción. R20 se comprueba así: cada `colocacion` es un índice válido de la plancha y cada colocación de la plancha la referencia exactamente una hoja. Un índice fuera de rango o negativo falla R20. R19 se evalúa solo sobre las hojas con índice válido.
 
 ### 3.3 Ejemplo de solución (corte libre, pedido 2.2)
@@ -196,7 +200,9 @@ Pedido: igual que el de 2.2 salvo `id`, `corte` y `piezas`:
   "piezas": [
     { "id": "A", "ancho": 400, "alto": 300, "cantidad": 2, "giro": "giro90" },
     { "id": "B", "ancho": 300, "alto": 200, "cantidad": 1, "giro": "fija" },
-    { "id": "D", "ancho": 970, "alto": 680, "cantidad": 1, "giro": "fija" }
+    { "id": "D", "ancho": 970, "alto": 680, "cantidad": 1, "giro": "fija" },
+    { "id": "E", "ancho": 300, "alto": 680, "cantidad": 3, "giro": "fija" },
+    { "id": "F", "ancho": 300, "alto": 677, "cantidad": 1, "giro": "fija" }
   ]
 }
 ```
@@ -238,9 +244,55 @@ Solución:
         { "pieza": "D", "x": 10, "y": 15, "girada": false }
       ],
       "arbol": { "tipo": "pieza", "colocacion": 0 }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "E", "x": 10,  "y": 15, "girada": false },
+        { "pieza": "E", "x": 315, "y": 15, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          {
+            "desde": 15, "hasta": 695,
+            "tipo": "corte",
+            "cortes": "verticales",
+            "hijos": [
+              { "desde": 10,  "hasta": 310, "tipo": "pieza", "colocacion": 0 },
+              { "desde": 315, "hasta": 615, "tipo": "pieza", "colocacion": 1 },
+              { "desde": 620, "hasta": 977, "tipo": "desperdicio" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "E", "x": 10, "y": 15, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          { "desde": 15, "hasta": 695, "tipo": "pieza", "colocacion": 0 }
+        ]
+      }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "F", "x": 10, "y": 15, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          { "desde": 15, "hasta": 692, "tipo": "pieza", "colocacion": 0 }
+        ]
+      }
     }
   ],
-  "aprovechamiento": { "num": 959600, "den": 1319200 }
+  "aprovechamiento": { "num": 1774700, "den": 3298000 }
 }
 ```
 
@@ -256,16 +308,21 @@ Casos especiales que cubre:
 | Hoja «desperdicio» de profundidad 3 | [720,980] dentro de la franja [15,415]. |
 | Hoja «desperdicio» de profundidad 2 | Franja [625,695]. |
 | Raíz que es una hoja «pieza» (huella = U) | Plancha 1: D, huella [10,980]×[15,695] = U. |
+| Raíz con un solo hijo que es un nodo de cortes verticales (la primera etapa no corta) | Plancha 2: hijo [15,695] = [mInf, H − mSup], con hijos [10,310], [315,615], [620,977]; 310 + 5 = 315, 615 + 5 = 620; el último acaba en 977 < W − mD (fila siguiente). |
+| Hoja «pieza» de profundidad 3 exacta sin girar | Plancha 2, colocaciones 0 y 1: huellas [10,310]×[15,695] y [315,615]×[15,695] = hojas. |
+| Raíz con un solo hijo que es una hoja «pieza», con recorte en `x` | Plancha 3: hijo [15,695]; huella [10,310]×[15,695] en la hoja [10,980]×[15,695]: coincide en `y`, 300 ≤ 970 en `x`. |
+| Sobrante final (R16): el último hijo acaba antes del fin de la región | Plancha 4: hijo único [15,692], hoja «pieza» con recorte en `x` (huella [10,310]×[15,692]); f = 695 y 695 − 5 = 690 ≤ 692 ≤ 695. El kerf del corte en 692, [692,697], sale 2 de U y cae en mSup = 5. |
+| Sobrante final (R16) en un nodo de profundidad 2: el último hijo, de profundidad 3, acaba antes del fin de la región | Plancha 2: último hijo [620,977], desperdicio; W − mD − K = 975 ≤ 977 ≤ 980 = W − mD. El kerf [977,982] cubre el sobrante [977,980] y entra 2 en el margen derecho. Acabar el desperdicio en 977 y no en 980 es a propósito, para cubrir este caso; acabar en 980 también es válido. |
 | Márgenes distintos en los cuatro lados | Pedido. |
 
-num = 2 × 120 000 + 60 000 + 659 600 = 959 600; den = 2 × 970 × 680 = 1 319 200. Aprovechamiento mostrado: 72.74%.
+num = 2 × 120 000 + 60 000 + 659 600 + 3 × 204 000 + 203 100 = 1 774 700; den = 5 × 970 × 680 = 3 298 000. Aprovechamiento mostrado: ⌊1 774 700 × 10 000 / 3 298 000⌋ = 5381 → 53.81%.
 
 ## 4. Porcentaje de aprovechamiento mostrado (cuestión A15)
 
 Cualquier porcentaje que muestren la CLI, el SVG o los informes se deriva de la fracción `num/den` así:
 
 - Centésimas de punto porcentual, **truncando** hacia abajo: `c = ⌊num × 10 000 / den⌋`, calculado en enteros sin desbordamiento (por ejemplo, u128).
-- Texto: `⌊c / 100⌋`, un punto, `c mod 100` con dos cifras, y `%`, sin espacio. Ejemplos: 460000/1319200 → `34.86%`; 959600/1319200 → `72.74%`; 1/1 → `100.00%`.
+- Texto: `⌊c / 100⌋`, un punto, `c mod 100` con dos cifras, y `%`, sin espacio. Ejemplos: 460000/1319200 → `34.86%`; 1774700/3298000 → `53.81%`; 1/1 → `100.00%`.
 - Se trunca para no mostrar nunca más aprovechamiento del real (no aparece `100.00%` salvo que lo sea).
 
 ## 5. Contrato del validador

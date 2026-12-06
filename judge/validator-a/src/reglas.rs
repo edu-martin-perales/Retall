@@ -469,8 +469,13 @@ fn guillotina_g2(s: &Solucion, g: &Geo, huellas: &[Vec<Rect>]) -> Result<(), Fal
         let (Some(primero), Some(ultimo)) = (hijos.first(), hijos.last()) else {
             return fallo("nodo interno sin hijos".into());
         };
-        if hijos.len() < 2 {
-            return fallo(format!("{} hijo(s); se exigen al menos 2", hijos.len()));
+        // En la raíz basta un hijo; en los demás nodos internos, dos.
+        let minimo = if info.prof == 1 { 1 } else { 2 };
+        if hijos.len() < minimo {
+            return fallo(format!(
+                "{} hijo(s); se exigen al menos {minimo}",
+                hijos.len()
+            ));
         }
         if i128::from(primero.desde) != ini {
             return fallo(format!(
@@ -478,10 +483,13 @@ fn guillotina_g2(s: &Solucion, g: &Geo, huellas: &[Vec<Rect>]) -> Result<(), Fal
                 primero.desde
             ));
         }
-        if i128::from(ultimo.hasta) != fin {
+        // Sobrante final: f − K ≤ e_m ≤ f.
+        let em = i128::from(ultimo.hasta);
+        if em > fin || em < fin - g.k {
             return fallo(format!(
-                "el último hijo acaba en {} y la región en {fin}",
-                ultimo.hasta
+                "el último hijo acaba en {}; debe acabar entre {} y {fin}",
+                ultimo.hasta,
+                fin - g.k
             ));
         }
         for (j, h) in hijos.iter().enumerate() {

@@ -12,6 +12,8 @@
   "piezas": [
     { "id": "A", "ancho": 400, "alto": 300, "cantidad": 2, "giro": "giro90" },
     { "id": "B", "ancho": 300, "alto": 200, "cantidad": 1, "giro": "fija" },
-    { "id": "D", "ancho": 970, "alto": 680, "cantidad": 1, "giro": "fija" }
+    { "id": "D", "ancho": 970, "alto": 680, "cantidad": 1, "giro": "fija" },
+    { "id": "E", "ancho": 300, "alto": 680, "cantidad": 3, "giro": "fija" },
+    { "id": "F", "ancho": 300, "alto": 677, "cantidad": 1, "giro": "fija" }
   ]
 }

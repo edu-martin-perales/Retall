@@ -32,7 +32,53 @@
         { "pieza": "D", "x": 10, "y": 15, "girada": false }
       ],
       "arbol": { "tipo": "pieza", "colocacion": 0 }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "E", "x": 10,  "y": 15, "girada": false },
+        { "pieza": "E", "x": 315, "y": 15, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          {
+            "desde": 15, "hasta": 695,
+            "tipo": "corte",
+            "cortes": "verticales",
+            "hijos": [
+              { "desde": 10,  "hasta": 310, "tipo": "pieza", "colocacion": 0 },
+              { "desde": 315, "hasta": 615, "tipo": "pieza", "colocacion": 1 },
+              { "desde": 620, "hasta": 977, "tipo": "desperdicio" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "E", "x": 10, "y": 15, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          { "desde": 15, "hasta": 695, "tipo": "pieza", "colocacion": 0 }
+        ]
+      }
+    },
+    {
+      "colocaciones": [
+        { "pieza": "F", "x": 10, "y": 15, "girada": false }
+      ],
+      "arbol": {
+        "tipo": "corte",
+        "cortes": "horizontales",
+        "hijos": [
+          { "desde": 15, "hasta": 692, "tipo": "pieza", "colocacion": 0 }
+        ]
+      }
     }
   ],
-  "aprovechamiento": { "num": 959600, "den": 1319200 }
+  "aprovechamiento": { "num": 1774700, "den": 3298000 }
 }

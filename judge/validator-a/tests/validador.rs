@@ -29,9 +29,9 @@ const PED_LIBRE: &str = r#"{"formato":"retall-pedido/1","id":"ejemplo-libre","un
 
 const SOL_LIBRE: &str = r#"{"formato":"retall-solucion/1","pedido":"ejemplo-libre","planchas":[{"colocaciones":[{"pieza":"A","x":10,"y":15,"girada":false},{"pieza":"A","x":415,"y":15,"girada":true},{"pieza":"B","x":10,"y":320,"girada":false},{"pieza":"B","x":415,"y":420,"girada":false},{"pieza":"C","x":720,"y":15,"girada":false}]},{"colocaciones":[{"pieza":"B","x":10,"y":15,"girada":false}]}],"aprovechamiento":{"num":460000,"den":1319200}}"#;
 
-const PED_G2: &str = r#"{"formato":"retall-pedido/1","id":"ejemplo-g2","unidad":"mm","plancha":{"ancho":1000,"alto":700,"margenes":{"izquierdo":10,"derecho":20,"inferior":15,"superior":5}},"kerf":5,"corte":"g2","piezas":[{"id":"A","ancho":400,"alto":300,"cantidad":2,"giro":"giro90"},{"id":"B","ancho":300,"alto":200,"cantidad":1,"giro":"fija"},{"id":"D","ancho":970,"alto":680,"cantidad":1,"giro":"fija"}]}"#;
+const PED_G2: &str = r#"{"formato":"retall-pedido/1","id":"ejemplo-g2","unidad":"mm","plancha":{"ancho":1000,"alto":700,"margenes":{"izquierdo":10,"derecho":20,"inferior":15,"superior":5}},"kerf":5,"corte":"g2","piezas":[{"id":"A","ancho":400,"alto":300,"cantidad":2,"giro":"giro90"},{"id":"B","ancho":300,"alto":200,"cantidad":1,"giro":"fija"},{"id":"D","ancho":970,"alto":680,"cantidad":1,"giro":"fija"},{"id":"E","ancho":300,"alto":680,"cantidad":3,"giro":"fija"},{"id":"F","ancho":300,"alto":677,"cantidad":1,"giro":"fija"}]}"#;
 
-const SOL_G2: &str = r#"{"formato":"retall-solucion/1","pedido":"ejemplo-g2","planchas":[{"colocaciones":[{"pieza":"A","x":10,"y":15,"girada":false},{"pieza":"A","x":415,"y":15,"girada":true},{"pieza":"B","x":10,"y":420,"girada":false}],"arbol":{"tipo":"corte","cortes":"horizontales","hijos":[{"desde":15,"hasta":415,"tipo":"corte","cortes":"verticales","hijos":[{"desde":10,"hasta":410,"tipo":"pieza","colocacion":0},{"desde":415,"hasta":715,"tipo":"pieza","colocacion":1},{"desde":720,"hasta":980,"tipo":"desperdicio"}]},{"desde":420,"hasta":620,"tipo":"pieza","colocacion":2},{"desde":625,"hasta":695,"tipo":"desperdicio"}]}},{"colocaciones":[{"pieza":"D","x":10,"y":15,"girada":false}],"arbol":{"tipo":"pieza","colocacion":0}}],"aprovechamiento":{"num":959600,"den":1319200}}"#;
+const SOL_G2: &str = r#"{"formato":"retall-solucion/1","pedido":"ejemplo-g2","planchas":[{"colocaciones":[{"pieza":"A","x":10,"y":15,"girada":false},{"pieza":"A","x":415,"y":15,"girada":true},{"pieza":"B","x":10,"y":420,"girada":false}],"arbol":{"tipo":"corte","cortes":"horizontales","hijos":[{"desde":15,"hasta":415,"tipo":"corte","cortes":"verticales","hijos":[{"desde":10,"hasta":410,"tipo":"pieza","colocacion":0},{"desde":415,"hasta":715,"tipo":"pieza","colocacion":1},{"desde":720,"hasta":980,"tipo":"desperdicio"}]},{"desde":420,"hasta":620,"tipo":"pieza","colocacion":2},{"desde":625,"hasta":695,"tipo":"desperdicio"}]}},{"colocaciones":[{"pieza":"D","x":10,"y":15,"girada":false}],"arbol":{"tipo":"pieza","colocacion":0}},{"colocaciones":[{"pieza":"E","x":10,"y":15,"girada":false},{"pieza":"E","x":315,"y":15,"girada":false}],"arbol":{"tipo":"corte","cortes":"horizontales","hijos":[{"desde":15,"hasta":695,"tipo":"corte","cortes":"verticales","hijos":[{"desde":10,"hasta":310,"tipo":"pieza","colocacion":0},{"desde":315,"hasta":615,"tipo":"pieza","colocacion":1},{"desde":620,"hasta":977,"tipo":"desperdicio"}]}]}},{"colocaciones":[{"pieza":"E","x":10,"y":15,"girada":false}],"arbol":{"tipo":"corte","cortes":"horizontales","hijos":[{"desde":15,"hasta":695,"tipo":"pieza","colocacion":0}]}},{"colocaciones":[{"pieza":"F","x":10,"y":15,"girada":false}],"arbol":{"tipo":"corte","cortes":"horizontales","hijos":[{"desde":15,"hasta":692,"tipo":"pieza","colocacion":0}]}}],"aprovechamiento":{"num":1774700,"den":3298000}}"#;
 
 /// Pedido con id "p", unidad "u" y sin márgenes salvo que `plancha` los incluya.
 fn ped(plancha: &str, kerf: i64, corte: &str, piezas: &str) -> String {
@@ -510,10 +510,15 @@ fn r16() {
             r#"{"desde":15,"hasta":415,"tipo":"corte""#,
             r#"{"desde":16,"hasta":415,"tipo":"corte""#,
         ),
-        // El último no acaba en el final (695 = H − mSup).
+        // El último acaba más de K antes del final (695 = H − mSup, K = 5).
         (
             r#"{"desde":625,"hasta":695,"tipo":"desperdicio"}"#,
-            r#"{"desde":625,"hasta":694,"tipo":"desperdicio"}"#,
+            r#"{"desde":625,"hasta":689,"tipo":"desperdicio"}"#,
+        ),
+        // El último acaba después del final.
+        (
+            r#"{"desde":625,"hasta":695,"tipo":"desperdicio"}"#,
+            r#"{"desde":625,"hasta":696,"tipo":"desperdicio"}"#,
         ),
         // Hueco distinto de K.
         (
@@ -530,10 +535,10 @@ fn r16() {
             r#"{"desde":625,"hasta":695,"tipo":"desperdicio"}"#,
             r#"{"desde":9223372036854775807,"hasta":-9223372036854775808,"tipo":"desperdicio"}"#,
         ),
-        // Un solo hijo (m = 1).
+        // Un solo hijo (m = 1) en un nodo de profundidad 2.
         (
-            r#""arbol":{"tipo":"pieza","colocacion":0}"#,
-            r#""arbol":{"tipo":"corte","cortes":"horizontales","hijos":[{"desde":15,"hasta":695,"tipo":"pieza","colocacion":0}]}"#,
+            r#"{"desde":15,"hasta":695,"tipo":"corte","cortes":"verticales","hijos":[{"desde":10,"hasta":310,"tipo":"pieza","colocacion":0},{"desde":315,"hasta":615,"tipo":"pieza","colocacion":1},{"desde":620,"hasta":977,"tipo":"desperdicio"}]}"#,
+            r#"{"desde":15,"hasta":695,"tipo":"corte","cortes":"verticales","hijos":[{"desde":10,"hasta":980,"tipo":"desperdicio"}]}"#,
         ),
         // Sin hijos.
         (
@@ -574,6 +579,297 @@ fn r16_kerf_cero() {
         100,
     );
     assert_eq!(cod(&p1, &s1), "R16");
+}
+
+/// Caso de los textos aprobados de R16 (raíz con un hijo y sobrante final): plancha de 10×10
+/// con márgenes (mI, mD, mInf, mSup), corte g2, piezas fijas de cantidad 1 en el orden de
+/// `piezas`, una sola plancha con una colocación por pieza en `pos` (sin girar) y `arbol`.
+fn caso_g2_10(
+    kerf: i64,
+    m: [i64; 4],
+    piezas: &[(i64, i64)],
+    pos: &[(i64, i64)],
+    arbol: &str,
+) -> String {
+    let plancha = format!(
+        r#"{{"ancho":10,"alto":10,"margenes":{{"izquierdo":{},"derecho":{},"inferior":{},"superior":{}}}}}"#,
+        m[0], m[1], m[2], m[3]
+    );
+    let tipos: Vec<String> = piezas
+        .iter()
+        .enumerate()
+        .map(|(i, &(w, h))| pz(&format!("P{i}"), w, h, 1, "fija"))
+        .collect();
+    let p = ped(&plancha, kerf, "g2", &tipos.join(","));
+    let cols: Vec<String> = pos
+        .iter()
+        .enumerate()
+        .map(|(i, &(x, y))| col(&format!("P{i}"), x, y, false))
+        .collect();
+    let num: i64 = piezas.iter().map(|&(w, h)| w * h).sum();
+    let den = (10 - m[0] - m[1]) * (10 - m[2] - m[3]);
+    let s = sol(&plancha_g2(&cols, arbol), num, den);
+    cod(&p, &s)
+}
+
+/// Raíz horizontal con los hijos dados.
+fn raiz_h(hijos: &str) -> String {
+    format!(r#"{{"tipo":"corte","cortes":"horizontales","hijos":[{hijos}]}}"#)
+}
+
+const SIN_M: [i64; 4] = [0, 0, 0, 0];
+
+#[test]
+fn r16_texto_raiz_m1_y_sobrante_final() {
+    // REGLAS.md R16: m ≥ 1 en la raíz y f − K ≤ e_m ≤ f. Casos aprobados V1–V9, I1–I6.
+    let h = |d: i64, e: i64, c: i64| {
+        format!(r#"{{"desde":{d},"hasta":{e},"tipo":"pieza","colocacion":{c}}}"#)
+    };
+    let w = |d: i64, e: i64| format!(r#"{{"desde":{d},"hasta":{e},"tipo":"desperdicio"}}"#);
+    let v = |d: i64, e: i64, hijos: &str| {
+        format!(
+            r#"{{"desde":{d},"hasta":{e},"tipo":"corte","cortes":"verticales","hijos":[{hijos}]}}"#
+        )
+    };
+    let casos: Vec<(&str, String, &str)> = vec![
+        (
+            "V1",
+            caso_g2_10(2, SIN_M, &[(10, 9)], &[(0, 0)], &raiz_h(&h(0, 9, 0))),
+            "VALID",
+        ),
+        (
+            "V2",
+            caso_g2_10(2, SIN_M, &[(10, 8)], &[(0, 0)], &raiz_h(&h(0, 8, 0))),
+            "VALID",
+        ),
+        (
+            "V3",
+            caso_g2_10(2, SIN_M, &[(9, 9)], &[(0, 0)], &raiz_h(&h(0, 9, 0))),
+            "VALID",
+        ),
+        (
+            "V4",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(4, 9), (3, 9)],
+                &[(0, 0), (6, 0)],
+                &raiz_h(&v(0, 9, &format!("{},{}", h(0, 4, 0), h(6, 9, 1)))),
+            ),
+            "VALID",
+        ),
+        (
+            "V5",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(10, 7)],
+                &[(0, 0)],
+                &raiz_h(&format!("{},{}", h(0, 7, 0), w(9, 10))),
+            ),
+            "VALID",
+        ),
+        (
+            "V6",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(10, 4), (10, 3)],
+                &[(0, 0), (0, 6)],
+                &raiz_h(&format!("{},{}", h(0, 4, 0), h(6, 9, 1))),
+            ),
+            "VALID",
+        ),
+        (
+            "V7",
+            caso_g2_10(2, [0, 0, 0, 1], &[(10, 8)], &[(0, 0)], &raiz_h(&h(0, 8, 0))),
+            "VALID",
+        ),
+        (
+            "V8",
+            caso_g2_10(
+                2,
+                [0, 1, 0, 0],
+                &[(4, 9), (2, 9)],
+                &[(0, 0), (6, 0)],
+                &raiz_h(&v(0, 9, &format!("{},{}", h(0, 4, 0), h(6, 8, 1)))),
+            ),
+            "VALID",
+        ),
+        (
+            "V9",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(10, 5)],
+                &[(0, 0)],
+                &raiz_h(&format!("{},{}", h(0, 5, 0), w(7, 9))),
+            ),
+            "VALID",
+        ),
+        (
+            "raíz con un hijo vertical, K = 0",
+            caso_g2_10(
+                0,
+                SIN_M,
+                &[(4, 10)],
+                &[(0, 0)],
+                &raiz_h(&v(0, 10, &format!("{},{}", h(0, 4, 0), w(4, 10)))),
+            ),
+            "VALID",
+        ),
+        (
+            "I1",
+            caso_g2_10(2, SIN_M, &[(10, 7)], &[(0, 0)], &raiz_h(&h(0, 7, 0))),
+            "R16",
+        ),
+        (
+            "I2",
+            caso_g2_10(0, SIN_M, &[(10, 9)], &[(0, 0)], &raiz_h(&h(0, 9, 0))),
+            "R16",
+        ),
+        (
+            "I3",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(10, 7)],
+                &[(0, 0)],
+                &raiz_h(&format!("{},{}", h(0, 7, 0), w(9, 12))),
+            ),
+            "R16",
+        ),
+        (
+            "I4",
+            caso_g2_10(2, SIN_M, &[(10, 9)], &[(0, 1)], &raiz_h(&h(1, 10, 0))),
+            "R16",
+        ),
+        (
+            "I5",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(9, 9)],
+                &[(0, 0)],
+                &raiz_h(&v(0, 9, &h(0, 9, 0))),
+            ),
+            "R16",
+        ),
+        (
+            "I6",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(3, 9), (2, 9)],
+                &[(0, 0), (5, 0)],
+                &raiz_h(&v(0, 9, &format!("{},{}", h(0, 3, 0), h(5, 7, 1)))),
+            ),
+            "R16",
+        ),
+        (
+            "raíz vertical con un hijo",
+            caso_g2_10(
+                2,
+                SIN_M,
+                &[(10, 10)],
+                &[(0, 0)],
+                r#"{"tipo":"corte","cortes":"verticales","hijos":[{"desde":0,"hasta":10,"tipo":"pieza","colocacion":0}]}"#,
+            ),
+            "R17",
+        ),
+        (
+            "raíz sin hijos",
+            caso_g2_10(2, SIN_M, &[(10, 9)], &[(0, 0)], &raiz_h("")),
+            "R16",
+        ),
+    ];
+    for (nombre, obtenido, esperado) in casos {
+        assert_eq!(obtenido, esperado, "{nombre}");
+    }
+}
+
+#[test]
+fn formato_raiz_con_un_solo_hijo() {
+    // FORMATO.md §3.2, «Raíz con un solo hijo».
+    // Hijo = U entera: la primera etapa no corta.
+    let hoja_u = r#"{"desde":0,"hasta":10,"tipo":"pieza","colocacion":0}"#;
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 10)], &[(0, 0)], &raiz_h(hoja_u)),
+        "VALID"
+    );
+    // Hoja «pieza» con recorte en x; en y coincide con [desde, hasta].
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(6, 10)], &[(0, 0)], &raiz_h(hoja_u)),
+        "VALID"
+    );
+    // Recortarla en y no vale: los cortes que la crearon son los horizontales de la raíz.
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 6)], &[(0, 0)], &raiz_h(hoja_u)),
+        "R19"
+    );
+    // Nodo hijo con cortes horizontales: R17.
+    let nodo_h = r#"{"desde":0,"hasta":10,"tipo":"corte","cortes":"horizontales","hijos":[{"desde":0,"hasta":4,"tipo":"pieza","colocacion":0},{"desde":6,"hasta":10,"tipo":"desperdicio"}]}"#;
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 4)], &[(0, 0)], &raiz_h(nodo_h)),
+        "R17"
+    );
+    // Una franja con una sola pieza como nodo de un hijo: R16.
+    let nodo_1 = r#"{"desde":0,"hasta":10,"tipo":"corte","cortes":"verticales","hijos":[{"desde":0,"hasta":10,"tipo":"pieza","colocacion":0}]}"#;
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 10)], &[(0, 0)], &raiz_h(nodo_1)),
+        "R16"
+    );
+    // Hoja «desperdicio» como hijo único: colocación sin hoja (R20).
+    let desp = r#"{"desde":0,"hasta":10,"tipo":"desperdicio"}"#;
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 10)], &[(0, 0)], &raiz_h(desp)),
+        "R20"
+    );
+    // … o plancha sin colocaciones (R7).
+    let p = ped(P10, 2, "g2", &pz("P", 10, 10, 1, "fija"));
+    let s = sol(&plancha_g2(&[], &raiz_h(desp)), 0, 100);
+    assert_eq!(cod(&p, &s), "R7");
+}
+
+#[test]
+fn formato_sobrante_final() {
+    // FORMATO.md §3.2, «Sobrante final»: el ejemplo literal.
+    let p = ped(P10, 2, "g2", &pz("P", 10, 9, 1, "fija"));
+    let arbol = r#"{ "tipo": "corte", "cortes": "horizontales", "hijos": [ { "desde": 0, "hasta": 9, "tipo": "pieza", "colocacion": 0 } ] }"#;
+    let s = sol(&plancha_g2(&[col("P", 0, 0, false)], arbol), 90, 100);
+    assert_eq!(cod(&p, &s), "VALID");
+    // Hasta K antes del fin, no más.
+    let h = |e: i64| format!(r#"{{"desde":0,"hasta":{e},"tipo":"pieza","colocacion":0}}"#);
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 8)], &[(0, 0)], &raiz_h(&h(8))),
+        "VALID"
+    );
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 7)], &[(0, 0)], &raiz_h(&h(7))),
+        "R16"
+    );
+    // Con K = 0 acaba siempre en el fin.
+    assert_eq!(
+        caso_g2_10(0, SIN_M, &[(10, 9)], &[(0, 0)], &raiz_h(&h(9))),
+        "R16"
+    );
+    // Un sobrante mayor que K se declara como desperdicio después del kerf.
+    let con_desp = format!(r#"{},{{"desde":9,"hasta":10,"tipo":"desperdicio"}}"#, h(7));
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 7)], &[(0, 0)], &raiz_h(&con_desp)),
+        "VALID"
+    );
+    // El kerf que pasa de U cae en el margen (mSup = 1).
+    assert_eq!(
+        caso_g2_10(2, [0, 0, 0, 1], &[(10, 7)], &[(0, 0)], &raiz_h(&h(7))),
+        "VALID"
+    );
+    // Al inicio no hay sobrante.
+    let tarde = r#"{"desde":1,"hasta":10,"tipo":"pieza","colocacion":0}"#;
+    assert_eq!(
+        caso_g2_10(2, SIN_M, &[(10, 9)], &[(0, 1)], &raiz_h(tarde)),
+        "R16"
+    );
 }
 
 #[test]
@@ -642,8 +938,8 @@ fn r19() {
     // Dos hojas que apuntan a la misma colocación: la segunda no encaja (R19 antes que R20).
     let s = sub(
         SOL_G2,
-        r#""tipo":"pieza","colocacion":1"#,
-        r#""tipo":"pieza","colocacion":0"#,
+        r#""hasta":715,"tipo":"pieza","colocacion":1"#,
+        r#""hasta":715,"tipo":"pieza","colocacion":0"#,
     );
     assert_eq!(cod(PED_G2, &s), "R19");
     // Ejemplo con recortes permitidos.
@@ -1135,14 +1431,14 @@ fn f_giro() {
 fn f_cortes() {
     let s = sub(
         SOL_G2,
-        r#""cortes":"verticales""#,
-        r#""cortes":"diagonales""#,
+        r#""hasta":415,"tipo":"corte","cortes":"verticales""#,
+        r#""hasta":415,"tipo":"corte","cortes":"diagonales""#,
     );
     assert_eq!(cod(PED_G2, &s), "F");
     let s = sub(
         SOL_G2,
-        r#""cortes":"horizontales""#,
-        r#""cortes":"horizontal""#,
+        r#""cortes":"horizontales","hijos":[{"desde":15,"hasta":415"#,
+        r#""cortes":"horizontal","hijos":[{"desde":15,"hasta":415"#,
     );
     assert_eq!(cod(PED_G2, &s), "F");
 }

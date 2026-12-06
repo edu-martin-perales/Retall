@@ -463,14 +463,23 @@ fn reglas_g2(g: &Geometria, s: &Solucion, huellas: &[Vec<Rect>]) -> Result<(), F
                     format!("plancha {k}, nodo de profundidad {}: {m}", np.prof),
                 )
             };
-            if ints.len() < 2 {
+            // En la raíz basta un hijo; en los demás nodos internos, dos.
+            if ints.is_empty() {
+                return Err(mal("nodo interno sin hijos"));
+            }
+            if np.prof != 1 && ints.len() < 2 {
                 return Err(mal("menos de dos hijos"));
             }
             if ints.first().map(|x| x.0) != Some(ini) {
                 return Err(mal("el primer hijo no empieza en el inicio de la región"));
             }
-            if ints.last().map(|x| x.1) != Some(fin) {
-                return Err(mal("el último hijo no acaba en el fin de la región"));
+            // Sobrante final: f − K ≤ e_m ≤ f.
+            if let Some(&(_, em)) = ints.last()
+                && (em > fin || em < fin - g.k)
+            {
+                return Err(mal(
+                    "el último hijo no acaba entre el fin de la región menos el kerf y el fin",
+                ));
             }
             for (d, e) in &ints {
                 if e <= d {
