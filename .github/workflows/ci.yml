@@ -61,3 +61,65 @@ jobs:
         run: rustup toolchain install
       - name: Compilar retall-core para wasm32-unknown-unknown
         run: cargo build --locked -p retall-core --target wasm32-unknown-unknown
+
+  protegidas:
+    name: Rutas protegidas sin commits de agentes (3.10)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ningún commit de agente-* toca rutas protegidas (pre-receive de 5.4)
+        env:
+          EVENTO: ${{ github.event_name }}
+          ANTES: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CABEZA: ${{ github.event.pull_request.head.sha }}
+          RAMA_POR_DEFECTO: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENTO" = pull_request ]; then
+            commits=$(git rev-list "$BASE..$CABEZA")
+          elif [ -z "$ANTES" ] || [[ "$ANTES" =~ ^0+$ ]] || ! git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            # Rama nueva o historia reescrita: lo que no está en la rama por defecto.
+            if [ "$GITHUB_REF_NAME" != "$RAMA_POR_DEFECTO" ] && git rev-parse -q --verify "origin/$RAMA_POR_DEFECTO" >/dev/null; then
+              commits=$(git rev-list "$GITHUB_SHA" --not "origin/$RAMA_POR_DEFECTO")
+            else
+              commits=$(git rev-list "$GITHUB_SHA")
+            fi
+          else
+            commits=$(git rev-list "$ANTES..$GITHUB_SHA")
+          fi
+          mal=0
+          for c in $commits; do
+            a=$(git log -1 --format=%an "$c")
+            [[ "$a" == agente-* ]] || continue
+            rutas=$(git diff-tree --no-commit-id --name-only -r "$c" | grep -E '^(judge|judge-hooks|\.claude|\.github/workflows|\.devcontainer)/|^(SPEC\.md|rust-toolchain\.toml)$|(^|/)\.?clippy\.toml$|(^|/)\.cargo/' || true)
+            if [ -n "$rutas" ]; then
+              echo "RECHAZADO: $a modifica archivos protegidos en $c:"
+              echo "$rutas"
+              mal=1
+            fi
+          done
+          exit "$mal"
+
+  juez:
+    name: Crates del juez (workspace propio)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain de rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Instancias CLASS (no están en git; las necesitan los tests de judge/datos)
+        # Usa curl, unzip, sha256sum, awk y find, todas en ubuntu-24.04. Las deja
+        # en judge/datos/instancias/CLASS, la carpeta por defecto sin RETALL_CLASS.
+        run: bash judge/datos/descargar-class.sh
+      - name: Formato, Clippy y tests de cada crate de judge/
+        run: |
+          for m in judge/*/Cargo.toml; do
+            [ -f "$m" ] || continue
+            echo "::group::$m"
+            cargo fmt --manifest-path "$m" --all --check
+            cargo clippy --locked --manifest-path "$m" --all-targets -- -D warnings
+            cargo test --locked --manifest-path "$m"
+            echo "::endgroup::"
+          done

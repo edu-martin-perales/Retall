@@ -125,3 +125,25 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Subagentes: ninguno. Cambios al método: ninguno.
 - /usage: pendiente (no se dio en la parada).
 - Fin: 2026-12-06 16:31.
+
+## 2026-12-06 16:33 · 3.10 Congelar
+
+- Inicio: 2026-12-06 16:33.
+- Al empezar: árbol limpio (solo .DS_Store sin seguimiento); stop.sh con 100755.
+- Lanzado `constructor` con el prompt literal de 3.10.
+- Puerta, parte 1 (orquestador): judge/gen/comparar-validadores.sh 10000 1, desacuerdos=0, avisos=0, faltan=ninguno.
+- `constructor` (3.10): deny en settings.json, hook PreToolUse con protect-judge.sh (plantilla literal, 100755) y la línea de stop.sh. No pudo editar .github/workflows/ci.yml: la regla deny `Edit(./.github/workflows/**)` ya estaba activa. El congelado bloquea su propio último paso. 33 k tokens, 7 herramientas, 0,8 min.
+- Comprobado por el orquestador: settings.json es JSON válido; stop.sh pasa (0). Un Write en judge/prueba-bloqueo.txt queda denegado por los permisos y el archivo no se crea. protect-judge.sh da 2 con judge/, judge-hooks/, .claude/, clippy.toml y .cargo/, y 0 con crates/cli/src/main.rs.
+- Mejora del método pendiente: en el prompt de 3.10, la CI se edita antes de las reglas deny.
+- `constructor` (reanudado dos veces): escribe el ci.yml propuesto en el scratchpad y, a petición del orquestador, le añade la descarga de CLASS (los tests de judge/datos fallan sin las instancias; comprobado con RETALL_CLASS inexistente). 40 k tokens en total, 2 min.
+- Comprobado por el orquestador: el job `protegidas`, simulado en un clon, da 1 con un commit de agente-1 que toca judge/ y 0 sin él; el fmt --check de los cinco crates de judge/ pasa. No se ha ejecutado en GitHub Actions.
+- Resto de la puerta: ronda 4 del atacante sin ataques (d9f0f31; desde entonces los validadores y REGLAS.md no cambian, solo FORMATO.md en las secciones del ejecutor); solución trivial válida con gap 401,68 % y ERROR claros (3.8); diez SVG revisados (3.9); edición de judge/ bloqueada.
+- Parada humana: cómo aplicar la CI, el cambio al método y los pendientes de 3.8. Edu: la CI la copia él; aprueba el cambio al método; los pendientes pasan a 5.4. /usage: 42 %. Pregunta, respuesta y textos en experiment/aprobados/2026-12-06-3.10-propuesta.md; CI en experiment/aprobados/2026-12-06-3.10-ci.yml.
+- Aplicado a docs/METODO.md el cambio del prompt de 3.10 (la CI primero; descarga de datos fuera de git).
+- Edu copia el ci.yml aprobado en .github/workflows/ci.yml. Comprobado por el orquestador: idéntico al aprobado; YAML con los jobs lints, tests, wasm, protegidas y juez; stop.sh pasa (0).
+- Puerta de 3.10: cumplida en local. La CI nueva no se ha ejecutado en GitHub (no hay push).
+- Pendientes de 3.8 pasados a 5.4: los de «Pendiente» en experiment/aprobados/2026-12-06-3.8-aprobado-cpu.md.
+- Cambio al método: el prompt de 3.10 pone la CI antes de las reglas deny y pide descargar en la CI los datos que no están en git.
+- Commits «Juez: congelado (3.10)» y «Método: en 3.10, la CI antes de las reglas deny y con los datos fuera de git».
+- /usage: 42 % del límite de 5 horas.
+- Fin: 2026-12-06 17:10.

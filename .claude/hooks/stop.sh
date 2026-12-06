@@ -4,6 +4,7 @@
 falla() { echo "stop.sh: falla $1" >&2; echo "stop.sh: falla $1 (detalle en stderr)"; exit 2; }
 cd "$(git rev-parse --show-toplevel)" || exit 0
 [ -f Cargo.toml ] || exit 0
+case "$(git config user.name)" in agente-*) [ -z "$(git status --porcelain -- judge judge-hooks)" ] || falla "judge/ o judge-hooks/ con cambios sin commit (congelados)" ;; esac
 fp=$( { git rev-parse HEAD 2>/dev/null
         git diff HEAD -- '*.rs' '*Cargo.toml' '*Cargo.lock'
         git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
