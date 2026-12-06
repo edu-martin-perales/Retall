@@ -483,15 +483,17 @@ Si hay diferencias, mira tú el valor en la publicación y pide a Claude Code qu
 **3.8 · Ejecutor del juez.**
 
 ```text
-Sigue el bloque 3.8 de @docs/METODO.md. Crea el ejecutor del juez en judge/ con los modos que define SPEC.md: oficial (límite por instancia, un hilo, semilla fija), rápido (muestra fija por agente según la variable AGENT_ID, distinta entre agentes) y regresión (presupuesto fijo de iteraciones y semilla fija, resultado por instancia en JSON). Valida cada solución con los dos validadores; si discrepan, falla. Calcula las métricas de SPEC.md, incluidas las cotas que debe calcular el juez. Salida: como máximo 15 líneas con el resumen y una línea "ERROR ..." por fallo; el detalle, a judge/logs/. Crea judge/fast.sh (modo rápido: validez y métricas sobre la muestra; código distinto de 0 si alguna solución es inválida), judge/regression.sh <salida.json> (modo regresión) y judge/compare.sh <antes.json> <despues.json> (código distinto de 0 si alguna instancia empeora) y una orden que dibuje en SVG cualquier solución. Prueba el ejecutor con una solución trivial (una pieza por plancha).
+Sigue el bloque 3.8 de @docs/METODO.md. Crea el ejecutor del juez en judge/ con los modos que define SPEC.md: oficial (límite por instancia, un hilo, semilla fija), rápido (muestra fija por agente según la variable AGENT_ID, distinta entre agentes) y regresión (presupuesto fijo de iteraciones y semilla fija, resultado por instancia en JSON). Valida cada solución con los dos validadores; si discrepan, falla. Calcula las métricas de SPEC.md, incluidas las cotas que debe calcular el juez. Salida: como máximo 15 líneas con el resumen y una línea "ERROR ..." por fallo; el detalle, a judge/logs/. Crea judge/fast.sh (modo rápido: validez y métricas sobre la muestra; código distinto de 0 si alguna solución es inválida), judge/regression.sh <salida.json> (modo regresión) y judge/compare.sh <antes.json> <despues.json> (código distinto de 0 si alguna instancia empeora) y una orden que dibuje en SVG cualquier solución. Prueba el ejecutor con una solución trivial (una pieza por plancha). Anota en judge/ejecutor/NOTAS.md cada decisión que SPEC.md, REGLAS.md y FORMATO.md no fijen.
 ```
+
+**Decisiones del ejecutor.** Si el Constructor ha tomado decisiones que SPEC.md, REGLAS.md y FORMATO.md no fijaban (en un NOTAS.md o en su resumen final), o ha dado valores provisionales a cuestiones abiertas de SPEC.md con plazo en este paso, haz con ellas «Decisiones del validador» de 3.3 (prompt al Asesor con `Bloque 3.8:` y los documentos que afecten, incluido SPEC.md) antes del commit. Comprueba también que el hook `Stop` sigue dejando terminar una sesión que no toca el código del producto.
 
 **3.9 · Revisión visual (tú).** Abre diez SVG: cinco soluciones aceptadas y cinco rechazadas por el generador de 3.5. Comprueba a ojo que las aceptadas son correctas y que las rechazadas tienen el fallo que dice el validador. Si algo no cuadra, vuelve a 3.5 con ese caso.
 
 **3.10 · Congelar.**
 
 ```text
-Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)" y "Edit(./judge-hooks/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica judge/, y un job que ejecute cargo fmt --check, clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio). En .claude/hooks/stop.sh, justo después de `[ -f Cargo.toml ] || exit 0`, añade esta línea: case "$(git config user.name)" in agente-*) [ -z "$(git status --porcelain -- judge judge-hooks)" ] || falla "judge/ o judge-hooks/ con cambios sin commit (congelados)" ;; esac
+Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las reglas deny "Edit(./judge/**)", "Edit(./judge-hooks/**)", "Edit(./.claude/**)", "Edit(./.github/workflows/**)", "Edit(./.devcontainer/**)", "Edit(./SPEC.md)", "Edit(./rust-toolchain.toml)", "Edit(**/clippy.toml)", "Edit(**/.clippy.toml)" y "Edit(**/.cargo/**)" y un hook PreToolUse con matcher "Edit|Write" que ejecute .claude/hooks/protect-judge.sh (plantilla abajo). Añade a la CI una comprobación que falle si un commit cuyo autor empiece por "agente-" modifica alguna de las rutas protegidas del pre-receive de 5.4, y un job que ejecute cargo fmt --check, clippy -D warnings y los tests de cada crate de judge/ (tienen workspace propio). En .claude/hooks/stop.sh, justo después de `[ -f Cargo.toml ] || exit 0`, añade esta línea: case "$(git config user.name)" in agente-*) [ -z "$(git status --porcelain -- judge judge-hooks)" ] || falla "judge/ o judge-hooks/ con cambios sin commit (congelados)" ;; esac
 ```
 
 `.claude/hooks/protect-judge.sh` (necesita `jq`):
@@ -500,7 +502,7 @@ Sigue el bloque 3.10 de @docs/METODO.md. Añade a .claude/settings.json las regl
 #!/bin/bash
 f=$(jq -r '.tool_input.file_path // empty')
 case "$f" in
-  */judge/*|judge/*|*/judge-hooks/*|judge-hooks/*) echo "judge/ está congelado: solo cambia con aprobación humana" >&2; exit 2 ;;
+  */judge/*|judge/*|*/judge-hooks/*|judge-hooks/*|*/.claude/*|.claude/*|*/.github/workflows/*|.github/workflows/*|*/.devcontainer/*|.devcontainer/*|*/SPEC.md|SPEC.md|*/rust-toolchain.toml|rust-toolchain.toml|*clippy.toml|*/.cargo/*|.cargo/*) echo "$f está protegido: solo cambia con aprobación humana" >&2; exit 2 ;;
 esac
 exit 0
 ```
@@ -613,10 +615,14 @@ while read old new ref; do
   range="$old..$new"; [[ "$old" =~ ^0+$ ]] && range="$new"
   for c in $(git rev-list "$range"); do
     a=$(git log -1 --format=%an "$c")
-    if [[ "$a" == agente-* ]] && git diff-tree --no-commit-id --name-only -r "$c" | grep -qE '^(judge|judge-hooks)/'; then
-      echo "RECHAZADO: $a modifica el juez en $c" >&2; exit 1
+    if [[ "$a" == agente-* ]] && git diff-tree --no-commit-id --name-only -r "$c" | grep -qE '^(judge|judge-hooks|\.claude|\.github/workflows|\.devcontainer)/|^(SPEC\.md|rust-toolchain\.toml)$|(^|/)\.?clippy\.toml$|(^|/)\.cargo/'; then
+      echo "RECHAZADO: $a modifica archivos protegidos en $c" >&2; exit 1
     fi
   done
+  [[ "$new" =~ ^0+$ ]] && continue
+  t=$(mktemp -d); git archive "$new" | tar -x -C "$t"
+  ( cd "$t" && cargo clippy --locked --all-targets --quiet -- -D warnings ) >&2 || { rm -rf "$t"; echo "RECHAZADO: Clippy falla en $new" >&2; exit 1; }
+  rm -rf "$t"
   [[ "$old" =~ ^0+$ ]] && continue
   resultados "$old" && resultados "$new" || { echo "RECHAZADO: el juez no pudo ejecutarse" >&2; exit 1; }
   t=$(mktemp -d); git archive "$old" judge | tar -x -C "$t"
