@@ -5,3 +5,6 @@ judge/datos/instancias/
 
 # Detalle de las ejecuciones del juez (judge/ejecutor).
 judge/logs/
+
+# Archivos del Finder de macOS.
+.DS_Store

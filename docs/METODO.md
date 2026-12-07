@@ -52,6 +52,7 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 - Cuando cambie este documento, adjunta el nuevo export en el chat del Asesor. Si cambia `docs/CRITERIOS.md`, adjúntalo también y cópialo en `CRITERIOS.md` de la skill (1.1).
 - Al cerrar un paso, marca como resueltas en `SPEC.md` las cuestiones abiertas cuyo «antes de» sea ese paso, con dónde quedan resueltas.
 - Si Claude Code te propone un siguiente paso o un comando distinto del método, sigue el método. Si dudas, pégale ambas cosas al Asesor.
+- Para seguir el proyecto en otro ordenador: todo el estado vive en git salvo los datos y las fuentes no redistribuibles y la configuración local. Deja un script de preparación y una guía en el repositorio (en `retall`: `herramientas/preparar-mac.sh` y `docs/CAMBIAR-DE-MAC.md`) y no trabajes en dos ordenadores a la vez.
 
 **Antes de empezar.** Exporta este documento a Markdown y guarda con él `docs/CRITERIOS.md`: son los dos archivos que adjuntarás al Asesor.
 
