@@ -309,3 +309,13 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Respuestas de Edu: aprueba los umbrales y el método, y borrar el programa de la prueba y sus soluciones. Literal en experiment/aprobados/2026-12-23-6.3-aprobado-2.md. Aplicado metodo-2.patch.
 - Falta: que Edu aplique protegidos-2.patch y suba main al repositorio compartido y a GitHub; comprobar la CI (CODIGO_MAX 0, sin aviso de Node.js, Tests (macos-15) para 6.1); /usage; cierre.
 - Borrados el programa de la prueba, sus soluciones y logs, y los clones y semillas de ensayo del scratchpad. Su código solo queda en la transcripción local de la sesión, que no se monta en el contenedor.
+- Edu aplica protegidos-2.patch (1002d15, idéntico al aprobado) y sube main al repositorio compartido, con el push aceptado y su resultado en la caché, y a GitHub. /usage: 27 % del límite de 5 horas.
+- CI de 1002d15 (51460653373), comprobada en los logs: con CODIGO_MAX 0, no regresión 2000/2000 válidas y 0 regresiones, y juez rápido 40/40; ningún aviso de Node.js con actions/checkout@v7. Lints, Tests (ubuntu-24.04), wasm, rutas protegidas y crates del juez, en verde. Tests (macos-15), en cola: es de 6.1.
+- Puerta de 6.3 (umbrales en SPEC.md): cumplida. El resto de la puerta del bloque 6 (auditoria.md) es de 6.4.
+- Cuestiones de SPEC.md: resueltas A6, A9 y, para un solver que no agota su tiempo, A5. Destino de lo abierto: A4a y acortar el push, 7.2; A5, A9 (tamaño), A14 y A17, 6.4; A5, A9, A16 y A18, 8.1. Límite aceptado: el solver podría leer la semilla (docs/HARNESS.md).
+- Pendiente con propuesta: 7.1 y 7.2 no dicen que hay que cambiar la capa en AGENT_PROMPT.md antes de arrancar el bucle de la capa 2; solo lo dice 6.2.
+- Subagentes: dos `asesor` (186 k y 179 k tokens), dos segundas opiniones (235 k y 206 k) y un `constructor` (187 k acumulados, 41 min con la validación).
+- Paradas humanas: dos de aprobación y dos de ejecución. Cambios al método: 6.3, 6.4, 7.2 y 8.1.
+- Commits: c57c2ab, e238756, 9522182, e239ee7, 1002d15 y el de cierre.
+- /usage: 11 % tras el juez oficial y 27 % en la última parada, del límite de 5 horas.
+- Fin de 6.3: 2026-12-24 00:13.
