@@ -260,3 +260,9 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - 6.1 sigue abierto: el relanzamiento de Tests (macos-15) en main (intento 2) está en cola; los demás trabajos, en verde.
 - Commits de 6.2: e28759c y el de cierre.
 - Fin de 6.2: 2026-12-23 22:53.
+
+### 6.1 · A MEDIAS (2026-12-23 22:54)
+
+- Tests (macos-15) en main (33e98e8), intento 2: GitHub lo cancela otra vez a los 15 minutos sin asignar máquina («The job was not acquired by Runner of type hosted even after multiple attempts»). No se ha ejecutado ningún test, así que no es un fallo del código, pero Edu pidió cerrar solo en verde.
+- Falta solo eso: Tests (macos-15) en verde en main, en esta ejecución (51429850433) o en la del siguiente push de main, que contiene 33e98e8. Después, completar esta entrada con la hora de fin y hacer el commit de cierre. Todo lo demás de 6.1 está hecho y comprobado.
+- Pendiente de respuesta de Edu: frase sobre A14 en 6.4 de docs/METODO.md.
