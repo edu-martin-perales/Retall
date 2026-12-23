@@ -6,8 +6,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 0
 [ -f Cargo.toml ] || exit 0
 case "$(git config user.name)" in agente-*) [ -z "$(git status --porcelain -- judge judge-hooks)" ] || falla "judge/ o judge-hooks/ con cambios sin commit (congelados)" ;; esac
 fp=$( { git rev-parse HEAD 2>/dev/null
-        git diff HEAD -- '*.rs' '*Cargo.toml' '*Cargo.lock'
-        git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
+        git diff HEAD -- '*.rs' '*Cargo.toml' '*Cargo.lock' '*clippy.toml' '*.cargo/*' rust-toolchain.toml
+        git ls-files -o --exclude-standard -z -- '*.rs' '*Cargo.toml' '*Cargo.lock' '*clippy.toml' '*.cargo/*' | xargs -0 cat 2>/dev/null
       } | git hash-object --stdin )
 [ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
 cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || falla clippy

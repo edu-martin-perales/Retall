@@ -11,3 +11,7 @@ judge/logs/
 
 # Token de Claude Code del contenedor (bloque 4). Nunca se sube.
 .devcontainer/.env
+
+# Harness (bloque 5): logs del bucle y archivo que lo para.
+agent_logs/
+STOP

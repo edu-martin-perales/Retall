@@ -167,3 +167,30 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Commits «Contenedor aislado (4)» y «Método: firewall con nombre propio y tests del juez en el bloque 4; stderr fuera del log en 5.3».
 - /usage: 11 % del límite de 5 horas.
 - Fin: 2026-12-23 18:53.
+
+## 2026-12-23 18:58 · 5 Harness
+
+- Inicio: 2026-12-23 18:58.
+- Al empezar: árbol limpio; hooks con 100755.
+- Lanzado `constructor` con el prompt literal de 5.1.
+- Lanzado `asesor` con las cuestiones A4b y A10 de SPEC §8, que vencen antes del bucle sin supervisión. El método no lo pide en 5.1: posible mejora.
+- `asesor` (A4b y A10): las 500 × 4 en el `pre-receive` y la CI, en cada push; la CI descarga las instancias con descargar-class.sh. Textos para SPEC.md y un job nuevo en ci.yml. Literal en experiment/aprobados/2026-12-23-5-propuesta-asesor-a4b-a10.md. Avisa de que la regla deny `Bash(git push*)` impediría el push de los agentes, y de que el push de Edu (6.1) necesita `RETALL_CLASS`: ambos abiertos.
+- Lanzada la segunda opinión (cambia SPEC.md).
+- `asesor`: 88 k tokens, 34 herramientas, 2,4 min. Comprobado por el orquestador: los nueve textos de SPEC.md que sustituye o amplía aparecen una vez, literales.
+- Segunda opinión (A4b y A10): «CORREGIR», siete puntos: el job de la CI puede compararse consigo mismo; O5 pierde el bloqueo de los push (propone un archivo `BLOQUEADO`); los 10 minutos deben medir el push completo; pendientes sin destino en 6.1, 6.3 y 7.1; dos precisiones de texto; `timeout-minutes`. Literal en experiment/aprobados/2026-12-23-5-segunda-opinion-a4b-a10.md. Confirma que la regla deny de `git push` bloquea a los agentes en cualquier modo.
+- Segunda opinión: 129 k tokens, 34 herramientas, 2,4 min.
+- `constructor` (5.1): AGENT_PROMPT.md, PROGRESS.md, run_agent.sh, current_tasks/, docs/HARNESS.md, .gitignore y propuesta-judge-hooks/pre-receive. 181 k tokens, 31 herramientas, 16,1 min. Informe literal en experiment/aprobados/2026-12-23-5-informe-constructor.md y su ci.yml en 2026-12-23-5-ci-constructor.yml (los dos sin aprobar).
+- Comprobado por el orquestador, en un repositorio desechable y con los objetos en cuarentena (sin `git push`, denegado): agente-1 toca judge/, rechazado; empeora una instancia (15 → 20 planchas), rechazado; cambia [workspace.lints], rechazado; commit neutro, aceptado. `--politica` sobre el repositorio: 0. Falta ver un push real (puerta).
+- Textos finales preparados por el orquestador como parches que se aplican limpios (propuesta del asesor con las correcciones de la segunda opinión, textos A–F del constructor y tres endurecimientos): experiment/aprobados/2026-12-23-5-protegidos.patch (lo aplica Edu) y 2026-12-23-5-metodo.patch. SIN APROBAR.
+- Parada humana: A4b/A10, cambios protegidos, endurecimientos y método.
+- Respuestas de Edu: aprueba A4b y A10, todo el parche protegido, los tres endurecimientos y los cambios al método, con tres añadidos: (a) BLOQUEADO en el pre-receive, probado; (b) HARNESS.md y CONTENEDOR.md; (c) texto en 6.3. Literal en experiment/aprobados/2026-12-23-5-aprobado.md.
+- Aplicado metodo.patch y el texto (c). (a) y (b), encargados al mismo `constructor`.
+- Falta: revisar (a) y (b); que Edu copie el pre-receive, aplique protegidos.patch y mueva la regla deny a settings.local.json; commit; repositorio compartido; contenedor; puerta.
+- `constructor` (a y b): 218 k tokens acumulados, 36 herramientas, 3,5 min más. Decisión propia: en una rama nueva, BLOQUEADO solo cuenta los commits que el repositorio compartido no tiene, para que Edu pueda subir una rama de arreglo.
+- Comprobado por el orquestador, con un repositorio por caso y cuarentena simulada: con BLOQUEADO, agente-1 rechazado y Edu aceptado; sin él, agente-1 aceptado; los dos rechazos de 5.1 se mantienen. Las órdenes que aplicará Edu, ensayadas en una copia: sin errores, permisos 755 conservados y `--politica` 0.
+- Hueco encontrado: herramientas/preparar-mac.sh crea settings.local.json sin la regla deny de git push, y docs/CAMBIAR-DE-MAC.md no menciona el repositorio compartido. Encargado al `constructor`.
+- Parada humana (5.5, primera parte): Edu aplica el pre-receive, la regla local y protegidos.patch.
+- `constructor` (otro Mac): preparar-mac.sh crea o añade la regla deny local y comprueba el repositorio compartido; CAMBIAR-DE-MAC.md al día. 232 k tokens acumulados, 0,8 min más. El orquestador añade ../retall-logs al documento.
+- Commit del método hecho. Pendiente de Edu: el bloque de órdenes de 5.5, primera parte (pre-receive, regla local, protegidos.patch).
+- Edu aplica el bloque de 5.5, primera parte. /usage: 29 %. Comprobado por el orquestador: parche íntegro, hook idéntico al probado y ejecutable, regla deny de git push solo en settings.local.json, `--politica` 0, fmt, clippy y tests del producto y de los cinco crates de judge/ pasan.
+- Commit del harness hecho. Pendiente de Edu: crear ../retall-upstream.git y volver a crear el contenedor. Después, la puerta: las dos protecciones en un clon desechable y una vuelta manual.

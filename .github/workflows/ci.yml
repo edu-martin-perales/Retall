@@ -22,18 +22,8 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Dependencias directas en la lista blanca (SPEC.md §4.1)
-        run: |
-          fuera=$(cargo metadata --locked --format-version 1 --no-deps | jq -r '
-            ["serde", "serde_json", "clap", "rand", "rand_chacha"] as $ok
-            | .packages[] | .name as $crate | .dependencies[] | select(.path == null)
-            | .name as $n | select(if $n == "proptest" then .kind != "dev" else ($ok | any(.[]; . == $n)) | not end)
-            | "\($crate) -> \(.name) (\(.kind // "normal"))"')
-          if [ -n "$fuera" ]; then
-            echo "Dependencias directas fuera de la lista blanca (proptest solo como dev):"
-            echo "$fuera"
-            exit 1
-          fi
+      - name: Política del workspace (lista blanca, [lints], EXCEPCIONES; SPEC.md §1.4 y §4.1)
+        run: judge-hooks/pre-receive --politica
 
   tests:
     name: Tests (${{ matrix.os }})
@@ -100,7 +90,9 @@ jobs:
               mal=1
             fi
           done
-          exit "$mal"
+          [ "$mal" = 0 ] || exit 1
+          # Secciones [workspace.lints] y [profile.*] de Cargo.toml (SPEC.md §2.2).
+          judge-hooks/pre-receive --commits $commits
 
   juez:
     name: Crates del juez (workspace propio)
@@ -123,3 +115,65 @@ jobs:
             cargo test --locked --manifest-path "$m"
             echo "::endgroup::"
           done
+
+  regresion:
+    name: No regresión sobre las 500 × 4 y juez rápido (A4b)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # 1 = admite soluciones inválidas mientras la capa 1 no esté cerrada
+      # (SPEC.md §3 y A4b). Al cerrarla (bloque 6.3), pasa a 0.
+      CODIGO_MAX: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Toolchain de rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Instancias CLASS (A10; sin cachés ni artefactos, tampoco judge/logs)
+        run: bash judge/datos/descargar-class.sh
+      - name: No regresión frente al commit anterior
+        env:
+          EVENTO: ${{ github.event_name }}
+          ANTES: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          RAMA_POR_DEFECTO: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENTO" = pull_request ]; then
+            base=$BASE
+          elif [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]] && git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            base=$ANTES
+          else
+            # Rama nueva o historia reescrita: donde se separó de la rama por defecto.
+            base=$(git merge-base HEAD "origin/$RAMA_POR_DEFECTO")
+            if [ "$base" = "$(git rev-parse HEAD)" ]; then
+              # Primer push o historia reescrita de la rama por defecto.
+              echo "::warning::Sin commit anterior conocido: solo se compara con HEAD^"
+              base=$(git rev-parse --verify HEAD^)
+            fi
+          fi
+          echo "Se compara con $base"
+          d=$(mktemp -d)
+          # juez <código máximo> <log> <orden...>: enseña solo los fallos del juez y el resumen.
+          juez() {
+            local max=$1 log=$2 r=0
+            shift 2
+            "$@" >"$log" 2>&1 || r=$?
+            grep '^ERROR JUEZ' "$log" || true
+            tail -n 16 "$log"
+            [ "$r" -le "$max" ]
+          }
+          # Los dos solvers se miden con el juez de este commit, para que sean comparables.
+          mkdir "$d/base"
+          git archive "$base" | tar -x -C "$d/base"
+          cargo build --release --locked --quiet --manifest-path "$d/base/Cargo.toml" -p retall
+          juez 1 "$d/antes.log" env RETALL_SOLVER="$d/base/target/release/retall" bash judge/regression.sh "$d/antes.json"
+          juez "$CODIGO_MAX" "$d/despues.log" bash judge/regression.sh "$d/despues.json"
+          bash judge/compare.sh "$d/antes.json" "$d/despues.json"
+      - name: Juez rápido (unión de las muestras de los agentes activos)
+        env:
+          AGENT_ID: "1" # lista separada por comas; se amplía en el bloque 7
+        run: |
+          r=0
+          bash judge/fast.sh || r=$?
+          [ "$r" -le "$CODIGO_MAX" ]

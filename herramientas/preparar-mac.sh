@@ -41,12 +41,23 @@ else
 fi
 
 echo "4. Configuración local del proyecto (no está en git)"
-if [ -f .claude/settings.local.json ]; then
-  ok ".claude/settings.local.json"
+# La regla deny de git push va aquí y no en settings.json: en git bloquearía también a los agentes del contenedor.
+LOCAL=.claude/settings.local.json
+REGLA='Bash(git push*)'
+if [ -f "$LOCAL" ]; then
+  if ! command -v jq >/dev/null 2>&1; then
+    mal "$LOCAL: sin jq no se puede comprobar la regla deny $REGLA"
+  elif jq -e --arg r "$REGLA" 'any(.permissions.deny[]?; . == $r)' "$LOCAL" >/dev/null 2>&1; then
+    ok "$LOCAL"
+  elif NUEVO=$(jq -e --arg r "$REGLA" '.permissions.deny += [$r]' "$LOCAL" 2>/dev/null); then
+    printf '%s\n' "$NUEVO" > "$LOCAL" && ok "$LOCAL (añadida la regla deny $REGLA)" || mal "$LOCAL: no se puede escribir"
+  else
+    mal "$LOCAL: no es un JSON válido; corrígelo y añade \"$REGLA\" a permissions.deny"
+  fi
 else
   BREW=$( (command -v brew >/dev/null && brew --prefix) || echo /opt/homebrew )
-  printf '{\n  "env": {\n    "PATH": "%s/.cargo/bin:%s/bin:%s/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"\n  }\n}\n' "$HOME" "$BREW" "$BREW" > .claude/settings.local.json
-  ok ".claude/settings.local.json creado (PATH para la app de escritorio)"
+  printf '{\n  "env": {\n    "PATH": "%s/.cargo/bin:%s/bin:%s/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"\n  },\n  "permissions": {\n    "deny": ["%s"]\n  }\n}\n' "$HOME" "$BREW" "$BREW" "$REGLA" > "$LOCAL"
+  ok "$LOCAL creado (PATH para la app de escritorio y regla deny $REGLA)"
 fi
 for f in .claude/hooks/*.sh judge/fast.sh judge/regression.sh judge/compare.sh judge/oficial.sh judge/svg.sh; do
   [ -f "$f" ] && [ ! -x "$f" ] && chmod +x "$f" && nota "permiso de ejecución restaurado en $f"
@@ -68,6 +79,13 @@ fi
 echo "6. Repositorio"
 git remote get-url origin >/dev/null 2>&1 && ok "remoto origin: $(git remote get-url origin)" || mal "sin remoto origin"
 [ -z "$(git status --porcelain)" ] && ok "sin cambios sueltos" || nota "hay cambios sin commit (git status)"
+UP=../retall-upstream.git
+if [ ! -d "$UP" ]; then
+  mal "$UP (repositorio compartido con los agentes): créalo con docs/HARNESS.md"
+else
+  [ -x "$UP/hooks/pre-receive" ] && ok "$UP con su hook pre-receive" || mal "$UP: falta el hook pre-receive o no es ejecutable (docs/HARNESS.md)"
+  [ "$(git --git-dir="$UP" config --type=bool --get receive.denyNonFastForwards)" = true ] && ok "$UP rechaza los push forzados" || mal "$UP: receive.denyNonFastForwards no está a true (docs/HARNESS.md)"
+fi
 nota "Para hacer push desde este Mac necesitas credenciales de GitHub (por ejemplo, gh auth login)."
 
 if [ "${1:-}" = "--verificar" ]; then

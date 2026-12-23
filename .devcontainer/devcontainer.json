@@ -26,7 +26,7 @@
     "${localWorkspaceFolder}/.devcontainer/.env"
   ],
 
-  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,readonly",
   "workspaceFolder": "/workspace",
 
   // Sin ~/.ssh, sin credenciales de la nube y sin ningún otro secreto: el
@@ -34,7 +34,10 @@
   "mounts": [
     "source=retall-claude-config-${devcontainerId},target=/home/agente/.claude,type=volume",
     "source=${localWorkspaceFolder}/../retall-logs,target=/logs,type=bind",
-    "source=${localWorkspaceFolder}/judge/datos/instancias/CLASS,target=/datos/CLASS,type=bind,readonly"
+    "source=${localWorkspaceFolder}/judge/datos/instancias/CLASS,target=/datos/CLASS,type=bind,readonly",
+    "source=${localWorkspaceFolder}/../retall-upstream.git,target=/upstream/retall.git,type=bind",
+    "source=${localWorkspaceFolder}/../retall-upstream.git/hooks,target=/upstream/retall.git/hooks,type=bind,readonly",
+    "source=${localWorkspaceFolder}/../retall-upstream.git/config,target=/upstream/retall.git/config,type=bind,readonly"
   ],
 
   "containerEnv": {

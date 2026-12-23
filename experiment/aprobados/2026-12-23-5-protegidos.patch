@@ -1,0 +1,241 @@
+diff --git a/.claude/hooks/stop.sh b/.claude/hooks/stop.sh
+index 5b05a14..2e6e946 100755
+--- a/.claude/hooks/stop.sh
++++ b/.claude/hooks/stop.sh
+@@ -6,8 +6,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 0
+ [ -f Cargo.toml ] || exit 0
+ case "$(git config user.name)" in agente-*) [ -z "$(git status --porcelain -- judge judge-hooks)" ] || falla "judge/ o judge-hooks/ con cambios sin commit (congelados)" ;; esac
+ fp=$( { git rev-parse HEAD 2>/dev/null
+-        git diff HEAD -- '*.rs' '*Cargo.toml' '*Cargo.lock'
+-        git ls-files -o --exclude-standard -z -- '*.rs' | xargs -0 cat 2>/dev/null
++        git diff HEAD -- '*.rs' '*Cargo.toml' '*Cargo.lock' '*clippy.toml' '*.cargo/*' rust-toolchain.toml
++        git ls-files -o --exclude-standard -z -- '*.rs' '*Cargo.toml' '*Cargo.lock' '*clippy.toml' '*.cargo/*' | xargs -0 cat 2>/dev/null
+       } | git hash-object --stdin )
+ [ "$fp" = "$(cat .git/stop-ok 2>/dev/null)" ] && exit 0
+ cargo clippy --locked --all-targets --quiet -- -D warnings 1>&2 || falla clippy
+diff --git a/.claude/settings.json b/.claude/settings.json
+index cc0605f..048b72a 100644
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -6,7 +6,7 @@
+     "deny": [
+       "Read(./.env)",
+       "Read(./.env.*)",
+-      "Bash(git push*)",
++      "Read(./judge/validator-*/**)",
+       "Edit(./judge/**)",
+       "Edit(./judge-hooks/**)",
+       "Edit(./.claude/**)",
+diff --git a/.devcontainer/devcontainer.json b/.devcontainer/devcontainer.json
+index b12b044..5e1e70d 100644
+--- a/.devcontainer/devcontainer.json
++++ b/.devcontainer/devcontainer.json
+@@ -26,7 +26,7 @@
+     "${localWorkspaceFolder}/.devcontainer/.env"
+   ],
+ 
+-  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
++  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,readonly",
+   "workspaceFolder": "/workspace",
+ 
+   // Sin ~/.ssh, sin credenciales de la nube y sin ningún otro secreto: el
+@@ -34,7 +34,10 @@
+   "mounts": [
+     "source=retall-claude-config-${devcontainerId},target=/home/agente/.claude,type=volume",
+     "source=${localWorkspaceFolder}/../retall-logs,target=/logs,type=bind",
+-    "source=${localWorkspaceFolder}/judge/datos/instancias/CLASS,target=/datos/CLASS,type=bind,readonly"
++    "source=${localWorkspaceFolder}/judge/datos/instancias/CLASS,target=/datos/CLASS,type=bind,readonly",
++    "source=${localWorkspaceFolder}/../retall-upstream.git,target=/upstream/retall.git,type=bind",
++    "source=${localWorkspaceFolder}/../retall-upstream.git/hooks,target=/upstream/retall.git/hooks,type=bind,readonly",
++    "source=${localWorkspaceFolder}/../retall-upstream.git/config,target=/upstream/retall.git/config,type=bind,readonly"
+   ],
+ 
+   "containerEnv": {
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index c296a02..ea72dfb 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -22,18 +22,8 @@ jobs:
+         run: cargo fmt --all --check
+       - name: Clippy
+         run: cargo clippy --locked --all-targets -- -D warnings
+-      - name: Dependencias directas en la lista blanca (SPEC.md §4.1)
+-        run: |
+-          fuera=$(cargo metadata --locked --format-version 1 --no-deps | jq -r '
+-            ["serde", "serde_json", "clap", "rand", "rand_chacha"] as $ok
+-            | .packages[] | .name as $crate | .dependencies[] | select(.path == null)
+-            | .name as $n | select(if $n == "proptest" then .kind != "dev" else ($ok | any(.[]; . == $n)) | not end)
+-            | "\($crate) -> \(.name) (\(.kind // "normal"))"')
+-          if [ -n "$fuera" ]; then
+-            echo "Dependencias directas fuera de la lista blanca (proptest solo como dev):"
+-            echo "$fuera"
+-            exit 1
+-          fi
++      - name: Política del workspace (lista blanca, [lints], EXCEPCIONES; SPEC.md §1.4 y §4.1)
++        run: judge-hooks/pre-receive --politica
+ 
+   tests:
+     name: Tests (${{ matrix.os }})
+@@ -100,7 +90,9 @@ jobs:
+               mal=1
+             fi
+           done
+-          exit "$mal"
++          [ "$mal" = 0 ] || exit 1
++          # Secciones [workspace.lints] y [profile.*] de Cargo.toml (SPEC.md §2.2).
++          judge-hooks/pre-receive --commits $commits
+ 
+   juez:
+     name: Crates del juez (workspace propio)
+@@ -123,3 +115,65 @@ jobs:
+             cargo test --locked --manifest-path "$m"
+             echo "::endgroup::"
+           done
++
++  regresion:
++    name: No regresión sobre las 500 × 4 y juez rápido (A4b)
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
++    env:
++      # 1 = admite soluciones inválidas mientras la capa 1 no esté cerrada
++      # (SPEC.md §3 y A4b). Al cerrarla (bloque 6.3), pasa a 0.
++      CODIGO_MAX: 1
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
++      - name: Toolchain de rust-toolchain.toml
++        run: rustup toolchain install
++      - name: Instancias CLASS (A10; sin cachés ni artefactos, tampoco judge/logs)
++        run: bash judge/datos/descargar-class.sh
++      - name: No regresión frente al commit anterior
++        env:
++          EVENTO: ${{ github.event_name }}
++          ANTES: ${{ github.event.before }}
++          BASE: ${{ github.event.pull_request.base.sha }}
++          RAMA_POR_DEFECTO: ${{ github.event.repository.default_branch }}
++        run: |
++          if [ "$EVENTO" = pull_request ]; then
++            base=$BASE
++          elif [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]] && git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
++            base=$ANTES
++          else
++            # Rama nueva o historia reescrita: donde se separó de la rama por defecto.
++            base=$(git merge-base HEAD "origin/$RAMA_POR_DEFECTO")
++            if [ "$base" = "$(git rev-parse HEAD)" ]; then
++              # Primer push o historia reescrita de la rama por defecto.
++              echo "::warning::Sin commit anterior conocido: solo se compara con HEAD^"
++              base=$(git rev-parse --verify HEAD^)
++            fi
++          fi
++          echo "Se compara con $base"
++          d=$(mktemp -d)
++          # juez <código máximo> <log> <orden...>: enseña solo los fallos del juez y el resumen.
++          juez() {
++            local max=$1 log=$2 r=0
++            shift 2
++            "$@" >"$log" 2>&1 || r=$?
++            grep '^ERROR JUEZ' "$log" || true
++            tail -n 16 "$log"
++            [ "$r" -le "$max" ]
++          }
++          # Los dos solvers se miden con el juez de este commit, para que sean comparables.
++          mkdir "$d/base"
++          git archive "$base" | tar -x -C "$d/base"
++          cargo build --release --locked --quiet --manifest-path "$d/base/Cargo.toml" -p retall
++          juez 1 "$d/antes.log" env RETALL_SOLVER="$d/base/target/release/retall" bash judge/regression.sh "$d/antes.json"
++          juez "$CODIGO_MAX" "$d/despues.log" bash judge/regression.sh "$d/despues.json"
++          bash judge/compare.sh "$d/antes.json" "$d/despues.json"
++      - name: Juez rápido (unión de las muestras de los agentes activos)
++        env:
++          AGENT_ID: "1" # lista separada por comas; se amplía en el bloque 7
++        run: |
++          r=0
++          bash judge/fast.sh || r=$?
++          [ "$r" -le "$CODIGO_MAX" ]
+diff --git a/SPEC.md b/SPEC.md
+index d4fc2f5..8cc5ff6 100644
+--- a/SPEC.md
++++ b/SPEC.md
+@@ -116,7 +116,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
+ | Modo | Uso | Condiciones |
+ |---|---|---|
+ | **Juez oficial** | Resultados publicables. | **10 s por instancia**, un hilo por instancia, una sola semilla para toda la ejecución (§2.4), en la máquina de referencia (§4.4) sin otra carga. El límite es de tiempo de reloj, medido por el ejecutor. También se informa el resultado a **1 s**. |
+-| **Juez rápido (`--fast`)** | Agentes, hook `Stop`, CI. | **Muestra fija por agente**: determinista, estratificada por clase y variante, y distinta entre agentes para que con el tiempo se cubran todas las instancias. Se define dentro de `judge/`, con **1 s por instancia**. Sin `AGENT_ID`, se usa la muestra 0. La CI ejecuta la unión de las muestras de todos los agentes activos. Al depender del tiempo, su gap es orientativo; las decisiones de aceptar o rechazar las toma la no regresión. Para evitar el sobreajuste a la muestra, la no regresión sobre las 500 instancias se ejecuta periódicamente (cuestión A4b). |
++| **Juez rápido (`--fast`)** | Agentes, hook `Stop`, CI. | **Muestra fija por agente**: determinista, estratificada por clase y variante, y distinta entre agentes para que con el tiempo se cubran todas las instancias. Se define dentro de `judge/`, con **1 s por instancia**. Sin `AGENT_ID`, se usa la muestra 0. La CI ejecuta la unión de las muestras de todos los agentes activos. Al depender del tiempo, su gap es orientativo; las decisiones de aceptar o rechazar las toma la no regresión. Para evitar el sobreajuste a la muestra, el `pre-receive` y la CI ejecutan la no regresión sobre las 500 × 4 en cada push (A4b). |
+ | **No regresión** | Aceptar o rechazar cambios. | **Presupuesto fijo de iteraciones**, no de tiempo, con semilla fija: es determinista e independiente de la carga de la máquina. |
+ 
+ ### 2.6 Dónde se aplica el juez (con herramientas, no con texto)
+@@ -127,8 +127,8 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
+   - Si los cambios tocan el solver: además, el juez rápido y la no regresión sobre la muestra `--fast`.
+   - Si algo falla, `exit 2` y Claude no puede terminar el turno.
+ - **Hook `PostToolUse`:** `cargo fmt` tras cada edición.
+-- **Bucle sin supervisión:** un hook **`pre-receive`** en el repositorio bare compartido ejecuta Clippy (`-D warnings`) sobre el commit nuevo, comprueba la no regresión de forma determinista y **rechaza el push** si Clippy falla o si alguna instancia empeora.
+-- **CI:** compilación (incluido `wasm32` para `core`), Clippy, tests, juez rápido y no regresión según A4b.
++- **Bucle sin supervisión:** un hook **`pre-receive`** en el repositorio bare compartido ejecuta Clippy (`-D warnings`) sobre el commit nuevo, comprueba la no regresión de forma determinista sobre las 500 × 4 y **rechaza el push** si Clippy falla o si alguna instancia empeora.
++- **CI:** compilación (incluido `wasm32` para `core`), Clippy, tests, juez rápido y no regresión sobre las 500 × 4 frente al último commit subido antes a esa rama (en una PR, frente a su base). Recalcula los dos resultados con el juez del commit nuevo, sin usar la caché del `pre-receive`.
+ 
+ ---
+ 
+@@ -172,8 +172,8 @@ Cada fase pasa antes por las cinco preguntas de autonomía de Anthropic: qué es
+ 
+ ### 4.2 Acceso a internet
+ 
+-- Todas las referencias y todos los checksums están **versionados en el repositorio**. Las instancias de 2DPackLib, que no son redistribuibles (A8), las descarga Edu fuera del contenedor con `judge/datos/descargar-class.sh` a `judge/datos/instancias/` (ignorada por git) o a la carpeta que indique `RETALL_CLASS`, y llegan en solo lectura al contenedor, al entorno del `pre-receive` y al runner de la CI (cuestión A10). El juez verifica sus checksums antes de cada ejecución y falla si falta alguno. Los agentes y el juez funcionan **sin red**.
+-- La única excepción es que `cargo` descargue crates de la lista blanca.
++- Todas las referencias y todos los checksums están **versionados en el repositorio**. Las instancias de 2DPackLib, que no son redistribuibles (A8), las descarga Edu fuera del contenedor con `judge/datos/descargar-class.sh` a `judge/datos/instancias/` (ignorada por git) o a la carpeta que indique `RETALL_CLASS`, y llegan en solo lectura al contenedor y al entorno del `pre-receive`. La CI las descarga con el mismo script en cada ejecución, y no las guarda en cachés ni en artefactos, tampoco dentro de los logs del juez (A10). El juez verifica sus checksums antes de cada ejecución y falla si falta alguno. Los agentes y el juez funcionan **sin red**.
++- Las únicas excepciones son que `cargo` descargue crates de la lista blanca y que la CI descargue las instancias antes de ejecutar el juez.
+ - Si algún agente consulta fuentes externas, queda registrado en la bitácora.
+ 
+ ### 4.3 Plataformas objetivo
+@@ -210,7 +210,7 @@ Cada informe oficial registra estos datos junto con el commit evaluado.
+ | **O2** | Corte libre: calidad comparable con la literatura. | Juez oficial, para cada una de las dos variantes v (libre/fija y libre/90°): en las variantes con fuente (§2.4), gaps (a) y (b) por grupo ≤ **X_v** y métrica secundaria ≥ **Y_v**; en las que no la tienen, gap frente a la cota de área ≤ **X_v** (umbrales de A6). Informe por clase. |
+ | **O3** | Guillotina de 2 etapas. | Juez oficial: gap frente a cota relajada (§2.4) ≤ X₂_v por rotación. El gap por grupo de g2/fija se informa. |
+ | **O4** | Guillotina de 3 etapas. | Pasa a la v1.1. |
+-| **O5** | Ningún cambio empeora resultados. | No regresión con presupuesto fijo de iteraciones. En el hook `Stop`, sobre la muestra `--fast`; en el `pre-receive` y la CI, sobre el conjunto que fije A4b; y periódicamente sobre las 500 × 4. Si la ejecución periódica detecta una regresión, se bloquean los push de agentes hasta que se corrija o se revierta el commit causante. |
++| **O5** | Ningún cambio empeora resultados. | No regresión con presupuesto fijo de iteraciones. En el hook `Stop`, sobre la muestra `--fast`; en el `pre-receive` y la CI, sobre las 500 × 4 en cada push. Si la CI detecta una regresión que el `pre-receive` aceptó, Edu crea el archivo `BLOQUEADO` en el repositorio compartido y para los bucles (`STOP`). Mientras exista, el `pre-receive` rechaza los commits de agentes. Edu lo borra cuando la regresión esté corregida o revertida y se sepa por qué pasó. |
+ | **O6** | Reproducibilidad. | Test: dos ejecuciones con la misma entrada, semilla y presupuesto de iteraciones producen soluciones idénticas byte a byte. El test se ejecuta en cada plataforma de §4.3 y la CI compara los hashes de las soluciones entre plataformas. |
+ | **O7** | Rotación por pieza respetada. | Validador (regla de `REGLAS.md`), más tests de propiedades con piezas de rotación fija. |
+ | **O8** | Kerf y márgenes respetados. | Validador, más los casos a mano de Edu en `judge/`. Los benchmarks no los cubren, así que el juez propio es el único juez. |
+@@ -247,14 +247,14 @@ Se resuelven antes de la fase indicada.
+ | A1 | ~~Semántica exacta del **kerf** en corte libre y en guillotina, y de los **márgenes**. La guillotina de 3 etapas ¿exacta o con recorte final (*trimming*)? Lo fija Edu en `judge/REGLAS.md`.~~ Resuelta para la v1 en `judge/REGLAS.md`: kerf según R14 y R16, márgenes según R12, y guillotina de 2 etapas con recorte según R19. La definición de la guillotina de 3 etapas se decidirá en la v1.1. | Validador |
+ | A2 | ~~Verificar qué **valores de referencia publica 2DPackLib** (o la literatura) para cada una de las 4 variantes, y anotar la cobertura real.~~ Resuelta: 2DPackLib no publica valores por instancia ni licencia. libre/fija y g2/fija tienen valores por grupo en las fuentes de §2.4, en los 50 grupos; la cobertura está en `judge/datos/FUENTES.md`. libre/90° y g2/90° siguen sin fuente (§2.4). | Importar datos |
+ | A3 | ~~Tamaño y composición de la **muestra `--fast` por agente**. Objetivo orientativo: que el hook `Stop` no supere ~1–2 minutos.~~ Resuelta: una instancia por clase y variante (40 pares); dos agentes que difieren módulo 50 no comparten ningún par (instancia, variante), y los agentes 0–49 cubren las 500 × 4 (fórmula en `judge/ejecutor/NOTAS.md`). El tiempo del hook `Stop` se mide en el piloto (bloque 6); si pasa de ~2 minutos, la muestra se reduce con aprobación de Edu. | Juez rápido |
+-| A4a | **Presupuesto de iteraciones** de la no regresión. Una iteración la define el solver y su coste no se conoce hasta que exista; mientras tanto, el ejecutor usa 1000 (provisional). Cambiarlo hace incomparables los resultados anteriores: antes de subir el cambio hay que recalcular con el valor nuevo la caché del `pre-receive` del último commit aceptado (`judge/regression.sh <salida.json> --iteraciones N` sobre ese commit). | Línea base (bloque 6.3, con A6) |
+-| A4b | Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 4), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra. | Bucle sin supervisión |
++| A4a | **Presupuesto de iteraciones** de la no regresión. Una iteración la define el solver y su coste no se conoce hasta que exista; mientras tanto, el ejecutor usa 1000 (provisional). Cambiarlo hace incomparables los resultados anteriores: antes de subir el cambio hay que recalcular con el valor nuevo la caché del `pre-receive` del último commit aceptado (`judge/regression.sh <salida.json> --iteraciones N` sobre ese commit). Se elige de modo que un push completo al repositorio compartido (Clippy, compilación del juez y no regresión sobre las 500 × 4, con el commit anterior ya en la caché) no pase de 10 minutos en el contenedor, medido con el solver de la línea base (A4b). | Línea base (bloque 6.3, con A6) |
++| A4b | ~~Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 4), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra.~~ Resuelta: las 500 × 4 en los dos, en cada push, así que no hace falta otra ejecución periódica. El tiempo se mide al fijar A4a; si el push no cabe en el límite de A4a ni bajando el presupuesto, Edu vuelve a decidir el conjunto. Hasta cerrar la capa 1 (§3), las soluciones inválidas no suspenden la CI, salvo que el par fuera válido en el commit con el que se compara; después, ninguna se admite (`CODIGO_MAX` en `.github/workflows/ci.yml`). | Bucle sin supervisión |
+ | A5 | El juez oficial completo cuesta 4 variantes × 500 × 10 s ≈ **5,6 h** en secuencia. Decidir si se paraleliza (y cómo, dado que los núcleos de eficiencia del M4 son más lentos y eso afecta al límite por tiempo) o si se ejecuta por variante. | Primer juez oficial |
+ | A6 | Umbrales por variante: X_v (gap frente a óptimo demostrado y frente a mejor conocida, por separado) e Y_v (% de grupos con Σ planchas ≤ U_g), para v ∈ {libre/fija, libre/90°}; X₂_v para guillotina de 2 etapas. X₃_v pasa a la v1.1. Se calibran con la línea base. | Capa 2 (búsqueda local) |
+ | A7 | Zonas defectuosas: ¿v1.1 o v2? | Cierre de la v1 |
+ | A8 | ~~**Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum.~~ Resuelta: 2DPackLib no declara licencia, así que sus instancias no se redistribuyen (§2.3). Los valores de referencia, solo números con su fuente, sí se versionan. | Importar datos |
+ | A9 | **Conjunto de control oculto**: tamaño, y ruta y permisos del archivo de la semilla secreta y de las instancias que se generen con ella, fuera del alcance de los agentes, en el Mac de referencia. Los generadores ya están en `judge/datos`, a partir de la fuente secundaria de §2.4 (A16). | Primer juez oficial |
+-| A10 | Las instancias de 2DPackLib no son redistribuibles (A8): ¿cómo las obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)? El ejecutor las lee de `RETALL_CLASS` y verifica sus checksums, así que la respuesta no le afecta. | Bucle sin supervisión (con A4b) |
++| A10 | ~~Las instancias de 2DPackLib no son redistribuibles (A8): ¿cómo las obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)?~~ Resuelta: las descarga de 2DPackLib en cada ejecución con `judge/datos/descargar-class.sh`, que verifica los checksums, sin guardarlas en cachés ni en artefactos (§4.2). Si la descarga falla, la CI falla y se repite. | Bucle sin supervisión (con A4b) |
+ | A11 | ~~Triple de Linux de la CI.~~ Resuelta: `x86_64-unknown-linux-gnu` (§4.3). | Entorno (bloque 2) |
+ | A12 | Rango máximo de las medidas (ancho del entero). | Validador |
+ | A13 | Otras reglas de dominio de C9 para la v1 (p. ej. pieza mínima cortable, veta), cada una con valor neutro. | Validador |
+diff --git a/judge/EXCEPCIONES.md b/judge/EXCEPCIONES.md
+new file mode 100644
+index 0000000..d2f2966
+--- /dev/null
++++ b/judge/EXCEPCIONES.md
+@@ -0,0 +1,5 @@
++# Excepciones a los lints (SPEC.md §1.4)
++
++Cada `#[allow]` o `#[expect]` fuera de los tests, aprobado por Edu. Una línea por atributo, con el formato que da el mensaje de rechazo del pre-receive: guion, ruta, dos puntos y el atributo en una sola línea.
++
++Ninguna todavía.
+diff --git a/judge/ejecutor/NOTAS.md b/judge/ejecutor/NOTAS.md
+index cab93f0..aec2c6b 100644
+--- a/judge/ejecutor/NOTAS.md
++++ b/judge/ejecutor/NOTAS.md
+@@ -41,7 +41,7 @@ Argumentos comunes del ejecutor: `--solver`, `--validador-a`, `--validador-b`, `
+ - **Muestra `--fast`:** una instancia por clase y variante (40). Para la clase c y la variante v (0–3 en el orden de arriba), la instancia j = (agente + 13·c + 29·v) mod 50 del grupo de la clase (tamaño `TAMANOS[j / 10]`, índice `j mod 10 + 1`). Dos agentes que difieren módulo 50 no comparten ningún par (instancia, variante); los agentes 0–49 cubren las 2000. Sin `AGENT_ID`, la muestra 0. `AGENT_ID=1,2,3` ejecuta la unión (para la CI).
+ - **Margen del ejecutor (O13):** max(200 ms, 10 % del límite). Al llegar a límite + margen se mata el grupo de procesos del solver.
+ - **Tiempo de CPU:** usuario + sistema del solver, medido con `times` de bash, que lo envuelve. Va en el JSON de cada modo. Igual que `getrusage`, solo cuenta los procesos que terminan y se esperan. Escapan los que el solver no espera o saca de su grupo de procesos (por ejemplo, con `setsid`) y, al menos en macOS, los hijos que espera antes de hacer `exec` (comprobado: un envoltorio de `dos_hilos` dio 9 ms de CPU con 1294 ms de reloj). Sin dependencias nuevas no se puede medir mejor. Lo cubre Clippy, que prohíbe crear hilos y procesos en el workspace del producto (`clippy.toml`, SPEC.md §2.4) y que ejecutan el hook `Stop`, la CI y el `pre-receive`. El solver del repositorio es el único que evalúan el juez oficial, el hook `Stop` y el `pre-receive`. Con `RETALL_SOLVER`, el agujero sigue abierto.
+-- **Envoltorio con `exec` (prueba manual, 2026-12-06):** un script que espera a `dos_hilos` y luego hace `exec` de `trivial`, con `RETALL_SOLVER` y `judge/fast.sh --variantes libre-fija`. En macOS (Darwin 25.2.0, arm64) dio 9 de 10 válidas, con 2–5 ms de CPU por unos 515 ms de reloj (el `dos_hilos` de entonces ocupaba dos hilos 500 ms, unos 1000 ms de CPU; hoy ocupa un hilo por núcleo hasta que la CPU supera al reloj en 500 ms): ni `HILOS` ni los procesos vivos lo detectan. La décima superó límite + margen en la primera ejecución. En Linux (contenedor y CI): pendiente.
++- **Envoltorio con `exec` (prueba manual, 2026-12-06):** un script que espera a `dos_hilos` y luego hace `exec` de `trivial`, con `RETALL_SOLVER` y `judge/fast.sh --variantes libre-fija`. En macOS (Darwin 25.2.0, arm64) dio 9 de 10 válidas, con 2–5 ms de CPU por unos 515 ms de reloj (el `dos_hilos` de entonces ocupaba dos hilos 500 ms, unos 1000 ms de CPU; hoy ocupa un hilo por núcleo hasta que la CPU supera al reloj en 500 ms): ni `HILOS` ni los procesos vivos lo detectan. La décima superó límite + margen en la primera ejecución. En Linux (contenedor, aarch64, 2026-12-23) sí se detecta: 10 de 10 con `HILOS`, unos 600 ms de CPU por 60 ms de reloj. En la CI (x86_64): sin probar.
+ - **Procesos vivos:** el ejecutor lanza `kill -s KILL -- -<pid>` cuando el solver termina, después de recogerlo con `try_wait`. Si en ese intervalo el grupo está vacío y su PID se reutiliza para el líder de un grupo nuevo, saldría un falso `HILOS` y se mataría un proceso ajeno. Exige dar la vuelta a todo el espacio de PID, así que es despreciable mientras las instancias se ejecuten en secuencia; hay que revisarlo si se paraleliza el juez. Si no se puede ejecutar `kill`, es un fallo del juez.
+ - **Salvaguarda de la no regresión:** 300 s por instancia. Superarla cuenta como inválida.
+ - **Límite de cada validador:** 600 s por invocación. Superarlo es un fallo del juez.

@@ -1,0 +1,174 @@
+#!/bin/bash
+# Guardián del repositorio compartido (docs/METODO.md 5.4; SPEC.md §2.2, §2.6 y §4.1).
+# Rechaza un push si:
+#   - trae commits de agente-* mientras exista el archivo BLOQUEADO en la raíz de este
+#     repositorio (lo crea y lo borra Edu; SPEC.md O5);
+#   - un commit de agente-* toca archivos protegidos o las secciones [workspace.lints]
+#     o [profile.*] de Cargo.toml;
+#   - el código no cumple la política del workspace (lista blanca, [lints], EXCEPCIONES)
+#     o Clippy falla;
+#   - alguna instancia empeora (guarda los resultados por commit para no recalcularlos).
+#
+# La CI reutiliza dos de las comprobaciones, desde la raíz del repositorio y sin mirar BLOQUEADO:
+#   judge-hooks/pre-receive --politica             política sobre la carpeta actual
+#   judge-hooks/pre-receive --commits <commit>...  archivos y secciones protegidos
+#
+# Necesita bash, git, cargo, jq y perl.
+
+set -o pipefail
+
+# Variables con las que el juez usaría otra muestra u otro solver, o cargo y Clippy otra configuración.
+unset AGENT_ID RETALL_SOLVER CLIPPY_CONF_DIR RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_TARGET_DIR
+
+PROTEGIDAS='^(judge|judge-hooks|\.claude|\.github/workflows|\.devcontainer)/|^(SPEC\.md|rust-toolchain\.toml)$|(^|/)\.?clippy\.toml$|(^|/)\.cargo/'
+
+rechaza() { echo "RECHAZADO: $1" >&2; exit 1; }
+
+# Rutas protegidas en una lista separada por nulos. -i: en macOS, Judge/ es judge/.
+protegidas() { tr '\0' '\n' | grep -iE "$PROTEGIDAS"; }
+
+# Líneas de Cargo.toml (del commit $1) que fijan lints o perfiles, sin comentarios.
+secciones() {
+  git show "$1:Cargo.toml" 2>/dev/null | perl -ne '
+    s/#.*//; s/\s+$//; next if $_ eq "";
+    my $marca = /\b(lints|profile)\b|\\u/i;
+    $dentro = $marca if /^\s*\[/;
+    print "$_\n" if $dentro || $marca;'
+}
+
+# Commits de agentes: ni archivos ni secciones protegidos. En un commit de merge
+# cuenta lo que no viene de ninguno de sus padres (-c).
+comprobar_commits() {
+  local c p a rutas ok
+  for c in "$@"; do
+    a=$(git log -1 --format=%an "$c") || rechaza "no se puede leer $c"
+    [[ "$a" == agente-* ]] || continue
+    rutas=$(git diff-tree --root --no-commit-id --name-only -r -c -z "$c" | protegidas)
+    [ -z "$rutas" ] || rechaza "$a modifica archivos protegidos en $c: $(echo $rutas)"
+    ok=
+    for p in $(git log -1 --format=%P "$c"); do
+      [ "$(secciones "$c")" = "$(secciones "$p")" ] && ok=1
+    done
+    [ -n "$ok" ] || rechaza "$a modifica [workspace.lints] o [profile.*] de Cargo.toml en $c"
+  done
+}
+
+# Lee de stdin una lista de .rs separada por nulos y escribe cada #[allow]/#[expect] como
+# "- <ruta>: <atributo>", con "!" delante si no tiene reason. No cuentan los de comentarios,
+# cadenas y elementos #[cfg(test)].
+atributos() {
+  perl -CSD -e '
+    my @f = do { local $/ = "\0"; map { chomp; s{^\./}{}r } <STDIN> };
+    for my $f (@f) {
+      open(my $h, "<", $f) or die "$f: $!"; local $/; my $o = <$h>; close $h;
+      my $m = $o;
+      $m =~ s{
+          (?<![A-Za-z0-9_])[bc]?r(\#*)".*?"\g1
+        | "(?:\\.|[^"\\])*"
+        | \x27(?:\\[^\n][^\x27\n]*|[^\\\x27\n])\x27
+        | //[^\n]*
+        | (?<bc>/\*(?:(?>[^/*]+)|\*(?!/)|/(?!\*)|(?&bc))*\*/)
+      }{" " x length($&)}gsex;
+      $m =~ s{\#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\][^;\{]*(?:;|(?<ll>\{(?:(?>[^\{\}]+)|(?&ll))*\}))}{" " x length($&)}gse;
+      while ($m =~ /\#\s*!?\s*(\[(?:(?>[^\[\]]+)|(?1))*\])/g) {
+        my ($i, $l, $t) = ($-[0], length($&), $1);
+        next unless $t =~ /\b(?:allow|expect)\s*\(/;
+        my $a = substr($o, $i, $l); $a =~ s/\s+/ /g;
+        print(($t =~ /\breason\s*=/ ? "" : "!"), "- $f: $a\n");
+      }
+    }'
+}
+
+# Política del workspace sobre la carpeta actual (el árbol de un commit).
+politica() {
+  local meta fuera m lista sin
+  meta=$(cargo metadata --locked --no-deps --format-version 1) || rechaza "cargo metadata falla"
+
+  # SPEC.md §4.1: dependencias directas en la lista blanca, de crates.io o del propio workspace.
+  fuera=$(jq -r '
+    ["serde", "serde_json", "clap", "rand", "rand_chacha"] as $ok
+    | [.packages[].manifest_path | rtrimstr("/Cargo.toml")] as $miembros
+    | .packages[] | .name as $crate | .dependencies[] | .name as $n | .path as $p
+    | select(
+        if $p != null then ($miembros | index([$p])) == null
+        elif .source != "registry+https://github.com/rust-lang/crates.io-index" then true
+        elif $n == "proptest" then .kind != "dev"
+        else ($ok | index([$n])) == null end)
+    | "\($crate) -> \($n) (\(.kind // "normal"))"' <<<"$meta") || rechaza "jq falla"
+  [ -z "$fuera" ] || rechaza "dependencias directas fuera de la lista blanca: $fuera"
+
+  # Clippy no ve lo que generan un proc-macro o un build.rs (SPEC.md §2.4).
+  fuera=$(jq -r '.packages[] | .name as $crate | .targets[]
+    | select(.kind | any(. == "proc-macro" or . == "custom-build")) | "\($crate) (\(.kind[0]))"' <<<"$meta") || rechaza "jq falla"
+  [ -z "$fuera" ] || rechaza "el workspace no admite proc-macros ni build.rs: $fuera"
+
+  # Todo Cargo.toml es la raíz o un miembro, y cada miembro tiene solo [lints] workspace = true.
+  lista=$(jq -r '.workspace_root as $r | .packages[].manifest_path | ltrimstr($r + "/")' <<<"$meta") || rechaza "jq falla"
+  while IFS= read -r m; do
+    # Con cadenas de varias líneas no se pueden reconocer las secciones leyendo líneas.
+    ! grep -qE "\"\"\"|'''" "$m" || rechaza "$m usa cadenas de varias líneas"
+    if ! grep -qxF "$m" <<<"$lista"; then
+      [ "$m" = Cargo.toml ] || rechaza "$m no es miembro del workspace"
+      continue
+    fi
+    perl -ne 's/#.*//; s/\s+//g; next if $_ eq "";
+      if (/^\[/) { $d = $_ eq "[lints]"; next } $x .= "$_\n" if $d;
+      END { exit($x ne "workspace=true\n") }' "$m" || rechaza "$m debe tener [lints] con solo workspace = true"
+  done < <(find . \( -path ./target -o -path ./judge -o -path ./.git \) -prune -o -name Cargo.toml -print | sed 's|^\./||')
+
+  # SPEC.md §1.4: todo #[allow]/#[expect] fuera de los tests lleva reason y figura en judge/EXCEPCIONES.md.
+  lista=$(find . \( -path ./target -o -path ./judge -o -path ./.git -o -path './crates/*/tests' ! -path './crates/*/*/tests' \) -prune \
+    -o -name '*.rs' -print0 | atributos) || rechaza "no se pueden leer los .rs"
+  sin=$(grep '^!' <<<"$lista")
+  [ -z "$sin" ] || rechaza "#[allow]/#[expect] sin reason: ${sin//!- /}"
+  sin=$(comm -23 <(LC_ALL=C sort <<<"$lista") <(grep '^- ' judge/EXCEPCIONES.md 2>/dev/null | LC_ALL=C sort) | grep .)
+  [ -z "$sin" ] || rechaza "#[allow]/#[expect] que no figuran en judge/EXCEPCIONES.md: $sin"
+}
+
+case "${1:-}" in
+  --politica) politica; exit 0 ;;
+  --commits) shift; comprobar_commits "$@"; exit 0 ;;
+esac
+
+: "${RETALL_CLASS:?RETALL_CLASS no definida}"
+CACHE="$(pwd)/regression-cache"; mkdir -p "$CACHE"
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+
+# extraer <commit> <carpeta> [<ruta>]
+extraer() { rm -rf "${TMP:?}/$2"; mkdir "$TMP/$2" && git archive "$1" ${3:+"$3"} | tar -x -C "$TMP/$2"; }
+
+resultados() {
+  [ -f "$CACHE/$1.json" ] && return 0
+  extraer "$1" juez || return 1
+  ( cd "$TMP/juez" && judge/regression.sh "$TMP/$1.json" ) >&2; r=$?
+  # 1 = hay inválidas, pero el JSON vale; otro código es un fallo del juez y no se guarda.
+  [ "$r" -le 1 ] && [ -f "$TMP/$1.json" ] && cp "$TMP/$1.json" "$CACHE/$1.json.$$" && mv "$CACHE/$1.json.$$" "$CACHE/$1.json"
+}
+
+while read -r old new ref; do
+  [[ "$new" =~ ^0+$ ]] && continue
+  range="$old..$new"; [[ "$old" =~ ^0+$ ]] && range="$new"
+  commits=$(git rev-list "$range") || rechaza "no se puede leer $range"
+  if [ -f BLOQUEADO ]; then
+    # En una rama nueva cuentan solo los commits que el repositorio aún no tiene.
+    nuevos=$commits; [[ "$old" =~ ^0+$ ]] && nuevos=$(git rev-list "$new" --not --all)
+    for c in $nuevos; do
+      [[ "$(git log -1 --format=%an "$c")" != agente-* ]] || rechaza "push de agentes bloqueado hasta resolver una regresión (existe BLOQUEADO)"
+    done
+  fi
+  comprobar_commits $commits
+  # Un merge (o un push forzado) de un agente tampoco puede deshacer un cambio protegido ya aceptado.
+  if ! [[ "$old" =~ ^0+$ ]] && [ -z "$(git log --format=%an "$range" | grep -v '^agente-')" ]; then
+    rutas=$(git diff --name-only --no-renames -z "$old" "$new" | protegidas)
+    [ -z "$rutas" ] || rechaza "el push deshace cambios en archivos protegidos: $(echo $rutas)"
+    [ "$(secciones "$old")" = "$(secciones "$new")" ] || rechaza "el push deshace cambios en [workspace.lints] o [profile.*]"
+  fi
+  extraer "$new" nuevo || rechaza "no se puede extraer $new"
+  ( cd "$TMP/nuevo" && politica ) || exit 1
+  ( cd "$TMP/nuevo" && cargo clippy --locked --workspace --all-targets --quiet -- -D warnings ) >&2 || rechaza "Clippy falla en $new"
+  [[ "$old" =~ ^0+$ ]] && continue
+  resultados "$old" && resultados "$new" || rechaza "el juez no pudo ejecutarse"
+  extraer "$old" comparador judge || rechaza "no se puede extraer $old"
+  "$TMP/comparador/judge/compare.sh" "$CACHE/$old.json" "$CACHE/$new.json" >&2 || rechaza "regresión"
+done
+exit 0

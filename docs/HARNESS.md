@@ -1,0 +1,115 @@
+# Harness
+
+El bloque 5 de `docs/METODO.md`: el bucle de un agente y el repositorio compartido con su guardián.
+
+| Archivo | Qué hace |
+| - | - |
+| `AGENT_PROMPT.md` | Prompt de cada vuelta. Lleva la capa actual: cámbiala al cambiar de capa |
+| `run_agent.sh` | Bucle: `git pull`, una sesión de `claude -p`, una línea en `sesiones.jsonl`. Solo dentro del contenedor |
+| `PROGRESS.md`, `current_tasks/` | Estado del trabajo y tareas reclamadas. Los escriben los agentes |
+| `judge-hooks/pre-receive` | Guardián de `../retall-upstream.git`. Solo lo cambias tú |
+
+## Crear el repositorio compartido (en tu ordenador)
+
+Lee `propuesta-judge-hooks/pre-receive` y cópialo:
+
+```bash
+mkdir -p judge-hooks && cp propuesta-judge-hooks/pre-receive judge-hooks/pre-receive && chmod +x judge-hooks/pre-receive
+```
+
+Borra `propuesta-judge-hooks/` y haz commit. Después, con todo confirmado:
+
+```bash
+git clone --bare . ../retall-upstream.git
+cp judge-hooks/pre-receive ../retall-upstream.git/hooks/pre-receive
+chmod +x ../retall-upstream.git/hooks/pre-receive
+git -C ../retall-upstream.git config receive.denyNonFastForwards true
+```
+
+La última línea rechaza los push forzados, también los tuyos: un commit aceptado no se descarta, se revierte con `git revert`.
+
+Si cambias `judge-hooks/pre-receive`, repite el `cp` y el `chmod`: el repositorio compartido usa su copia.
+
+## Montaje en el contenedor
+
+`.devcontainer/devcontainer.json` monta `../retall-upstream.git` en `/upstream/retall.git`, con `hooks/` y `config` en solo lectura para que un agente no pueda cambiar ni desactivar el guardián. Tu carpeta del proyecto, en `/workspace`, también está en solo lectura. El repositorio compartido tiene que existir antes de crear el contenedor; si no, Docker falla al montarlo.
+
+Después de crearlo, vuelve a crear el contenedor:
+
+```bash
+devcontainer up --workspace-folder . --remove-existing-container
+```
+
+## Lanzar un agente (dentro del contenedor)
+
+El agente trabaja en su propio clon del repositorio compartido:
+
+```bash
+git clone /upstream/retall.git ~/retall && cd ~/retall
+AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh
+```
+
+Para pararlo al acabar la vuelta, `touch ~/retall/STOP`. Para volver a arrancar, borra `STOP`. El clon vive en el contenedor: se pierde al volver a crearlo, así que lo que no se haya subido también.
+
+Cada vuelta deja en `/logs` (`../retall-logs` en tu ordenador) el JSON de la sesión, su `.err` y una línea en `sesiones.jsonl`.
+
+## Subir y bajar tus cambios (en tu ordenador)
+
+Los agentes suben a `../retall-upstream.git`, nunca a GitHub.
+
+```bash
+git pull ../retall-upstream.git main
+RETALL_CLASS="$PWD/judge/datos/instancias/CLASS" git push ../retall-upstream.git main
+```
+
+El guardián necesita `RETALL_CLASS`, con una ruta absoluta. En el contenedor ya está definida.
+
+Tú subes a GitHub cuando apruebas. Antes, con tus cambios confirmados, revisa lo que cambia en los archivos protegidos:
+
+```bash
+git fetch origin
+git diff origin/main..HEAD -- judge judge-hooks .claude .github .devcontainer SPEC.md rust-toolchain.toml clippy.toml Cargo.toml
+```
+
+Todo lo que salga tiene que ser un cambio tuyo o que hayas aprobado. En `Cargo.toml`, los agentes pueden cambiar todo menos `[workspace.lints]` y `[profile.*]`.
+
+## Bloquear los push de agentes (`BLOQUEADO`)
+
+**Cuándo.** La CI detecta una regresión que el guardián había aceptado (SPEC.md, O5).
+
+**Cómo.** En tu ordenador, crea el archivo en la raíz del repositorio compartido y para el bucle de cada contenedor:
+
+```bash
+touch ../retall-upstream.git/BLOQUEADO
+devcontainer exec --workspace-folder . touch /home/agente/retall/STOP
+```
+
+`STOP` no corta la vuelta en curso: el bucle termina al acabarla.
+
+**Qué hace.** Mientras exista `BLOQUEADO`, el guardián rechaza todo push que traiga commits de `agente-*`. Los tuyos pasan, con las comprobaciones de siempre, así que puedes subir la corrección o la reversión. La CI no lo mira.
+
+**Cuándo se borra.** Cuando la regresión esté corregida o revertida y se sepa por qué pasó:
+
+```bash
+rm ../retall-upstream.git/BLOQUEADO
+devcontainer exec --workspace-folder . rm -f /home/agente/retall/STOP
+```
+
+Después vuelve a lanzar el bucle.
+
+## Qué rechaza el guardián
+
+- Cualquier push con commits de `agente-*` mientras exista `BLOQUEADO`.
+- Un commit de `agente-*` que toca archivos protegidos (SPEC.md §2.2) o las secciones `[workspace.lints]` o `[profile.*]` de `Cargo.toml`. También un merge o un push forzado de agentes que deshace un cambio protegido ya aceptado.
+- Una dependencia directa fuera de la lista blanca (SPEC.md §4.1).
+- Un crate sin `[lints]` con solo `workspace = true`, fuera del workspace, de tipo proc-macro o con `build.rs`.
+- Un `#[allow]` o `#[expect]` fuera de los tests que no lleve `reason` o no figure en `judge/EXCEPCIONES.md`. Cada entrada es una línea `- <ruta>: <atributo>`, con el atributo en una sola línea; el mensaje de rechazo la da ya escrita.
+- Un commit en el que Clippy falla.
+- Una instancia que empeora frente al commit anterior de la rama. Una rama nueva no tiene con qué compararse y no pasa esta comprobación.
+
+Los resultados del juez se guardan por commit en `../retall-upstream.git/regression-cache/`. El primer push calcula también el commit anterior, así que tarda el doble.
+
+## Límites
+
+- El guardián se ejecuta con el usuario de quien hace el push. Un agente que suba desde el contenedor podría falsificar el autor de un commit o la caché, cambiar las ramas del repositorio compartido o borrar `BLOQUEADO`. Evita errores, no ataques: por eso revisas el diff antes de subir a GitHub, y la CI recalcula la no regresión sin usar la caché.
+- `#[allow]` se busca en el texto de los `.rs`. No ve los que construye una macro.
