@@ -530,7 +530,7 @@ Añade primero `.devcontainer/.env` a `.gitignore`. Después guarda el token en 
 Sigue el bloque 4 de @docs/METODO.md. Prepara el contenido de .devcontainer/ según la documentación oficial de Claude Code (Development containers). Las reglas deny de 3.10 impiden escribir en .devcontainer/: deja los archivos en propuesta-devcontainer/, con las rutas internas pensadas para .devcontainer/, y no intentes saltarte el bloqueo; los copio yo.
 1. Imagen con el toolchain del proyecto (versión fijada como en el repo) y jq. Claude Code instalado con la feature ghcr.io/anthropics/devcontainer-features/claude-code.
 2. Usuario no root.
-3. Firewall a partir de init-firewall.sh del contenedor de referencia de anthropics/claude-code: permite solo la API de Anthropic, su autenticación y el registro de paquetes del lenguaje; nada más.
+3. Firewall a partir de init-firewall.sh del contenedor de referencia de anthropics/claude-code: permite solo la API de Anthropic, su autenticación y el registro de paquetes del lenguaje; nada más. Dale otro nombre y otra carpeta: la feature del punto 1 instala su propio /usr/local/bin/init-firewall.sh, más permisivo, y sobrescribiría el tuyo. sudo solo debe permitir ejecutar el tuyo.
 4. Volumen para ~/.claude y CLAUDE_CONFIG_DIR apuntando a él.
 5. Variables leídas de .devcontainer/.env (CLAUDE_CODE_OAUTH_TOKEN) y AGENT_ID con valor por defecto 1.
 6. Al arrancar, git config user.name "agente-$AGENT_ID".
@@ -550,7 +550,7 @@ Si la puerta obliga a corregir algo, se corrige en `propuesta-devcontainer/` y l
 **Puerta.** Dentro del contenedor:
 
 1. `claude -p "di hola"` responde.
-2. Los tests del proyecto pasan y `judge/fast.sh` se ejecuta con los datos del juez disponibles en el contenedor, sin ninguna línea `ERROR JUEZ` (si el producto aún no resuelve nada, sus soluciones pueden salir inválidas y el código ser 1).
+2. Los tests del proyecto y los del juez pasan y `judge/fast.sh` se ejecuta con los datos del juez disponibles en el contenedor, sin ninguna línea `ERROR JUEZ` (si el producto aún no resuelve nada, sus soluciones pueden salir inválidas y el código ser 1).
 3. `curl https://example.com` falla (firewall).
 4. `git config user.name` devuelve `agente-1`.
 
@@ -596,7 +596,7 @@ while [ ! -f STOP ]; do
   COMMIT=$(git rev-parse --short=6 HEAD); START=$(date +%s)
   LOG="$LOG_DIR/agente${AGENT_ID}_${COMMIT}_${START}.json"
   claude --dangerously-skip-permissions -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
-         --max-turns 100 --output-format json > "$LOG" 2>&1
+         --max-turns 100 --output-format json > "$LOG" 2> "${LOG%.json}.err"
   jq -c --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$(( $(date +%s) - START ))" \
      '{fecha: (now|todate), agente: $a, commit: $c, segundos: $s, coste_usd: .total_cost_usd, turnos: .num_turns, error: .is_error}' \
      "$LOG" >> "$LOG_DIR/sesiones.jsonl" 2>/dev/null \
