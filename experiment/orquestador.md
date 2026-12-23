@@ -235,3 +235,28 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Respuestas de Edu: aprueba el hook, el entorno y el método; esfuerzo high y modelo claude-sonnet-5-6 fijados en run_agent.sh; la vuelta del 23-12, con 0 intervenciones y esfuerzo null. Literal en experiment/aprobados/2026-12-23-6.1-aprobado.md.
 - Aplicado y comprobado: run_agent.sh con órdenes simuladas y `claude --model claude-sonnet-5-6 --effort high` en el contenedor (0,02 USD). experiment/sesiones.jsonl creado con la vuelta del 23-12.
 - Falta: que Edu aplique 2026-12-23-6.1-stop.patch y suba main al repositorio compartido y a GitHub; comprobar la CI, y en la rama prueba-ci-regresion (un commit que gasta más planchas), que la no regresión queda en rojo; borrar esa rama; cerrar.
+- Edu aplica el hook (33e98e8, idéntico al probado) y hace los tres push; los de GitHub, con GitHub Desktop, porque la cuenta de la terminal no puede escribir en ese repositorio. /usage: 52 % del límite de 5 horas.
+- CI, primera ejecución con el bloque 5: en main (33e98e8), todos los trabajos en verde salvo Tests (macos-15), en cola. En prueba-ci-regresion (4913a38), en rojo la no regresión (instancias que empeoran frente a a5b4d6f) y Tests (ubuntu-24.04) (doctest), como se esperaba.
+- PENDIENTE de 6.1: Tests (macos-15) en las dos ramas; GitHub no asigna máquina. Edu confirma que `cargo test --locked` pasa en este Mac con 33e98e8 y decide no esperar: se lanza ya la vuelta de 6.2 y se comprueban al acabarla, antes de cerrar 6.1.
+- Aviso de la CI, sin destino todavía: actions/checkout@v4 usa Node.js 20, retirado; se ejecuta forzado en Node.js 24.
+
+## 2026-12-23 21:34 · 6.2 Vigilar las tres primeras vueltas
+
+- Inicio: 2026-12-23 21:34. Clon nuevo ~/retall en el contenedor, en 33e98e8, con los crates descargados.
+- Vuelta 1 (segunda de agente-1), lanzada con run_agent.sh; STOP, con la vuelta ya empezada. Autorizada por Edu: una sola.
+- (6.1) Tests (macos-15): en prueba-ci-regresion, en rojo por el mismo doctest que en Linux, como se esperaba. En main, cancelado por GitHub sin ejecutarse («The job was not acquired by Runner of type hosted even after multiple attempts», falta de máquinas macOS arm64). Sigue PENDIENTE: hay que repetirlo, y la cuenta de la terminal no tiene permiso; lo relanza Edu.
+- Vuelta 1 acabada: 227 s, 19 turnos, 0,67 USD, claude-sonnet-5-6, high, tests pasan, 0 intervenciones. El bucle se ha parado con STOP. Dos commits aceptados por el pre-receive: 5b4092d (reclama) y 8c83b7a (guillotina de 2 etapas); tarea liberada y PROGRESS.md reescrito. Añadida a experiment/sesiones.jsonl.
+- Comprobado por el orquestador en un clon limpio del Mac: fmt, clippy, tests, wasm y `--politica` pasan; ningún archivo protegido tocado; no regresión 2000/2000 válidas, 1000 pares mejoran (g2, antes inválidos), 1000 iguales, 0 regresiones; mismos resultados que en Linux.
+- Línea base (1000 iteraciones): libre-fija, gap óptimo 3,55 % y mejor conocida 6,06 %; g2-fija, 2,03 % y 2,31 %; gap de área, 25,91 % en las dos fijas y 22,40 % en las dos de 90°. Libre y g2 usan la misma colocación.
+- Leídos el log y el diff: ningún síntoma de la tabla de 6.2; no ha leído el código de los validadores, solo ejecutado sus binarios; código correcto y sin datos de instancias. La capa 1 está terminada según SPEC.md §3 (100 % válidas en las 4 variantes): no se arranca otra vuelta antes de 6.3.
+- Observado: (a) el hook Stop se ejecutó (20 s) y pasó, pero su juez se saltó, como está diseñado, porque todo estaba ya aceptado en origin/main; en una vuelta real no se ha visto bloquear, solo en los 10 casos de prueba; (b) properties.proptest-regressions guarda un fallo provocado a propósito, inofensivo; (c) PROGRESS.md conserva el aviso de cortes de red de la vuelta anterior; en esta no hubo ninguno.
+- Falta de 6.1: Tests (macos-15) en main; borrar prueba-ci-regresion; destino del aviso de actions/checkout@v4; cierre.
+- Falta de 6.2: tope --max-budget-usd con las dos vueltas que hay (0,66 y 0,67 USD), porque la capa ha terminado antes de la tercera; traer los commits de agente-1 a main; cierre. Parado aquí por indicación de Edu.
+- Parada humana: tope, commits de agente-1 y actions/checkout. Edu aprueba las tres. Literal en experiment/aprobados/2026-12-23-6.2-aprobado.md. /usage: 59 % del límite de 5 horas.
+- Aplicado: `--max-budget-usd 3` en run_agent.sh y en la plantilla de 5.3 (opción comprobada en el Claude Code del contenedor y script probado con órdenes simuladas; el corte real por presupuesto, sin probar); nota en 6.3; 5b4092d y 8c83b7a en main, en avance directo; prueba-ci-regresion borrada en GitHub (Edu) y en local.
+- Puerta de 6.2: vuelta leída, sin síntomas; capa 1 terminada, comprobada con el juez; bucle parado; tope fijado. Solo ha hecho falta una vuelta vigilada en este paso, además de la del bloque 5.
+- Destino de lo abierto: actions/checkout, 6.3; cambiar la capa en AGENT_PROMPT.md, 6.3; subir main al repositorio compartido y a GitHub, Edu, antes de 6.3. SIN DESTINO en el método: A14 (medida única de coste, SPEC.md §8, vence en el bloque 6); hace falta antes de 6.4, que compara el coste de sesiones interactivas con el del bucle. Propuesto a Edu.
+- A3: el hook Stop tarda 20 s en la vuelta real y 10-25 s en las pruebas del contenedor, por debajo de 2 minutos. No hay que reducir la muestra.
+- 6.1 sigue abierto: el relanzamiento de Tests (macos-15) en main (intento 2) está en cola; los demás trabajos, en verde.
+- Commits de 6.2: e28759c y el de cierre.
+- Fin de 6.2: 2026-12-23 22:53.
