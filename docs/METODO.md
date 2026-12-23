@@ -283,7 +283,7 @@ done
 if [ -n "$(git diff HEAD --name-only -- crates/)$(git ls-files -o --exclude-standard -- crates/)" ]; then
   # Aquí, unset de las variables con las que el juez usaría otro solver.
   bash judge/fast.sh 1>&2 || falla "judge/fast.sh"
-  # No regresión sobre la muestra: se añade aquí en el bloque 6.1.
+  # No regresión sobre la muestra: se añade aquí en el bloque 6.1, que sustituye este if entero.
 fi
 echo "$fp" > .git/stop-ok
 exit 0
@@ -594,16 +594,22 @@ Trabajas sin supervisión en <proyecto>. SPEC.md es la definición de terminado.
 # Uso: AGENT_ID=1 LOG_DIR=/logs [PROMPT_FILE=roles/x.md] ./run_agent.sh
 set -u
 LOG_DIR="${LOG_DIR:-/logs}"; mkdir -p "$LOG_DIR"
+# Modelo y esfuerzo fijos: el modelo por defecto puede cambiar y las vueltas no serían comparables.
+MODELO="${MODELO:-<modelo>}"; ESFUERZO="${ESFUERZO:-high}"
 while [ ! -f STOP ]; do
   git pull --quiet --rebase || git rebase --abort
   COMMIT=$(git rev-parse --short=6 HEAD); START=$(date +%s)
   LOG="$LOG_DIR/agente${AGENT_ID}_${COMMIT}_${START}.json"
-  claude --dangerously-skip-permissions -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
+  claude --dangerously-skip-permissions --model "$MODELO" --effort "$ESFUERZO" \
+         -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
          --max-turns 100 --output-format json < /dev/null > "$LOG" 2> "${LOG%.json}.err"
-  { [ -s "$LOG" ] && jq -c --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$(( $(date +%s) - START ))" \
-     '{fecha: (now|todate), agente: $a, commit: $c, segundos: $s, coste_usd: .total_cost_usd, turnos: .num_turns, error: .is_error}' \
+  FECHA=$(date -u +%Y-%m-%dT%H:%M:%SZ); SEGUNDOS=$(( $(date +%s) - START ))
+  if <orden de los tests> > "${LOG%.json}.tests" 2>&1; then TESTS=pasan; else TESTS=fallan; fi
+  { [ -s "$LOG" ] && jq -c --arg f "$FECHA" --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$SEGUNDOS" \
+     --arg e "$ESFUERZO" --arg t "$TESTS" \
+     '{fecha: $f, agente: $a, commit: $c, segundos: $s, coste_usd: .total_cost_usd, turnos: .num_turns, error: .is_error, esfuerzo: $e, tests: $t}' \
      "$LOG" >> "$LOG_DIR/sesiones.jsonl" 2>/dev/null; } \
-  || echo "{\"agente\":\"$AGENT_ID\",\"commit\":\"$COMMIT\",\"error\":\"log no JSON\"}" >> "$LOG_DIR/sesiones.jsonl"
+  || echo "{\"fecha\":\"$FECHA\",\"agente\":\"$AGENT_ID\",\"commit\":\"$COMMIT\",\"segundos\":$SEGUNDOS,\"error\":\"log no JSON\",\"tests\":\"$TESTS\"}" >> "$LOG_DIR/sesiones.jsonl"
   sleep 30
 done
 ```
@@ -677,7 +683,7 @@ Después, dentro del contenedor, ejecuta una sola vez la línea `claude -p …` 
 
 **Ejecuta:** tú y un agente. **Produce:** la primera capa de `SPEC.md` §3 hecha por el sistema, umbrales calibrados y datos que dicen si el método aporta frente a trabajar sin él.
 
-**6.1 · Arrancar.** Antes, en tu ordenador, sustituye en `.claude/hooks/stop.sh` la línea `# No regresión sobre la muestra: se añade aquí en el bloque 6.1.` por el bloque de la no regresión sobre la muestra que te dé el Asesor, haz commit con tu nombre y súbelo al repositorio compartido (`git push ../<proyecto>-upstream.git`; si los datos del juez no están en git, con la variable que los localiza y ruta absoluta: en `retall`, `RETALL_CLASS="$PWD/judge/datos/instancias/CLASS" git push ../retall-upstream.git`). Desde aquí, el hook `Stop` no deja terminar el turno mientras la muestra tenga soluciones inválidas o empeore frente al último commit aceptado, salvo cuando se alcanza el tope de continuaciones seguidas de Claude Code. Después, dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`. Para pararlo: `touch STOP`. Antes de la primera vuelta, pide al Constructor un script que pase las líneas de `/logs/sesiones.jsonl` a `experiment/sesiones.jsonl` con los campos que `SPEC.md` pida para la bitácora. Si el producto aún no resuelve todas las variantes, dile al Asesor cuáles, para que el bloque del hook no exija las que faltan. La primera vez que subas a GitHub con la CI del bloque 5, comprueba que todos sus trabajos se ejecutan y, en una rama de prueba, que un commit que empeore una instancia deja en rojo la no regresión. Añade también a `AGENT_PROMPT.md`, como primera comprobación de cada vuelta: *«Si la capa actual ya está terminada, no busques más trabajo: crea el archivo STOP en la raíz de tu clon, anótalo en PROGRESS.md y acaba»*.
+**6.1 · Arrancar.** Antes, en tu ordenador, sustituye en `.claude/hooks/stop.sh` el `if` del juez del producto, que contiene la línea `# No regresión sobre la muestra`, por el bloque que te dé el Asesor (juez rápido y no regresión sobre la muestra, frente al último commit aceptado y también con los cambios ya confirmados, porque los agentes hacen commit antes de terminar), pruébalo en un clon desechable, haz commit con tu nombre y súbelo al repositorio compartido (`git push ../<proyecto>-upstream.git`; si los datos del juez no están en git, con la variable que los localiza y ruta absoluta: en `retall`, `RETALL_CLASS="$PWD/judge/datos/instancias/CLASS" git push ../retall-upstream.git`). Desde aquí, el hook `Stop` no deja terminar el turno mientras la muestra tenga soluciones inválidas en las variantes que el producto ya resuelve o empeore frente al último commit aceptado, salvo cuando se alcanza el tope de continuaciones seguidas de Claude Code. Después, dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`, con el modelo y el esfuerzo fijados en el propio script, para que las vueltas y la auditoría de 6.4 sean comparables. Para pararlo: `touch STOP`. Antes de la primera vuelta, pide al Constructor un script que pase las líneas de `/logs/sesiones.jsonl` a `experiment/sesiones.jsonl` con los campos que `SPEC.md` pida para la bitácora. Si el producto aún no resuelve todas las variantes, dile al Asesor cuáles, para que el bloque del hook no exija las que faltan y empiece a exigirlas solo cuando se implementen. La primera vez que subas a GitHub con la CI del bloque 5, comprueba que todos sus trabajos se ejecutan y, en una rama de prueba, que un commit que empeore una instancia deja en rojo la no regresión. Añade también a `AGENT_PROMPT.md`, como primera comprobación de cada vuelta: *«Si la capa actual ya está terminada, no busques más trabajo: crea el archivo STOP en la raíz de tu clon, anótalo en PROGRESS.md, haz commit y push, y acaba»*.
 
 **6.2 · Vigilar las tres primeras vueltas.** Hazlas de una en una: con la vuelta ya empezada, `touch STOP` en el clon del agente, y el bucle se para al acabarla; borra `STOP` para la siguiente. Lee cada log. Si ves un síntoma de la tabla, para el bucle, corrige donde indica y vuelve a arrancar. Corrige siempre el entorno, nunca al agente con un mensaje puntual. Con el coste de esas tres vueltas, fija en `run_agent.sh` un tope por vuelta (`--max-budget-usd`). Después puedes dejar el bucle seguido, pero solo hasta que la capa esté terminada según `SPEC.md` §3: compruébalo con el juez, para el bucle y no lo arranques otra vez hasta haber hecho 6.3 y cambiado la capa en `AGENT_PROMPT.md`. Si la capa se termina antes de la tercera vuelta, fija el tope con las que haya.
 
