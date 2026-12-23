@@ -266,3 +266,4 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Tests (macos-15) en main (33e98e8), intento 2: GitHub lo cancela otra vez a los 15 minutos sin asignar máquina («The job was not acquired by Runner of type hosted even after multiple attempts»). No se ha ejecutado ningún test, así que no es un fallo del código, pero Edu pidió cerrar solo en verde.
 - Falta solo eso: Tests (macos-15) en verde en main, en esta ejecución (51429850433) o en la del siguiente push de main, que contiene 33e98e8. Después, completar esta entrada con la hora de fin y hacer el commit de cierre. Todo lo demás de 6.1 está hecho y comprobado.
 - Pendiente de respuesta de Edu: frase sobre A14 en 6.4 de docs/METODO.md.
+- Edu aprueba la frase de A14 en 6.4 y añade al principio de 6.3 un texto sobre A5, que tampoco tenía destino. Literal en experiment/aprobados/2026-12-23-6.2-aprobado-2.md. Aplicado. De 6.1 solo falta Tests (macos-15) en verde; 6.3, sin empezar.
