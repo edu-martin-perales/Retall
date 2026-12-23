@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc b5a487ca27ed6e7bd49fd9daa80156064b5579971cb237fcfa70499ff04244a8 # shrinks to (w, h, order) = (45, 41, Order { margins: Margins { left: Length(0), right: Length(0), bottom: Length(0), top: Length(0) }, kerf: Length(0), cut: Guillotine2, pieces: [PieceType { width: Length(1), height: Length(1), quantity: 2, rotation: Fixed }], usable_width: Length(45), usable_height: Length(41) })

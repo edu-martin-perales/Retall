@@ -17,11 +17,51 @@ pub struct Placement {
     pub rotated: bool,
 }
 
+/// Orientación de los cortes de un nodo del árbol de corte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CutDirection {
+    /// Líneas de `y` constante: las partes se suceden en `y`.
+    Horizontal,
+    /// Líneas de `x` constante: las partes se suceden en `x`.
+    Vertical,
+}
+
+/// Nodo del árbol de corte de una plancha. La raíz es el área útil.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CutNode {
+    /// Región dividida por cortes paralelos de lado a lado, separados por el
+    /// kerf.
+    Split {
+        /// Orientación de los cortes.
+        cuts: CutDirection,
+        /// Partes, en orden creciente de coordenada.
+        parts: Vec<CutPart>,
+    },
+    /// Región de la que sale una pieza: índice en [`Sheet::placements`]. La
+    /// pieza se apoya en el inicio de la región.
+    Piece(usize),
+    /// Región sin pieza.
+    Waste,
+}
+
+/// Una de las partes en que se divide una región.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CutPart {
+    /// Inicio en el eje que delimitan los cortes, en coordenadas de la plancha.
+    pub start: Length,
+    /// Fin en ese eje.
+    pub end: Length,
+    /// Qué se hace con la parte; en el otro eje ocupa toda la región.
+    pub node: CutNode,
+}
+
 /// Una plancha cortada.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Sheet {
     /// Piezas de la plancha.
     pub placements: Vec<Placement>,
+    /// Árbol de corte; solo con guillotina.
+    pub cut_tree: Option<CutNode>,
 }
 
 /// Plan de corte de un pedido.

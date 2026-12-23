@@ -1,6 +1,8 @@
 //! JSON de pedido y de solución (`judge/FORMATO.md` §2 y §3).
 
-use retall_core::{CutType, Length, Margins, Order, PieceType, Rotation, Solution};
+use retall_core::{
+    CutDirection, CutNode, CutType, Length, Margins, Order, PieceType, Rotation, Solution,
+};
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::value::RawValue;
@@ -166,6 +168,53 @@ struct SolutionDto<'a> {
 #[derive(Serialize)]
 struct PlanDto<'a> {
     colocaciones: Vec<PlacementDto<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    arbol: Option<NodeDto>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "tipo")]
+enum NodeDto {
+    #[serde(rename = "corte")]
+    Split {
+        cortes: &'static str,
+        hijos: Vec<ChildDto>,
+    },
+    #[serde(rename = "pieza")]
+    Piece { colocacion: usize },
+    #[serde(rename = "desperdicio")]
+    Waste,
+}
+
+#[derive(Serialize)]
+struct ChildDto {
+    desde: u32,
+    hasta: u32,
+    #[serde(flatten)]
+    nodo: NodeDto,
+}
+
+fn node_dto(node: &CutNode) -> NodeDto {
+    match node {
+        CutNode::Split { cuts, parts } => NodeDto::Split {
+            cortes: match cuts {
+                CutDirection::Horizontal => "horizontales",
+                CutDirection::Vertical => "verticales",
+            },
+            hijos: parts
+                .iter()
+                .map(|part| ChildDto {
+                    desde: part.start.0,
+                    hasta: part.end.0,
+                    nodo: node_dto(&part.node),
+                })
+                .collect(),
+        },
+        CutNode::Piece(colocacion) => NodeDto::Piece {
+            colocacion: *colocacion,
+        },
+        CutNode::Waste => NodeDto::Waste,
+    }
 }
 
 #[derive(Serialize)]
@@ -201,6 +250,7 @@ pub(crate) fn write_solution(
                     girada: p.rotated,
                 })
                 .collect(),
+            arbol: sheet.cut_tree.as_ref().map(node_dto),
         })
         .collect();
     serde_json::to_string(&SolutionDto {
@@ -233,6 +283,26 @@ mod tests {
         assert_eq!(
             write_solution(&named, &solution).unwrap(),
             r#"{"formato":"retall-solucion/1","pedido":"t","planchas":[{"colocaciones":[{"pieza":"A","x":1,"y":3,"girada":false},{"pieza":"A","x":11,"y":3,"girada":false}]}],"aprovechamiento":{"num":400,"den":4171}}"#
+        );
+    }
+
+    #[test]
+    fn writes_the_cut_tree_of_a_guillotine_order() {
+        let named = read_order(&ORDER.replace("libre", "g2")).unwrap();
+        let solution = retall_core::solve(&named.order).unwrap();
+        assert_eq!(
+            write_solution(&named, &solution).unwrap(),
+            concat!(
+                r#"{"formato":"retall-solucion/1","pedido":"t","planchas":[{"colocaciones":["#,
+                r#"{"pieza":"A","x":1,"y":3,"girada":false},{"pieza":"A","x":11,"y":3,"girada":false}],"#,
+                r#""arbol":{"tipo":"corte","cortes":"horizontales","hijos":["#,
+                r#"{"desde":3,"hasta":23,"tipo":"corte","cortes":"verticales","hijos":["#,
+                r#"{"desde":1,"hasta":11,"tipo":"pieza","colocacion":0},"#,
+                r#"{"desde":11,"hasta":21,"tipo":"pieza","colocacion":1},"#,
+                r#"{"desde":21,"hasta":98,"tipo":"desperdicio"}]},"#,
+                r#"{"desde":23,"hasta":46,"tipo":"desperdicio"}]}}],"#,
+                r#""aprovechamiento":{"num":400,"den":4171}}"#
+            )
         );
     }
 
