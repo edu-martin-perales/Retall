@@ -308,3 +308,4 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Parada humana: umbrales, método y borrado del programa de la prueba.
 - Respuestas de Edu: aprueba los umbrales y el método, y borrar el programa de la prueba y sus soluciones. Literal en experiment/aprobados/2026-12-23-6.3-aprobado-2.md. Aplicado metodo-2.patch.
 - Falta: que Edu aplique protegidos-2.patch y suba main al repositorio compartido y a GitHub; comprobar la CI (CODIGO_MAX 0, sin aviso de Node.js, Tests (macos-15) para 6.1); /usage; cierre.
+- Borrados el programa de la prueba, sus soluciones y logs, y los clones y semillas de ensayo del scratchpad. Su código solo queda en la transcripción local de la sesión, que no se monta en el contenedor.
