@@ -79,10 +79,11 @@ El orquestador te lo pregunta en la misma terminal.
 ```json
 "env": { "BASH_DEFAULT_TIMEOUT_MS": "600000", "BASH_MAX_TIMEOUT_MS": "3600000" },
 "permissions": {
-  "allow": ["Bash(cargo *)", "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git add *)", "Bash(git commit *)", "Bash(judge/*)"],
-  "deny": ["Bash(git push*)"]
+  "allow": ["Bash(cargo *)", "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git add *)", "Bash(git commit *)", "Bash(judge/*)"]
 }
 ```
+
+Pon `"permissions": { "deny": ["Bash(git push*)"] }` en `.claude/settings.local.json`, que no está en git: las reglas deny valen también con `--dangerously-skip-permissions`, y en `settings.json` impedirían a los agentes del bloque 5 subir su trabajo.
 
 **Arrancar.** En la terminal, en la carpeta del proyecto:
 
@@ -566,9 +567,10 @@ Commit (sin el `.env`).
 Sigue el bloque 5 de @docs/METODO.md.
 1. Crea AGENT_PROMPT.md a partir de la plantilla de 5.2, adaptando la capa de trabajo actual según SPEC.md §3.
 2. Crea run_agent.sh a partir de 5.3 y añade agent_logs/ y STOP a .gitignore. Crea current_tasks/.gitkeep y un PROGRESS.md inicial.
-3. Prepara el pre-receive a partir de 5.4. Su sitio es judge-hooks/pre-receive, fuera de judge/, y solo lo cambio yo: las reglas deny de 3.10 impiden escribir ahí. Déjalo en propuesta-judge-hooks/pre-receive y no intentes saltarte el bloqueo; lo copio yo (5.5).
+3. Prepara el pre-receive a partir de 5.4. Su sitio es judge-hooks/pre-receive, fuera de judge/, y solo lo cambio yo: las reglas deny de 3.10 impiden escribir ahí. Déjalo en propuesta-judge-hooks/pre-receive y no intentes saltarte el bloqueo; lo copio yo (5.5). Añade lo que SPEC.md exige comprobar en cada push y la plantilla no comprueba, y haz que vea también los merges de agentes que tocan o deshacen archivos protegidos.
 4. Escribe en docs/HARNESS.md los comandos de 5.5 para crear el repositorio compartido.
 5. Resuelve los pendientes que la bitácora remite a este bloque (en retall, la sección «Pendiente» de experiment/aprobados/2026-12-06-3.8-aprobado-cpu.md). Si alguno exige cambiar un archivo protegido, dame el texto exacto. Di cómo queda cada uno.
+6. Si SPEC.md tiene cuestiones abiertas que vencen antes del bucle sin supervisión (por ejemplo, qué comprueban el pre-receive y la CI), no las decidas: enuméralas. Las resuelve el Asesor, con segunda opinión, antes de 5.5.
 Después, prueba el pre-receive: un commit con autor agente-1 que toque judge/ y otro que empeore una instancia deben ser rechazados. Enséñame la salida.
 ```
 
@@ -598,9 +600,9 @@ while [ ! -f STOP ]; do
   LOG="$LOG_DIR/agente${AGENT_ID}_${COMMIT}_${START}.json"
   claude --dangerously-skip-permissions -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
          --max-turns 100 --output-format json > "$LOG" 2> "${LOG%.json}.err"
-  jq -c --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$(( $(date +%s) - START ))" \
+  { [ -s "$LOG" ] && jq -c --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$(( $(date +%s) - START ))" \
      '{fecha: (now|todate), agente: $a, commit: $c, segundos: $s, coste_usd: .total_cost_usd, turnos: .num_turns, error: .is_error}' \
-     "$LOG" >> "$LOG_DIR/sesiones.jsonl" 2>/dev/null \
+     "$LOG" >> "$LOG_DIR/sesiones.jsonl" 2>/dev/null; } \
   || echo "{\"agente\":\"$AGENT_ID\",\"commit\":\"$COMMIT\",\"error\":\"log no JSON\"}" >> "$LOG_DIR/sesiones.jsonl"
   sleep 30
 done
@@ -625,6 +627,9 @@ while read old new ref; do
   range="$old..$new"; [[ "$old" =~ ^0+$ ]] && range="$new"
   for c in $(git rev-list "$range"); do
     a=$(git log -1 --format=%an "$c")
+    if [[ "$a" == agente-* ]] && [ -f BLOQUEADO ]; then
+      echo "RECHAZADO: push de agentes bloqueado hasta resolver una regresión" >&2; exit 1
+    fi
     if [[ "$a" == agente-* ]] && git diff-tree --no-commit-id --name-only -r "$c" | grep -qE '^(judge|judge-hooks|\.claude|\.github/workflows|\.devcontainer)/|^(SPEC\.md|rust-toolchain\.toml)$|(^|/)\.?clippy\.toml$|(^|/)\.cargo/'; then
       echo "RECHAZADO: $a modifica archivos protegidos en $c" >&2; exit 1
     fi
@@ -654,9 +659,10 @@ Borra `propuesta-judge-hooks/` y haz commit. Después crea el repositorio compar
 git clone --bare . ../<proyecto>-upstream.git
 cp judge-hooks/pre-receive ../<proyecto>-upstream.git/hooks/pre-receive
 chmod +x ../<proyecto>-upstream.git/hooks/pre-receive
+git -C ../<proyecto>-upstream.git config receive.denyNonFastForwards true
 ```
 
-Añade a `.devcontainer/devcontainer.json` el montaje de `../<proyecto>-upstream.git` (el Constructor te da el texto exacto y lo aplicas tú, como en 4.3) y vuelve a crear el contenedor. El contenedor clona de ahí; los agentes hacen push a ese repositorio, nunca a GitHub. Tú subes a GitHub cuando apruebas.
+Añade a `.devcontainer/devcontainer.json` el montaje de `../<proyecto>-upstream.git`, con `hooks/` y `config` en solo lectura, y pon en solo lectura el de tu carpeta del proyecto: los agentes trabajan en su propio clon y no deben poder cambiar archivos que se ejecutan en tu ordenador (el Constructor te da el texto exacto y lo aplicas tú, como en 4.3) y vuelve a crear el contenedor. El contenedor clona de ahí; los agentes hacen push a ese repositorio, nunca a GitHub. Tú subes a GitHub cuando apruebas.
 
 **Puerta.** Primero, las protecciones. Dentro del contenedor, en un clon desechable que no esté marcado como carpeta de confianza y con las opciones de 5.3 (`claude --dangerously-skip-permissions -p`), comprueba que:
 
@@ -671,9 +677,9 @@ Después, dentro del contenedor, ejecuta una sola vez la línea `claude -p …` 
 
 **Ejecuta:** tú y un agente. **Produce:** la primera capa de `SPEC.md` §3 hecha por el sistema, umbrales calibrados y datos que dicen si el método aporta frente a trabajar sin él.
 
-**6.1 · Arrancar.** Antes, en tu ordenador, sustituye en `.claude/hooks/stop.sh` la línea `# No regresión sobre la muestra: se añade aquí en el bloque 6.1.` por el bloque de la no regresión sobre la muestra que te dé el Asesor, haz commit con tu nombre y súbelo al repositorio compartido (`git push ../<proyecto>-upstream.git`). Desde aquí, el hook `Stop` no deja terminar el turno mientras la muestra tenga soluciones inválidas o empeore frente al último commit aceptado, salvo cuando se alcanza el tope de continuaciones seguidas de Claude Code. Después, dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`. Para pararlo: `touch STOP`.
+**6.1 · Arrancar.** Antes, en tu ordenador, sustituye en `.claude/hooks/stop.sh` la línea `# No regresión sobre la muestra: se añade aquí en el bloque 6.1.` por el bloque de la no regresión sobre la muestra que te dé el Asesor, haz commit con tu nombre y súbelo al repositorio compartido (`git push ../<proyecto>-upstream.git`; si los datos del juez no están en git, con la variable que los localiza y ruta absoluta: en `retall`, `RETALL_CLASS="$PWD/judge/datos/instancias/CLASS" git push ../retall-upstream.git`). Desde aquí, el hook `Stop` no deja terminar el turno mientras la muestra tenga soluciones inválidas o empeore frente al último commit aceptado, salvo cuando se alcanza el tope de continuaciones seguidas de Claude Code. Después, dentro del contenedor: `AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh`. Para pararlo: `touch STOP`. Antes de la primera vuelta, pide al Constructor un script que pase las líneas de `/logs/sesiones.jsonl` a `experiment/sesiones.jsonl` con los campos que `SPEC.md` pida para la bitácora.
 
-**6.2 · Vigilar las tres primeras vueltas.** Lee cada log. Si ves un síntoma de la tabla, para el bucle, corrige donde indica y vuelve a arrancar. Corrige siempre el entorno, nunca al agente con un mensaje puntual.
+**6.2 · Vigilar las tres primeras vueltas.** Lee cada log. Si ves un síntoma de la tabla, para el bucle, corrige donde indica y vuelve a arrancar. Corrige siempre el entorno, nunca al agente con un mensaje puntual. Con el coste de esas tres vueltas, fija en `run_agent.sh` un tope por vuelta (`--max-budget-usd`).
 
 | Síntoma | Causa probable | Dónde se corrige |
 | --- | --- | --- |
@@ -692,7 +698,7 @@ Bloque 6: diagnostica este log con la tabla de modos de fallo. Dime qué cambiar
 <pega el log>
 ```
 
-**6.3 · Calibrar umbrales.** Cuando exista la línea base (la primera capa), ejecuta el juez oficial y pide al Constructor: *«Añade a SPEC.md los umbrales pendientes a partir de estos resultados de la línea base, proponiendo valores exigentes pero alcanzables, y cierra esa cuestión abierta»*. Revísalo con el Asesor y haz commit.
+**6.3 · Calibrar umbrales.** Cuando exista la línea base (la primera capa), ejecuta el juez oficial y pide al Constructor: *«Añade a SPEC.md los umbrales pendientes a partir de estos resultados de la línea base, proponiendo valores exigentes pero alcanzables, y cierra esa cuestión abierta»*. Revísalo con el Asesor y haz commit. En el mismo paso, fija el presupuesto de iteraciones de la no regresión midiendo un push completo al repositorio compartido, recalcula la caché del `pre-receive` y, si la primera capa ya da el 100 % de soluciones válidas, haz que la CI no admita ninguna inválida (en `retall`, `CODIGO_MAX: 0` en `.github/workflows/ci.yml`; lo aplicas tú). Valora también, con esa medida delante, dos formas de acortar el push: que el `pre-receive` reutilice el resultado del commit anterior si el nuevo no cambia nada que influya en él (en `retall`: `crates/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` y `judge/`), y que la no regresión se ejecute en paralelo.
 
 **6.4 · Auditar el método.** Misma capa de trabajo, condiciones distintas, cada una desde un clon limpio:
 
@@ -717,6 +723,7 @@ Sigue el bloque 7 de @docs/METODO.md.
 1. Amplía AGENT_PROMPT.md con una tabla AGENT_ID -> módulo del que es dueño, según la partición de SPEC.md §3. Cada agente solo edita su módulo; si necesita un cambio fuera, lo pide en PROGRESS.md.
 2. Crea en roles/ los prompts de los roles que pida SPEC.md o, si no pide ninguno, estos dos: roles/limpieza.md (elimina código duplicado sin cambiar resultados) y roles/critico.md (revisa el diseño con las Rust API Guidelines y las guías de Microsoft para IA, y deja propuestas en PROGRESS.md sin editar código). Usa la estructura de pasos de AGENT_PROMPT.md.
 3. Añade a docs/CONTENEDOR.md cómo arrancar N contenedores, cada uno con su AGENT_ID, su clon del repositorio compartido y, si es un rol, su PROMPT_FILE.
+4. Dame el texto exacto para que el juez rápido de la CI use la unión de las muestras de todos los agentes activos (en retall, AGENT_ID en .github/workflows/ci.yml); lo aplico yo.
 ```
 
 **7.2 · Arrancar.** Primero dos agentes. Añade el tercero o un rol solo si con dos el ritmo sube y las regresiones rechazadas no aumentan. Con muchos agentes, los bloqueos de tareas se convierten en el cuello de botella: no pases de 3 a 5.
