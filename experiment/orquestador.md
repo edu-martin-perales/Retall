@@ -319,3 +319,4 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Commits: c57c2ab, e238756, 9522182, e239ee7, 1002d15 y el de cierre.
 - /usage: 11 % tras el juez oficial y 27 % en la última parada, del límite de 5 horas.
 - Fin de 6.3: 2026-12-24 00:13.
+- Después del cierre: Edu da el texto para el principio de 7.2 (cambiar la capa en AGENT_PROMPT.md antes de arrancar). Aplicado; resuelve el pendiente con propuesta. Literal en experiment/aprobados/2026-12-24-6.3-metodo-7.2.md.
