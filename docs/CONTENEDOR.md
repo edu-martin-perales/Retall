@@ -85,11 +85,13 @@ Reconstruir la imagen después de cambiar `.devcontainer/` (por ejemplo, al subi
 devcontainer up --workspace-folder . --remove-existing-container --build-no-cache
 ```
 
-Si cargo deja de descargar crates porque el CDN de crates.io cambió de IP, refresca el firewall dentro del contenedor:
+El firewall fija en `/etc/hosts` las IP que permite, porque el DNS del CDN de crates.io alterna entre varias. Si las fijadas dejan de responder y cargo no descarga, vuelve a resolverlas dentro del contenedor:
 
 ```bash
 sudo /usr/local/sbin/retall-firewall.sh
 ```
+
+El script no abre el firewall mientras trabaja. Si falla, termina con error y el contenedor queda cerrado, con las reglas que ya tenía; vuelve a ejecutarlo cuando se resuelva la causa. Si no puede poner las reglas, corta la red del contenedor y lo dice: páralo con `docker stop` y arráncalo con `devcontainer up --workspace-folder .`, que conserva los clones.
 
 Parar y borrar el contenedor (el volumen de configuración se conserva; los clones de dentro, no):
 

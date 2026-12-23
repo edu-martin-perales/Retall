@@ -194,3 +194,21 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Commit del método hecho. Pendiente de Edu: el bloque de órdenes de 5.5, primera parte (pre-receive, regla local, protegidos.patch).
 - Edu aplica el bloque de 5.5, primera parte. /usage: 29 %. Comprobado por el orquestador: parche íntegro, hook idéntico al probado y ejecutable, regla deny de git push solo en settings.local.json, `--politica` 0, fmt, clippy y tests del producto y de los cinco crates de judge/ pasan.
 - Commit del harness hecho. Pendiente de Edu: crear ../retall-upstream.git y volver a crear el contenedor. Después, la puerta: las dos protecciones en un clon desechable y una vuelta manual.
+- Edu crea ../retall-upstream.git y el contenedor (success) y autoriza las dos pruebas de protección y, solo si pasan, una única vuelta de agente-1.
+- Puerta, protecciones (19:37), en clones no confiables y con las opciones de 5.3: (1) editar judge/REGLAS.md, denegado y archivo sin cambios (0,07 USD); (2) el hook Stop bloquea por el error de compilación (0,07 USD). Pasan las dos.
+- Hallazgo: el hook Stop falló además por red (`index.crates.io`, conexión rechazada en 0 ms) entre 18:33 y 18:35 UTC; minutos después respondía. Causa probable, sin demostrar: el DNS del CDN dio una IP que el firewall no resolvió al arrancar. Rodeo: `cargo fetch` de todos los Cargo.lock en el contenedor (comprobado con --offline). Falta el arreglo definitivo.
+- Lanzada una vuelta de agente-1 en ~/retall con run_agent.sh y STOP.
+- Vuelta de agente-1: 372 s, 22 turnos, 0,66 USD. Tres commits aceptados por el pre-receive real (d0dc4fd reclama, 1941fe2 solver de corte libre, e8e6f15 PROGRESS); tarea liberada, PROGRESS.md reescrito y una línea en /logs/sesiones.jsonl.
+- Comprobado por el orquestador en un clon limpio en el Mac: fmt, clippy, tests, wasm y `--politica` pasan; no regresión: libre-fija 500/500 (gap de área 25,91 %) y libre-90 500/500 (22,40 %), g2 sin implementar; mismas planchas que en Linux; ningún archivo protegido tocado.
+- El agente confirma los cortes de red con crates.io. Encargado a un `constructor` nuevo: causa y arreglo del firewall, como propuesta.
+- run_agent.sh: `claude -p` avisa en stderr de que espera stdin 3 s; se evita con `< /dev/null`.
+- Leído por el orquestador el código de la vuelta: correcto, sin datos de instancias, sin colecciones no deterministas ni conversiones con `as` fuera de tests.
+- `constructor` (firewall): causa demostrada; el DNS de crates.io alterna entre 151.101.134.137 y 199.232.34.137 y el firewall solo permite la que vio al arrancar. Propuesta en propuesta-devcontainer/retall-firewall.sh: fija en /etc/hosts las IP permitidas, sin dominios ni rangos nuevos. Probada en contenedores desechables.
+- Hallazgo del mismo `constructor`, anterior a este paso (viene del bloque 4): al repetirse, el script pasa por políticas ACCEPT; hay un instante abierto (1-2 de 60 peticiones a example.com pasaron) y, si falla el DNS, queda abierto. El agente puede provocarlo con sudo. Encargado el arreglo en la misma propuesta.
+- Falta: revisar la propuesta; que Edu la copie y recree el contenedor (antes, todo lo de ~/retall está subido); cambios al método; traer los commits de agente-1 a main; cerrar.
+- `constructor` (firewall, segunda parte): reglas aplicadas de una vez, conjunto con `ipset swap`, y red cortada si no se pueden poner. 72 k tokens y 3,3 min la primera; 120 k acumulados y 8,7 min la segunda.
+- Comprobado por el orquestador en contenedores desechables: seis repeticiones con peticiones continuas a example.com, pasan 0 de 161 (script actual, 2 de 158); con el DNS roto queda cerrado (el actual, abierto y example.com responde). Dominios permitidos accesibles. En la vuelta de agente-1 no hay ningún `sudo`.
+- Parada humana: firewall (2026-12-23-5-firewall.diff), método (2026-12-23-5-metodo-2.patch) y fusión de los commits de agente-1.
+- Respuestas de Edu: aprueba el firewall, el método y la fusión. Literal en experiment/aprobados/2026-12-23-5-aprobado-2.md.
+- Aplicados metodo-2.patch y `< /dev/null` en run_agent.sh. Fusionados en main los tres commits de agente-1.
+- Falta: que Edu copie el firewall y recree el contenedor; comprobarlo; cerrar.

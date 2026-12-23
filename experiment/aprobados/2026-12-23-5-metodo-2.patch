@@ -1,0 +1,22 @@
+diff --git a/docs/METODO.md b/docs/METODO.md
+index 654b82b..37dc9a2 100644
+--- a/docs/METODO.md
++++ b/docs/METODO.md
+@@ -531,7 +531,7 @@ Añade primero `.devcontainer/.env` a `.gitignore`. Después guarda el token en
+ Sigue el bloque 4 de @docs/METODO.md. Prepara el contenido de .devcontainer/ según la documentación oficial de Claude Code (Development containers). Las reglas deny de 3.10 impiden escribir en .devcontainer/: deja los archivos en propuesta-devcontainer/, con las rutas internas pensadas para .devcontainer/, y no intentes saltarte el bloqueo; los copio yo.
+ 1. Imagen con el toolchain del proyecto (versión fijada como en el repo) y jq. Claude Code instalado con la feature ghcr.io/anthropics/devcontainer-features/claude-code.
+ 2. Usuario no root.
+-3. Firewall a partir de init-firewall.sh del contenedor de referencia de anthropics/claude-code: permite solo la API de Anthropic, su autenticación y el registro de paquetes del lenguaje; nada más. Dale otro nombre y otra carpeta: la feature del punto 1 instala su propio /usr/local/bin/init-firewall.sh, más permisivo, y sobrescribiría el tuyo. sudo solo debe permitir ejecutar el tuyo.
++3. Firewall a partir de init-firewall.sh del contenedor de referencia de anthropics/claude-code: permite solo la API de Anthropic, su autenticación y el registro de paquetes del lenguaje; nada más. Dale otro nombre y otra carpeta: la feature del punto 1 instala su propio /usr/local/bin/init-firewall.sh, más permisivo, y sobrescribiría el tuyo. sudo solo debe permitir ejecutar el tuyo. Fija en /etc/hosts las IP que permite, porque el DNS de un CDN alterna entre varias. Como el agente puede volver a ejecutarlo, no debe abrir la red ni un instante, y si algo falla debe dejarla cerrada: pruébalo con peticiones continuas a un sitio no permitido y con el DNS roto.
+ 4. Volumen para ~/.claude y CLAUDE_CONFIG_DIR apuntando a él.
+ 5. Variables leídas de .devcontainer/.env (CLAUDE_CODE_OAUTH_TOKEN) y AGENT_ID con valor por defecto 1.
+ 6. Al arrancar, git config user.name "agente-$AGENT_ID".
+@@ -599,7 +599,7 @@ while [ ! -f STOP ]; do
+   COMMIT=$(git rev-parse --short=6 HEAD); START=$(date +%s)
+   LOG="$LOG_DIR/agente${AGENT_ID}_${COMMIT}_${START}.json"
+   claude --dangerously-skip-permissions -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
+-         --max-turns 100 --output-format json > "$LOG" 2> "${LOG%.json}.err"
++         --max-turns 100 --output-format json < /dev/null > "$LOG" 2> "${LOG%.json}.err"
+   { [ -s "$LOG" ] && jq -c --arg a "$AGENT_ID" --arg c "$COMMIT" --argjson s "$(( $(date +%s) - START ))" \
+      '{fecha: (now|todate), agente: $a, commit: $c, segundos: $s, coste_usd: .total_cost_usd, turnos: .num_turns, error: .is_error}' \
+      "$LOG" >> "$LOG_DIR/sesiones.jsonl" 2>/dev/null; } \
