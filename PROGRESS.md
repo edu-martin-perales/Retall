@@ -6,7 +6,7 @@ Capa actual: heurística constructiva, la línea base (SPEC.md §3).
 
 - CLI con el contrato del solver (`crates/cli`): lectura estricta del pedido y escritura de la solución.
 - `retall-core`: modelo (`Order`, `Solution`) y heurística por estantes (FFDH, `shelf.rs`) para corte libre, fija y de 90°. O(n log n); 100 000 piezas en menos de 0,1 s.
-- Muestra `--fast` 0: libre-fija 10/10 (gap de área 19,00 %), libre-90 10/10 (26,25 %).
+- Las 500 instancias (push de 1941fe2): libre-fija 500/500 (gap de área 25,91 %; 3,55 % en grupos óptimos, 6,06 % en mejor conocida), libre-90 500/500 (gap de área 22,40 %).
 - Tests de propiedades (`crates/core/tests/properties.rs`), solo de corte libre.
 - Juez terminado y congelado en `judge/`.
 
@@ -24,7 +24,7 @@ Nada.
 
 ## Problemas
 
-- libre-90 da más gap que libre-fija (girar las piezas para tumbarlas empeora FFDH). Es válido; mejorarlo es calidad.
+- Ninguno en las variantes implementadas. g2 da `SOLVER` (código de salida 1) hasta que se implemente.
 
 ## Para el humano
 
