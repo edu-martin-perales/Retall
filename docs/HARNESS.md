@@ -137,4 +137,5 @@ Los resultados del juez se guardan por commit en `../retall-upstream.git/regress
 ## Límites
 
 - El guardián se ejecuta con el usuario de quien hace el push. Un agente que suba desde el contenedor podría falsificar el autor de un commit o la caché, cambiar las ramas del repositorio compartido o borrar `BLOQUEADO`. Evita errores, no ataques: por eso revisas el diff antes de subir a GitHub, y la CI recalcula la no regresión sin usar la caché.
+- El juez oficial ejecuta el solver con tu usuario, así que un solver malicioso podría leer la semilla del conjunto de control (`~/.retall-control`, SPEC.md A9). Lo cubre la revisión del código antes de ejecutarlo, no los permisos.
 - `#[allow]` se busca en el texto de los `.rs`. No ve los que construye una macro.

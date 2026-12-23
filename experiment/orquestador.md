@@ -267,3 +267,24 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Falta solo eso: Tests (macos-15) en verde en main, en esta ejecución (51429850433) o en la del siguiente push de main, que contiene 33e98e8. Después, completar esta entrada con la hora de fin y hacer el commit de cierre. Todo lo demás de 6.1 está hecho y comprobado.
 - Pendiente de respuesta de Edu: frase sobre A14 en 6.4 de docs/METODO.md.
 - Edu aprueba la frase de A14 en 6.4 y añade al principio de 6.3 un texto sobre A5, que tampoco tenía destino. Literal en experiment/aprobados/2026-12-23-6.2-aprobado-2.md. Aplicado. De 6.1 solo falta Tests (macos-15) en verde; 6.3, sin empezar.
+
+## 2026-12-23 23:01 · 6.3 Calibrar umbrales
+
+- Inicio: 2026-12-23 23:01.
+- Al empezar: árbol limpio; hooks con 100755.
+- main (8a70db3) ya está subido por Edu al repositorio compartido y a GitHub; la CI de ese push (51447870188) está en marcha, con Tests (macos-15) en cola: de ella depende cerrar 6.1.
+- Medido por el orquestador en el Mac con 8a70db3: las 500 × 4 a 1 s (`judge/fast.sh` con AGENT_ID 0-49), 15,3 s en total, con 8,9 s de solver y 137 ms como máximo por caso; la no regresión, 14,7 s. 2000/2000 válidas y las mismas métricas que la línea base de 6.2. El solver ignora `--limite-ms` y `--iteraciones` (crates/cli/src/main.rs): no agota el tiempo y no itera.
+- Medido en el contenedor, ejecutando el pre-receive en una copia desechable del repositorio compartido (sin push), con un commit que cambia crates/core y el anterior en la caché: 19,6 s (política 1 s, Clippy 2 s, compilación del juez y no regresión 15 s). Copia borrada.
+- Consecuencias: la secuencia basta para A5; el presupuesto de A4a no se puede calibrar con un solver que no itera; no hace falta acortar el push todavía.
+- Lanzado `asesor` con A5, A9, A16, A4a, las dos formas de acortar el push y la CI.
+- `asesor` (A5, A9, A16, A4a, push y CI): secuencia; control de 10 por grupo con la semilla en ~/.retall-control, creada por Edu; A16 aplazada al cierre de la v1; presupuesto 1000, provisional hasta un solver que itere; no acortar el push todavía; CODIGO_MAX 0. 186 k tokens, 63 herramientas, 4,2 min. Literal en experiment/aprobados/2026-12-23-6.3-propuesta-asesor.md, SIN APROBAR.
+- Comprobado por el orquestador: todos los textos que sustituye aparecen una vez. La CI de 8a70db3 da RESULTADO OK, 2000/2000 en la no regresión y 40/40 en el juez rápido. actions/checkout: la versión vigente es v7 y usa Node.js 24.
+- Comprobado por programa: la tabla 5.2 (2LBP) de la tesis de Puchinger coincide con g2-fija.tsv en z y Opt en los 50 grupos (PDF con SHA-256 06e8634089e66c0cb1c68a8043cf94333e71938d06e3a7bc3b12de89da022d0e).
+- Lanzada la segunda opinión.
+- Segunda opinión: «CORREGIR». Lo principal: informe.txt podría revelar medidas del control en las líneas de error (`ctl_`); los umbrales deben llevar escrita su regla de cálculo para no reelegirlos conociendo al candidato; A5, A9 y parte de A4a sin destino en 6.4 y 7.2; margen del control fijado con la línea base. 235 k tokens, 39 herramientas, 2,8 min. Literal en experiment/aprobados/2026-12-23-6.3-segunda-opinion.md.
+- Textos finales (asesor más todas las correcciones), SIN APROBAR: experiment/aprobados/2026-12-23-6.3-protegidos.patch (SPEC.md, ci.yml y judge/datos/FUENTES.md; lo aplica Edu) y 2026-12-23-6.3-metodo.patch (METODO.md 6.3, 6.4, 7.2 y 8.1, y HARNESS.md). El orquestador añade al segundo dos frases: en 6.3, las demás cuestiones que vencen antes del primer juez oficial; en HARNESS.md, el riesgo de que el solver lea la semilla.
+- Ensayado en un clon desechable con una semilla de prueba y los parches aplicados: crear la semilla (no imprime el valor y no sobrescribe), permisos 700/600, y judge/oficial.sh completo con control de 10 por grupo: 71 s, 8000/8000 válidas, ninguna línea `ctl_` y la semilla no aparece en informe, resultados ni terminal. No es el juez oficial de la línea base: falta con la semilla real.
+- Parada humana: textos, conjunto de control y A16.
+- Respuestas de Edu: aprueba los dos parches, aplazar A16 al cierre de la v1 y guardar la tesis en ../retall-fuentes. Literal en experiment/aprobados/2026-12-23-6.3-aprobado.md.
+- Aplicado metodo.patch. Tesis guardada en ../retall-fuentes y anotada en su FUENTES.md.
+- Falta: que Edu aplique protegidos.patch, cree la semilla y la regla deny de usuario y ejecute el juez oficial (copia del informe en experiment/oficial-linea-base.txt); umbrales A6 (`constructor`, `asesor`, segunda opinión, aprobación); push de Edu y comprobar en la CI CODIGO_MAX 0 y que desaparece el aviso de Node.js; /usage; cierre.

@@ -1,0 +1,125 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index ea72dfb..3f3f3cc 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -15,7 +15,7 @@ jobs:
+     name: Formato, Clippy y lista blanca
+     runs-on: ubuntu-24.04
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@v7
+       - name: Toolchain de rust-toolchain.toml
+         run: rustup toolchain install
+       - name: Formato
+@@ -34,7 +34,7 @@ jobs:
+         os: [ubuntu-24.04, macos-15]
+     runs-on: ${{ matrix.os }}
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@v7
+       - name: Toolchain de rust-toolchain.toml
+         run: rustup toolchain install
+       - name: Compilar
+@@ -46,7 +46,7 @@ jobs:
+     name: retall-core para wasm32 (O11)
+     runs-on: ubuntu-24.04
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@v7
+       - name: Toolchain de rust-toolchain.toml
+         run: rustup toolchain install
+       - name: Compilar retall-core para wasm32-unknown-unknown
+@@ -56,7 +56,7 @@ jobs:
+     name: Rutas protegidas sin commits de agentes (3.10)
+     runs-on: ubuntu-24.04
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@v7
+         with:
+           fetch-depth: 0
+       - name: Ningún commit de agente-* toca rutas protegidas (pre-receive de 5.4)
+@@ -98,7 +98,7 @@ jobs:
+     name: Crates del juez (workspace propio)
+     runs-on: ubuntu-24.04
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@v7
+       - name: Toolchain de rust-toolchain.toml
+         run: rustup toolchain install
+       - name: Instancias CLASS (no están en git; las necesitan los tests de judge/datos)
+@@ -121,11 +121,11 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 60
+     env:
+-      # 1 = admite soluciones inválidas mientras la capa 1 no esté cerrada
+-      # (SPEC.md §3 y A4b). Al cerrarla (bloque 6.3), pasa a 0.
+-      CODIGO_MAX: 1
++      # 0 = ninguna solución inválida, ni en la no regresión ni en el juez
++      # rápido (SPEC.md A4b; la capa 1 está cerrada).
++      CODIGO_MAX: 0
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@v7
+         with:
+           fetch-depth: 0
+       - name: Toolchain de rust-toolchain.toml
+diff --git a/SPEC.md b/SPEC.md
+index 8cc5ff6..21b0480 100644
+--- a/SPEC.md
++++ b/SPEC.md
+@@ -100,13 +100,13 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
+ 
+ **Gap frente a cota relajada (g2):** una cifra sobre los grupos con L_g publicado del problema libre con la misma rotación, frente a esa Σ L_g; otra sobre los demás, frente a la suma de cotas de área. Nunca se suman.
+ 
+-**Umbrales:** los valores objetivo **X_v** (gap máximo) e **Y_v** (mínimo de la métrica secundaria) **no se fijan ahora** (cuestión A6). Se fijarán, por variante, después de medir la heurística constructiva base (§3), y se añadirán a esta spec con la aprobación de Edu.
++**Umbrales:** los valores objetivo **X_v** (gap máximo) e **Y_v** (mínimo de la métrica secundaria) **no se fijan ahora** (cuestión A6). Se fijarán, por variante, después de medir la heurística constructiva base (§3), y se añadirán a esta spec con la aprobación de Edu, junto con la regla que los calcula a partir de la línea base. Después solo cambian si se corrige una referencia (A16) o cambia el modo de ejecución (A5): se aplica la misma regla a la línea base repetida, sin elegir otros valores. Una corrección posterior al juez oficial del candidato no cambia su veredicto: se declara en el informe y se aplica en la versión siguiente.
+ 
+ **Integridad de la medida:**
+ 
+ - Una instancia sin solución, con fallo del proceso, que excede su límite más el margen del ejecutor o que usa más de un hilo o de un proceso (`judge/ejecutor/NOTAS.md`) cuenta como **solución inválida** (requisito duro). Nunca se excluye. Como el tiempo de CPU no ve todos los procesos del solver, Clippy prohíbe además crear hilos y procesos en el workspace del producto, salvo en los tests (`clippy.toml`), y lo comprueban el hook `Stop`, la CI y el `pre-receive`.
+ - El ejecutor falla con un error del juez, y la ejecución no es válida, si una instancia usa menos planchas que su cota de área, si un grupo suma menos que L_g, o si un grupo de tipo óptimo suma menos que U_g.
+-- El solver no puede contener datos específicos de instancias del benchmark (soluciones, semillas o parámetros por instancia ni identificación de instancias). El juez oficial lo comprueba con un **conjunto de control**: instancias generadas con los generadores de las clases 1–10 a partir de una semilla secreta. Esa semilla se guarda en un archivo del Mac de referencia, fuera del repositorio y sin montar en el contenedor de los agentes, y la lee el script del juez oficial. Se informa su gap frente a la cota de área, aparte (cuestión A9).
++- El solver no puede contener datos específicos de instancias del benchmark (soluciones, semillas o parámetros por instancia ni identificación de instancias). El juez oficial lo comprueba con un **conjunto de control**: instancias generadas con los generadores de las clases 1–10 a partir de una semilla secreta. Esa semilla se guarda en un archivo del Mac de referencia, fuera del repositorio y sin montar en el contenedor de los agentes, y la lee el script del juez oficial. Se informa su gap frente a la cota de área, aparte (A9).
+ - La semilla del juez oficial la genera el propio juez al arrancar, de forma aleatoria, y queda en el informe para poder reproducir la ejecución.
+ - Ninguna de las dos semillas requiere intervención manual en cada ejecución.
+ - El modo de no regresión registra el tiempo de CPU por instancia, y el informe oficial lo compara con el de la versión anterior.
+@@ -247,18 +247,18 @@ Se resuelven antes de la fase indicada.
+ | A1 | ~~Semántica exacta del **kerf** en corte libre y en guillotina, y de los **márgenes**. La guillotina de 3 etapas ¿exacta o con recorte final (*trimming*)? Lo fija Edu en `judge/REGLAS.md`.~~ Resuelta para la v1 en `judge/REGLAS.md`: kerf según R14 y R16, márgenes según R12, y guillotina de 2 etapas con recorte según R19. La definición de la guillotina de 3 etapas se decidirá en la v1.1. | Validador |
+ | A2 | ~~Verificar qué **valores de referencia publica 2DPackLib** (o la literatura) para cada una de las 4 variantes, y anotar la cobertura real.~~ Resuelta: 2DPackLib no publica valores por instancia ni licencia. libre/fija y g2/fija tienen valores por grupo en las fuentes de §2.4, en los 50 grupos; la cobertura está en `judge/datos/FUENTES.md`. libre/90° y g2/90° siguen sin fuente (§2.4). | Importar datos |
+ | A3 | ~~Tamaño y composición de la **muestra `--fast` por agente**. Objetivo orientativo: que el hook `Stop` no supere ~1–2 minutos.~~ Resuelta: una instancia por clase y variante (40 pares); dos agentes que difieren módulo 50 no comparten ningún par (instancia, variante), y los agentes 0–49 cubren las 500 × 4 (fórmula en `judge/ejecutor/NOTAS.md`). El tiempo del hook `Stop` se mide en el piloto (bloque 6); si pasa de ~2 minutos, la muestra se reduce con aprobación de Edu. | Juez rápido |
+-| A4a | **Presupuesto de iteraciones** de la no regresión. Una iteración la define el solver y su coste no se conoce hasta que exista; mientras tanto, el ejecutor usa 1000 (provisional). Cambiarlo hace incomparables los resultados anteriores: antes de subir el cambio hay que recalcular con el valor nuevo la caché del `pre-receive` del último commit aceptado (`judge/regression.sh <salida.json> --iteraciones N` sobre ese commit). Se elige de modo que un push completo al repositorio compartido (Clippy, compilación del juez y no regresión sobre las 500 × 4, con el commit anterior ya en la caché) no pase de 10 minutos en el contenedor, medido con el solver de la línea base (A4b). | Línea base (bloque 6.3, con A6) |
+-| A4b | ~~Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 4), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra.~~ Resuelta: las 500 × 4 en los dos, en cada push, así que no hace falta otra ejecución periódica. El tiempo se mide al fijar A4a; si el push no cabe en el límite de A4a ni bajando el presupuesto, Edu vuelve a decidir el conjunto. Hasta cerrar la capa 1 (§3), las soluciones inválidas no suspenden la CI, salvo que el par fuera válido en el commit con el que se compara; después, ninguna se admite (`CODIGO_MAX` en `.github/workflows/ci.yml`). | Bucle sin supervisión |
+-| A5 | El juez oficial completo cuesta 4 variantes × 500 × 10 s ≈ **5,6 h** en secuencia. Decidir si se paraleliza (y cómo, dado que los núcleos de eficiencia del M4 son más lentos y eso afecta al límite por tiempo) o si se ejecuta por variante. | Primer juez oficial |
++| A4a | **Presupuesto de iteraciones** de la no regresión. Una iteración la define el solver y su coste no se conoce hasta que exista; mientras tanto, el ejecutor usa 1000 (provisional). Cambiarlo hace incomparables los resultados anteriores: antes de subir el cambio hay que recalcular con el valor nuevo la caché del `pre-receive` del último commit aceptado (`judge/regression.sh <salida.json> --iteraciones N` sobre ese commit). Se elige de modo que un push completo al repositorio compartido (Clippy, compilación del juez y no regresión sobre las 500 × 4, con el commit anterior ya en la caché) no pase de 10 minutos en el contenedor, medido con el primer solver que itere (A4b). La línea base no itera, así que no permite calibrarlo: sigue en 1000, provisional, y un push completo tarda unos 20 s. Como la iteración la define el solver, al fijarlo se decide también qué cuenta como una iteración y cómo se impide mejorar solo por hacer más trabajo en cada una (p. ej. con un tope de tiempo de CPU frente al commit anterior). | Primer solver que itere (capa 2), antes de trabajar con varios agentes |
++| A4b | ~~Conjunto que comprueban el `pre-receive` y la CI (muestra `--fast` o las 500 × 4), y periodicidad de la no regresión completa para detectar sobreajuste a la muestra.~~ Resuelta: las 500 × 4 en los dos, en cada push, así que no hace falta otra ejecución periódica. El tiempo se mide al fijar A4a; si el push no cabe en el límite de A4a ni bajando el presupuesto, Edu vuelve a decidir el conjunto. Cerrada la capa 1 (§3), la CI no admite ninguna solución inválida, ni en la no regresión ni en el juez rápido (`CODIGO_MAX: 0` en `.github/workflows/ci.yml`). Si el juez rápido da falsas inválidas por tiempo en la máquina de la CI, se aplica solo a la no regresión. | Bucle sin supervisión |
++| A5 | Ejecución del juez oficial. Resuelta para un solver que no agota su tiempo, como la línea base: en secuencia, con las 4 variantes en una sola ejecución. Con un solver que lo agote, las rondas de 10 s y 1 s cuestan 4 × 500 × 11 s ≈ **6,1 h**, más unas 0,6 h por cada instancia por grupo del conjunto de control (A9). Entonces hay que decidir si se mantiene la secuencia, se paraleliza (los núcleos de eficiencia del M4 son más lentos y eso afecta al límite por tiempo) o se ejecuta por variante. Los resultados que se comparan se obtienen con el mismo modo; si cambia, se repite la línea base. | Primer juez oficial de una capa cuyo solver agote el tiempo |
+ | A6 | Umbrales por variante: X_v (gap frente a óptimo demostrado y frente a mejor conocida, por separado) e Y_v (% de grupos con Σ planchas ≤ U_g), para v ∈ {libre/fija, libre/90°}; X₂_v para guillotina de 2 etapas. X₃_v pasa a la v1.1. Se calibran con la línea base. | Capa 2 (búsqueda local) |
+ | A7 | Zonas defectuosas: ¿v1.1 o v2? | Cierre de la v1 |
+ | A8 | ~~**Licencias** de cada conjunto de instancias y de valores de referencia: ¿permiten redistribuirlos en un repositorio público? Los que no, se descargan por script con verificación de checksum.~~ Resuelta: 2DPackLib no declara licencia, así que sus instancias no se redistribuyen (§2.3). Los valores de referencia, solo números con su fuente, sí se versionan. | Importar datos |
+-| A9 | **Conjunto de control oculto**: tamaño, y ruta y permisos del archivo de la semilla secreta y de las instancias que se generen con ella, fuera del alcance de los agentes, en el Mac de referencia. Los generadores ya están en `judge/datos`, a partir de la fuente secundaria de §2.4 (A16). | Primer juez oficial |
++| A9 | ~~**Conjunto de control oculto**: tamaño, y ruta y permisos del archivo de la semilla secreta y de las instancias que se generen con ella, fuera del alcance de los agentes, en el Mac de referencia.~~ Resuelta: 10 instancias por grupo (500), con los generadores de `judge/datos` (A16). La semilla está en `~/.retall-control/semilla` (carpeta 700, archivo 600), y los pedidos y logs, en `~/.retall-control/logs/`; nada de esa carpeta se monta en el contenedor ni entra en el repositorio, salvo una copia de `informe.txt` sin ninguna línea que contenga `ctl_` (los errores de los casos de control pueden llevar medidas de sus piezas) y sin el nombre del equipo. La crea Edu sin mostrar su valor, y Edu ejecuta el juez oficial. Si se filtra o se pierde, se crea otra y se repite la línea base. No tiene umbral de aprobado: con la línea base se anota, por variante, la diferencia entre su gap de área y el de CLASS y, al fijar A6, cuánto puede crecer esa diferencia. Si crece más, se investiga antes de dar por bueno el resultado. El tamaño se revisa con A5; uno menor es un prefijo del mismo conjunto. | Primer juez oficial |
+ | A10 | ~~Las instancias de 2DPackLib no son redistribuibles (A8): ¿cómo las obtiene la CI (runner propio, secreto cifrado o excluirlo de la CI y ejecutarlo solo en `pre-receive`)?~~ Resuelta: las descarga de 2DPackLib en cada ejecución con `judge/datos/descargar-class.sh`, que verifica los checksums, sin guardarlas en cachés ni en artefactos (§4.2). Si la descarga falla, la CI falla y se repite. | Bucle sin supervisión (con A4b) |
+ | A11 | ~~Triple de Linux de la CI.~~ Resuelta: `x86_64-unknown-linux-gnu` (§4.3). | Entorno (bloque 2) |
+ | A12 | Rango máximo de las medidas (ancho del entero). | Validador |
+ | A13 | Otras reglas de dominio de C9 para la v1 (p. ej. pieza mínima cortable, veta), cada una con valor neutro. | Validador |
+ | A14 | Medida única de coste para sesiones interactivas y para el bucle (p. ej. ejecutar también las interactivas con salida JSON o usar la telemetría oficial). | Piloto (bloque 6) |
+ | A15 | ~~Redondeo de los porcentajes de aprovechamiento mostrados.~~ Resuelta: dos decimales truncando hacia abajo (`judge/FORMATO.md` §4). | Formato (`judge/FORMATO.md`) |
+-| A16 | Comparar con las versiones publicadas lo que se ha tomado de versiones abiertas: los valores de Côté, Haouari e Iori (*INFORMS J. Comput.* 33(3), 2021) y de Puchinger y Raidl (*EJOR* 183(3), 2007), y los generadores de las clases 1–10 con Berkey y Wang (1987) y Martello y Vigo (1998). Incluye la instancia 9 de la clase 3, n = 40, que el preprint de Côté et al. da por resuelta (7 planchas) solo en el texto (p. 20) y no en la tabla 3, y la deducción de que 2LBP admite el recorte de R19. Cada diferencia la decide Edu y se corrige en `judge/datos/`. | Primer juez oficial |
++| A16 | Comparar con las versiones publicadas lo que se ha tomado de versiones abiertas: los valores de Côté, Haouari e Iori (*INFORMS J. Comput.* 33(3), 2021) y de Puchinger y Raidl (*EJOR* 183(3), 2007), y los generadores de las clases 1–10 con Berkey y Wang (1987) y Martello y Vigo (1998). Incluye la instancia 9 de la clase 3, n = 40, que el preprint de Côté et al. da por resuelta (7 planchas) solo en el texto (p. 20) y no en la tabla 3, y la deducción de que 2LBP admite el recorte de R19. Cada diferencia la decide Edu y se corrige en `judge/datos/`. Las versiones publicadas son de pago y no se tienen; las consigue Edu. Mientras tanto, los umbrales de A6 se fijan con las versiones abiertas y lo dicen. Los valores de g2/fija coinciden, en los 50 grupos, con la tabla 5.2 de la tesis de Puchinger (TU Wien), del mismo autor, que no sustituye a la versión publicada. Si una corrección cambia U_g, L_g o el tipo de un grupo, se repite el juez oficial de la línea base (su `crates/` con el `judge/` corregido, en una rama aparte) y se recalculan los umbrales con la regla de §2.4. Si al cerrar la v1 falta alguna versión, el informe lo declara como limitación. | Cierre de la v1 (antes de su juez oficial) |
+ | A17 | Comparación del tiempo de CPU de la no regresión con la versión anterior en el informe oficial (§2.4): de dónde salen los dos resultados (caché del `pre-receive` o ejecución dentro del juez oficial) y cómo se muestran. Hasta entonces, `judge/compare.sh` da los totales. | Segundo juez oficial |
+diff --git a/judge/datos/FUENTES.md b/judge/datos/FUENTES.md
+index 128129f..06750cf 100644
+--- a/judge/datos/FUENTES.md
++++ b/judge/datos/FUENTES.md
+@@ -71,9 +71,10 @@ Fuente: BS2012 (fuente secundaria), tablas 1–3. No se han consultado Berkey y
+ 2. Los porcentajes de la tabla 3 de BS2012 se aplican como probabilidad por pieza (0,7 / 0,1 / 0,1 / 0,1), como dice PR2005, p. 23 («type 1 with prob. 0.7»). Motivo: en CLASS el número de piezas del tipo dominante varía de una instancia a otra del mismo grupo (por ejemplo, entre 11 y 17 de 20 en la clase 7).
+ 3. Demanda 1 por pieza, como en CLASS. Semilla por instancia = SplitMix64 de (semilla, clase, n, índice); generador ChaCha8.
+ 
+-Uso: `cargo run --release --bin generar-control -- <semilla> <por_grupo> <carpeta>` escribe `por_grupo` instancias `.ins2D` por clase y tamaño. El tamaño del conjunto y la ruta de la semilla secreta siguen abiertos (A9).
++Uso: `cargo run --release --bin generar-control -- <semilla> <por_grupo> <carpeta>` escribe `por_grupo` instancias `.ins2D` por clase y tamaño. El tamaño del conjunto y la ruta de la semilla secreta están en SPEC.md, A9.
+ 
+ ## Observaciones para Edu
+ 
+ - CHI2019, p. 20, dice que con otra configuración resolvieron la instancia 9 de la clase 3, n = 40, con un óptimo de 7 planchas. La tabla 3 no lo incluye (L = 93, U = 94, opt = 9). Por decisión de Edu, se mantiene la tabla: SPEC.md §2.4 exige tabla y fila, y el texto no dice si cambia L_g o U_g. El grupo queda como «mejor conocida». Se revisará con la versión publicada (SPEC.md, A16).
+ - libre/90° y g2/90° siguen sin fuente (SPEC.md §2.4).
++- Comprobación cruzada de g2/fija (23/12/2026): la tesis doctoral de J. Puchinger, «Combining Metaheuristics and Integer Programming for Solving Cutting and Packing Problems» (TU Wien, <https://www.ac.tuwien.ac.at/files/pub/puchinger_06.pdf>, SHA-256 `06e8634089e66c0cb1c68a8043cf94333e71938d06e3a7bc3b12de89da022d0e`), tabla 5.2, columna 2LBP, da los mismos z y Opt que PR2005 en los 50 grupos. Su modelo de 2LBP (pp. 50–51) admite en un nivel piezas más bajas que él, lo que apoya la nota sobre el recorte. Es del mismo autor y no es la versión de EJOR: A16 sigue abierta.
