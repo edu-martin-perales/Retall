@@ -522,22 +522,30 @@ Para cambiar el juez más adelante: lo editas tú o una sesión con el hook desa
 claude setup-token
 ```
 
-Guarda el token en `.devcontainer/.env` como `CLAUDE_CODE_OAUTH_TOKEN=<token>` y añade `.devcontainer/.env` a `.gitignore`. Nunca lo subas al repositorio.
+Añade primero `.devcontainer/.env` a `.gitignore`. Después guarda el token en `.devcontainer/.env` como `CLAUDE_CODE_OAUTH_TOKEN=<token>`. Nunca lo subas al repositorio ni lo pegues en un chat.
 
 **4.2 · Constructor.**
 
 ```text
-Sigue el bloque 4 de @docs/METODO.md. Crea .devcontainer/ según la documentación oficial de Claude Code (Development containers):
+Sigue el bloque 4 de @docs/METODO.md. Prepara el contenido de .devcontainer/ según la documentación oficial de Claude Code (Development containers). Las reglas deny de 3.10 impiden escribir en .devcontainer/: deja los archivos en propuesta-devcontainer/, con las rutas internas pensadas para .devcontainer/, y no intentes saltarte el bloqueo; los copio yo.
 1. Imagen con el toolchain del proyecto (versión fijada como en el repo) y jq. Claude Code instalado con la feature ghcr.io/anthropics/devcontainer-features/claude-code.
 2. Usuario no root.
 3. Firewall a partir de init-firewall.sh del contenedor de referencia de anthropics/claude-code: permite solo la API de Anthropic, su autenticación y el registro de paquetes del lenguaje; nada más.
 4. Volumen para ~/.claude y CLAUDE_CONFIG_DIR apuntando a él.
 5. Variables leídas de .devcontainer/.env (CLAUDE_CODE_OAUTH_TOKEN) y AGENT_ID con valor por defecto 1.
 6. Al arrancar, git config user.name "agente-$AGENT_ID".
-7. Monta ../<proyecto>-upstream.git (el repositorio compartido, que se crea en el bloque 5) y una carpeta de logs de tu ordenador en /logs.
+7. Monta una carpeta de logs de tu ordenador en /logs y, si los datos del juez no están en git, su carpeta en solo lectura, con la variable que los localiza (en retall, RETALL_CLASS). No montes todavía ../<proyecto>-upstream.git: el repositorio compartido se crea en el bloque 5 y su montaje se añade allí.
 8. No montes ~/.ssh, credenciales de la nube ni ningún otro secreto.
 Escribe en docs/CONTENEDOR.md los comandos para arrancarlo y entrar en él.
 ```
+
+**4.3 · Tú: revisar y copiar.** Lee los archivos de `propuesta-devcontainer/` y cópialos:
+
+```bash
+mkdir -p .devcontainer && cp -R propuesta-devcontainer/. .devcontainer/
+```
+
+Si la puerta obliga a corregir algo, se corrige en `propuesta-devcontainer/` y lo vuelves a copiar. Cuando la puerta pase, borra `propuesta-devcontainer/`; no entra en el commit.
 
 **Puerta.** Dentro del contenedor:
 
@@ -641,7 +649,7 @@ cp judge-hooks/pre-receive ../<proyecto>-upstream.git/hooks/pre-receive
 chmod +x ../<proyecto>-upstream.git/hooks/pre-receive
 ```
 
-El contenedor monta `<proyecto>-upstream.git` y clona de ahí; los agentes hacen push a ese repositorio, nunca a GitHub. Tú subes a GitHub cuando apruebas.
+Añade a `.devcontainer/devcontainer.json` el montaje de `../<proyecto>-upstream.git` (el Constructor te da el texto exacto y lo aplicas tú, como en 4.3) y vuelve a crear el contenedor. El contenedor clona de ahí; los agentes hacen push a ese repositorio, nunca a GitHub. Tú subes a GitHub cuando apruebas.
 
 **Puerta.** Dentro del contenedor, ejecuta una sola vez la línea `claude -p …` de 5.3 a mano: el agente reclama una tarea, trabaja, reescribe `PROGRESS.md`, libera la tarea y su push es aceptado. Las dos pruebas de rechazo de 5.1 se han visto fallar como se esperaba. Hay una línea en `sesiones.jsonl`.
 

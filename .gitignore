@@ -8,3 +8,6 @@ judge/logs/
 
 # Archivos del Finder de macOS.
 .DS_Store
+
+# Token de Claude Code del contenedor (bloque 4). Nunca se sube.
+.devcontainer/.env
