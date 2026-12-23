@@ -213,3 +213,12 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Aplicados metodo-2.patch y `< /dev/null` en run_agent.sh. Fusionados en main los tres commits de agente-1.
 - Falta: que Edu copie el firewall y recree el contenedor; comprobarlo; cerrar.
 - Edu copia el firewall y recrea el contenedor. /usage: 41 %. Comprobado por el orquestador: diff idéntico al aprobado, imagen con el script nuevo, IP fijadas, example.com inaccesible, crates.io y API accesibles, /workspace en solo lectura, `claude -p` responde; en un clon limpio pasan los tests del producto y de los cinco crates de judge/, y fast.sh no da ERROR JUEZ.
+- Parada humana: Edu aprueba llevar tres pendientes a 6.1 y 6.3. Literal en experiment/aprobados/2026-12-23-5-aprobado-3.md. Aplicado.
+- Puerta del bloque 5: cumplida. Las dos protecciones, los dos rechazos de 5.1, una vuelta manual completa con su push aceptado y una línea en sesiones.jsonl.
+- Pendientes de 3.8: [lints], EXCEPCIONES, .cargo/ y proc-macro, en el pre-receive y la CI; la huella de stop.sh, corregida; exec en Linux, sí se detecta (NOTAS); /bin/kill, existe y funciona en el contenedor. En la CI x86_64, el exec sigue sin probar: queda en NOTAS, no afecta al solver del repositorio.
+- Destino de lo abierto: 6.1, push de main al repositorio compartido con RETALL_CLASS (main va por delante de él), hook con las variantes que faltan, script de sesiones.jsonl y primera ejecución de la CI en GitHub; 6.2, tope --max-budget-usd; 6.3, presupuesto de iteraciones con el push completo medido (≤ 10 min), CODIGO_MAX, reutilizar resultados y paralelizar; 7.1, muestras de la CI.
+- Límites aceptados: DNS abierto a cualquier servidor (bloque 4); el pre-receive evita errores, no ataques (docs/HARNESS.md); el aviso legal de 2DPackLib ni permite ni prohíbe expresamente la descarga (A10).
+- Coste en el contenedor: vuelta 0,66 USD, protecciones 0,15 USD y saludo 0,03 USD, según total_cost_usd.
+- Commits: 85a77b6, c856268, 25f9f1d, 946a980, 2eab779 (fusión de agente-1), d95b1ac, el del método y el de cierre. Sin push a GitHub.
+- /usage: 29 % a mitad del paso y 41 % en la última parada, del límite de 5 horas.
+- Fin: 2026-12-23 20:01.
