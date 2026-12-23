@@ -7,6 +7,7 @@ El bloque 5 de `docs/METODO.md`: el bucle de un agente y el repositorio comparti
 | `AGENT_PROMPT.md` | Prompt de cada vuelta. Lleva la capa actual: cámbiala al cambiar de capa |
 | `run_agent.sh` | Bucle: `git pull`, una sesión de `claude -p`, una línea en `sesiones.jsonl`. Solo dentro del contenedor |
 | `PROGRESS.md`, `current_tasks/` | Estado del trabajo y tareas reclamadas. Los escriben los agentes |
+| `herramientas/pasar-sesiones.py` | Pasa las sesiones del bucle a la bitácora, `experiment/sesiones.jsonl`. Solo en tu ordenador |
 | `judge-hooks/pre-receive` | Guardián de `../retall-upstream.git`. Solo lo cambias tú |
 
 ## Crear el repositorio compartido (en tu ordenador)
@@ -49,9 +50,33 @@ git clone /upstream/retall.git ~/retall && cd ~/retall
 AGENT_ID=1 LOG_DIR=/logs ./run_agent.sh
 ```
 
+El modelo (`claude-sonnet-5-6`) y el esfuerzo (`high`) están fijados en `run_agent.sh`, porque los valores por defecto pueden cambiar y las vueltas dejarían de ser comparables. Para otra prueba, `MODELO=... ESFUERZO=...` delante de la orden.
+
 Para pararlo al acabar la vuelta, `touch ~/retall/STOP`. Para volver a arrancar, borra `STOP`. El clon vive en el contenedor: se pierde al volver a crearlo, así que lo que no se haya subido también.
 
 Cada vuelta deja en `/logs` (`../retall-logs` en tu ordenador) el JSON de la sesión, su `.err` y una línea en `sesiones.jsonl`.
+
+## Pasar las sesiones a la bitácora (en tu ordenador)
+
+```bash
+herramientas/pasar-sesiones.py --intervenciones <n>
+```
+
+Añade a `experiment/sesiones.jsonl` las sesiones de `../retall-logs/sesiones.jsonl` que falten, con los campos de SPEC.md §6. Puedes repetirlo: no duplica ni cambia las líneas que ya están. Necesita `python3` y `git`. Después, haz commit de la bitácora.
+
+| Campo | De dónde sale |
+| - | - |
+| `fecha` (fin de la sesión), `agente`, `coste_usd`, `segundos`, `turnos`, `error` | La línea de `run_agent.sh` |
+| `session_id`, `modelo` (lista), `busquedas_web` | El JSON de la sesión |
+| `capa` | `AGENT_PROMPT.md` en el commit de partida, o `--capa` |
+| `commit_inicio`, `commits_aceptados` | `../retall-upstream.git`: los commits de `agente-<ID>` en la rama compartida con fecha dentro de la sesión, del más nuevo al más viejo |
+| `no_regresion` | `regression-cache/` del último de esos commits que tenga resultados: commit, modo, conjunto, semilla, límite y métricas totales de cada variante, sin el desglose por clase |
+| `esfuerzo`, `tests` | La línea de `run_agent.sh`; en las anteriores al 6.1 no constan. `--esfuerzo` y `--tests` los sustituyen |
+| `intervenciones_humanas`, `fuentes_no_oficiales` | No constan en los datos: `--intervenciones` y `--fuentes` |
+
+- Lo que no se sabe queda como `null`; al acabar, el script dice qué campos son en cada sesión. Una sesión sin commits aceptados tiene `no_regresion` en `null`.
+- Los argumentos valen para todas las sesiones que se añadan en esa ejecución. Si no son iguales en todas, pásalas por separado, a medida que acaben, o corrige la línea a mano.
+- Una sesión cuyo log no era JSON pasa sin coste ni modelo, y con un aviso. Con avisos, el script termina con código 1.
 
 ## Subir y bajar tus cambios (en tu ordenador)
 

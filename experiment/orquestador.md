@@ -222,3 +222,16 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Commits: 85a77b6, c856268, 25f9f1d, 946a980, 2eab779 (fusión de agente-1), d95b1ac, el del método y el de cierre. Sin push a GitHub.
 - /usage: 29 % a mitad del paso y 41 % en la última parada, del límite de 5 horas.
 - Fin: 2026-12-23 20:01.
+
+## 2026-12-23 20:03 · 6.1 Arrancar
+
+- Inicio: 2026-12-23 20:03.
+- `asesor` (bloque del hook): sustituye el `if` entero del juez del producto; compara con `git merge-base HEAD origin/main`, también con los cambios ya confirmados, y exige una variante solo cuando el solver deja de dar error en toda su muestra. 134 k tokens, 41 herramientas, 3,0 min. Literal en experiment/aprobados/2026-12-23-6.1-propuesta-asesor.md.
+- `constructor` (script de sesiones y punto 0 de AGENT_PROMPT.md): herramientas/pasar-sesiones.py. 103 k tokens, 13 herramientas, 3,0 min. Informe literal en experiment/aprobados/2026-12-23-6.1-informe-constructor.md.
+- Comprobado por el orquestador, con el hook nuevo en clones desechables del contenedor y del Mac: los casos 1-10 del asesor, como se esperaba (peor en libre, libre-90 con error y g2-fija inválida, bloqueados; sin cambios y con un comentario, pasan). En caliente, 10-11 s en el contenedor y 16-17 s en el Mac (A3: menos de 2 min); en frío, 25 y 43 s. Sin temporales.
+- Comprobado run_agent.sh con órdenes simuladas: con ESFUERZO, sin él y con el log vacío.
+- Textos finales, SIN APROBAR: experiment/aprobados/2026-12-23-6.1-stop.patch (lo aplica Edu) y 2026-12-23-6.1-entorno.patch (AGENT_PROMPT.md, run_agent.sh, HARNESS.md y METODO.md).
+- Parada humana: hook, entorno y método, esfuerzo y vuelta del 23-12.
+- Respuestas de Edu: aprueba el hook, el entorno y el método; esfuerzo high y modelo claude-sonnet-5-6 fijados en run_agent.sh; la vuelta del 23-12, con 0 intervenciones y esfuerzo null. Literal en experiment/aprobados/2026-12-23-6.1-aprobado.md.
+- Aplicado y comprobado: run_agent.sh con órdenes simuladas y `claude --model claude-sonnet-5-6 --effort high` en el contenedor (0,02 USD). experiment/sesiones.jsonl creado con la vuelta del 23-12.
+- Falta: que Edu aplique 2026-12-23-6.1-stop.patch y suba main al repositorio compartido y a GitHub; comprobar la CI, y en la rama prueba-ci-regresion (un commit que gasta más planchas), que la no regresión queda en rojo; borrar esa rama; cerrar.

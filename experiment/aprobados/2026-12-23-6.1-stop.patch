@@ -1,0 +1,49 @@
+diff --git a/.claude/hooks/stop.sh b/.claude/hooks/stop.sh
+index 2e6e946..aa48974 100755
+--- a/.claude/hooks/stop.sh
++++ b/.claude/hooks/stop.sh
+@@ -17,11 +17,39 @@ for m in judge/*/Cargo.toml; do   # crates del juez: workspace propio
+   cargo clippy --locked --manifest-path "$m" --all-targets --quiet -- -D warnings 1>&2 || falla "clippy de $m"
+   cargo test --locked --manifest-path "$m" --quiet 1>&2 || falla "tests de $m"
+ done
+-# Juez del producto (SPEC.md §2.6): solo si los cambios sin commit tocan crates/.
+-if [ -n "$(git diff HEAD --name-only -- crates/)$(git ls-files -o --exclude-standard -- crates/)" ]; then
+-  unset RETALL_SOLVER   # el juez usa siempre el solver del repositorio
+-  bash judge/fast.sh 1>&2 || falla "judge/fast.sh"
+-  # No regresión sobre la muestra: se añade aquí en el bloque 6.1.
++# Juez del producto (SPEC.md §2.6): solo si el solver cambia, con commit o sin él, frente
++# al último commit aceptado (el de origin/main del que parte HEAD).
++base=$(git merge-base HEAD origin/main 2>/dev/null) || falla "la búsqueda del último commit aceptado: no hay origin/main. No es un fallo de tu cambio: ejecuta git fetch origin"
++rutas=(crates/ Cargo.toml Cargo.lock)
++if [ -n "$(git diff "$base" --name-only -- "${rutas[@]}")$(git ls-files -o --exclude-standard -- "${rutas[@]}")" ]; then
++  unset RETALL_SOLVER CARGO_TARGET_DIR   # el juez usa siempre el solver del repositorio
++  ajeno="No parece un fallo de tu cambio: no toques judge/. Si se repite, anótalo en PROGRESS.md, en 'Para el humano', y termina"
++  d=$(mktemp -d) || falla "mktemp. $ajeno"
++  trap 'rm -rf "$d"' EXIT
++  # juez <orden...>: salida en $d/log y código en r (0 bien, 1 inválidas o regresión; más, fallo del juez).
++  juez() {
++    "$@" >"$d/log" 2>&1; r=$?
++    [ "$r" -le 1 ] || { cat "$d/log" >&2; falla "el juez, que no pudo ejecutarse ($*). $ajeno"; }
++  }
++  juez bash judge/regression.sh "$d/despues.json" --muestra
++  [ -s "$d/despues.json" ] || { cat "$d/log" >&2; falla "la compilación del solver en release"; }
++  # Variante sin implementar: todas sus soluciones dan SOLVER. No se exige aquí; si ya
++  # funcionaba en la base, la detecta compare.sh. Con una sola distinta, se exige entera.
++  exigidas=$(jq -r '[.resultados | group_by(.variante)[] | select(any(.codigo != "SOLVER")) | .[0].variante] | join(",")' "$d/despues.json") || falla "jq. $ajeno"
++  malas=$(jq -r '.resultados | group_by(.variante)[] | select(any(.codigo != "SOLVER")) | .[] | select(.planchas == null) | "ERROR \(.instancia).\(.variante) \(.codigo) \(.motivo)"' "$d/despues.json") || falla "jq. $ajeno"
++  [ -z "$malas" ] || { echo "$malas" >&2; falla "la validez de la muestra con iteraciones fijas (variantes exigidas: $exigidas)"; }
++  if [ -n "$exigidas" ]; then
++    juez bash judge/fast.sh --variantes "$exigidas"
++    [ "$r" = 0 ] || { cat "$d/log" >&2; falla "judge/fast.sh (variantes exigidas: $exigidas)"; }
++  fi
++  # No regresión sobre la muestra: los dos solvers, con el juez de esta carpeta.
++  mkdir "$d/base" && git archive "$base" | tar -x -C "$d/base" &&
++    cargo build --release --locked --quiet --manifest-path "$d/base/Cargo.toml" -p retall 1>&2 ||
++    falla "la compilación del último commit aceptado ($base). $ajeno"
++  juez env RETALL_SOLVER="$d/base/target/release/retall" bash judge/regression.sh "$d/antes.json" --muestra --logs "$d/logs"
++  [ -s "$d/antes.json" ] || { cat "$d/log" >&2; falla "la medida del último commit aceptado ($base). $ajeno"; }
++  juez bash judge/compare.sh "$d/antes.json" "$d/despues.json"
++  [ "$r" = 0 ] || { cat "$d/log" >&2; falla "la no regresión: la muestra empeora frente al último commit aceptado ($base)"; }
+ fi
+ echo "$fp" > .git/stop-ok
+ exit 0
