@@ -147,3 +147,23 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Commits «Juez: congelado (3.10)» y «Método: en 3.10, la CI antes de las reglas deny y con los datos fuera de git».
 - /usage: 42 % del límite de 5 horas.
 - Fin: 2026-12-06 17:10.
+
+## 2026-12-23 18:41 · 4 Contenedor aislado
+
+- Inicio: 2026-12-23 18:41.
+- Al empezar: árbol limpio; hooks con 100755.
+- 4.1 (persona): Docker 29.10.2 y la CLI devcontainer instalados; .devcontainer/.env existe (el orquestador no lo lee) y está en .gitignore.
+- `constructor` (4.2): propuesta-devcontainer/ (devcontainer.json y su lock, Dockerfile, retall-firewall.sh, post-start.sh) y docs/CONTENEDOR.md. Probado por él en una copia mínima con token y datos falsos: arranque, firewall e identidad de git. No probó `claude -p`, los tests ni judge/fast.sh. 90 k tokens, 21 herramientas, 5,5 min.
+- Revisado por el orquestador (lectura de todos los archivos): cumple los ocho puntos de 4.2; solo ha añadido archivos en propuesta-devcontainer/ y docs/CONTENEDOR.md. La feature de Claude Code instala su propio init-firewall.sh, más permisivo, y sobrescribía el del proyecto: por eso el nuestro se llama retall-firewall.sh.
+- Decisiones del constructor: dominios permitidos (api.anthropic.com, platform.claude.com, claude.ai, crates.io, index.crates.io, static.crates.io; DNS abierto), AGENT_ID leído de la terminal, user.email agente-N@retall.invalid, logs en ../retall-logs, target/ compartido con el Mac.
+- Parada humana: 4.3, revisar y copiar la propuesta.
+- Respuestas de Edu (4.3): copiados; firewall aprobado; las instancias se quedan como están. Literal en experiment/aprobados/2026-12-23-4-contenedor.md. .devcontainer/ es idéntico a la propuesta, salvo el .env (ignorado por git).
+- Puerta (orquestador, dentro del contenedor): `claude -p "di hola"` responde; cargo test pasa (el workspace aún no tiene tests); judge/fast.sh, código 1, 0/40 válidas (CLI vacía) y ninguna línea ERROR JUEZ; curl a example.com falla (7); user.name es agente-1. Cumplida.
+- Comprobaciones añadidas: los tests de los cinco crates de judge/ pasan en Linux; stop.sh da 0 en el contenedor; después, en el Mac, cargo test y judge/fast.sh siguen funcionando con el target/ compartido.
+- Hallazgo para el bloque 5: `claude -p` avisa en stderr de que /workspace no es de confianza; con el `2>&1` de run_agent.sh (5.3) el log deja de ser JSON y jq falla (comprobado). Tres cambios al método propuestos en experiment/aprobados/2026-12-23-4-metodo-propuesta.md.
+- Parada humana: Edu aprueba borrar propuesta-devcontainer/ (hecho, idéntica a .devcontainer/) y los tres cambios al método (M1, M2 y M3).
+- Cambios al método: 5.3 (stderr fuera del log JSON), 4.2 (nombre y carpeta del firewall) y puerta del bloque 4 (tests del juez). Literal en experiment/aprobados/2026-12-23-4-metodo-propuesta.md.
+- Subagentes: un `constructor` (90 k tokens, 5,5 min). El paso no pide asesor ni segunda opinión.
+- Commits «Contenedor aislado (4)» y «Método: firewall con nombre propio y tests del juez en el bloque 4; stderr fuera del log en 5.3».
+- /usage: 11 % del límite de 5 horas.
+- Fin: 2026-12-23 18:53.

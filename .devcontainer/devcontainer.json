@@ -1,0 +1,51 @@
+{
+  "name": "retall",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "RUST_VERSION": "1.100.1",
+      "USERNAME": "agente"
+    }
+  },
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "remoteUser": "agente",
+  "containerUser": "agente",
+  "updateRemoteUserUID": false,
+
+  // En tu ordenador, antes de crear el contenedor: crea la carpeta de logs
+  // (el montaje falla si no existe) y comprueba que existen .devcontainer/.env
+  // y los datos del juez.
+  "initializeCommand": "mkdir -p ../retall-logs && { test -f .devcontainer/.env || { echo 'Falta .devcontainer/.env (docs/METODO.md, 4.1)' >&2; exit 1; }; } && { test -d judge/datos/instancias/CLASS || { echo 'Faltan los datos del juez: ejecuta judge/datos/descargar-class.sh' >&2; exit 1; }; }",
+
+  "runArgs": [
+    "--cap-add=NET_ADMIN",
+    "--cap-add=NET_RAW",
+    "--env-file",
+    "${localWorkspaceFolder}/.devcontainer/.env"
+  ],
+
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+
+  // Sin ~/.ssh, sin credenciales de la nube y sin ningún otro secreto: el
+  // único secreto es el token de .devcontainer/.env.
+  "mounts": [
+    "source=retall-claude-config-${devcontainerId},target=/home/agente/.claude,type=volume",
+    "source=${localWorkspaceFolder}/../retall-logs,target=/logs,type=bind",
+    "source=${localWorkspaceFolder}/judge/datos/instancias/CLASS,target=/datos/CLASS,type=bind,readonly"
+  ],
+
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/agente/.claude",
+    "AGENT_ID": "${localEnv:AGENT_ID:1}",
+    "RETALL_CLASS": "/datos/CLASS",
+    // El firewall no deja llegar a npm ni a la telemetría.
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  },
+
+  "postStartCommand": "/usr/local/bin/post-start.sh",
+  "waitFor": "postStartCommand"
+}
