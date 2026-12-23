@@ -78,9 +78,10 @@ Antes de aplicar textos del `asesor`, comprueba tú con `grep` que cada texto qu
 ## Al cerrar cada paso
 
 1. Ejecuta la comprobación o puerta del paso.
-2. Haz el commit con el mensaje que da el método. Nunca push.
-3. Completa la entrada del paso en experiment/orquestador.md con viñetas: inicio y fin (`date`); cada subagente o sesión lanzados (tipo, para qué, resultado, y tokens y duración de su aviso de fin); cada parada humana (motivo, qué preguntaste, qué te respondieron y su ruta en experiment/aprobados/); resultado de la puerta; cambios al método; commits; y consumo de `/usage`. Tú no puedes ejecutar `/usage`: pide la cifra a la persona en la última parada del paso o, si no la hubo, en una pregunta propia. Si no la da, anota «pendiente».
-4. Sigue con el siguiente paso del rango.
+2. Repasa lo que queda abierto: avisos, comprobaciones sin hacer y pendientes, también los de los subagentes y los que solo hayas dicho en la conversación. Apunta cada uno en la bitácora y llévalo al texto del paso que lo resolverá, con su aprobación (ver «Mejora del método»). No cierres el paso mientras quede alguno sin destino: la persona debe poder lanzar el siguiente con `/orquestar <paso>`, sin añadir nada.
+3. Haz el commit con el mensaje que da el método. Nunca push.
+4. Completa la entrada del paso en experiment/orquestador.md con viñetas: inicio y fin (`date`); cada subagente o sesión lanzados (tipo, para qué, resultado, y tokens y duración de su aviso de fin); cada parada humana (motivo, qué preguntaste, qué te respondieron y su ruta en experiment/aprobados/); resultado de la puerta; cambios al método; commits; y consumo de `/usage`. Tú no puedes ejecutar `/usage`: pide la cifra a la persona en la última parada del paso o, si no la hubo, en una pregunta propia. Si no la da, anota «pendiente».
+5. Sigue con el siguiente paso del rango.
 
 ## Mejora del método
 
