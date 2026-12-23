@@ -12,8 +12,10 @@
 # statsig ni VS Code; sin SSH saliente; sin acceso a la red del anfitrión;
 # IPv6 cerrado.
 #
-# Las IP se resuelven al arrancar. Si un CDN las cambia y cargo deja de
-# descargar, vuelve a ejecutar: sudo /usr/local/sbin/retall-firewall.sh
+# Las IP se resuelven al ejecutar el script y se fijan en /etc/hosts: el DNS
+# del CDN de crates.io alterna entre varias y, sin fijarlas, daría a ratos una
+# que el firewall no permite. Si las fijadas dejan de responder, resuélvelas
+# otra vez: sudo /usr/local/sbin/retall-firewall.sh
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -26,41 +28,69 @@ DOMINIOS=(
   "static.crates.io"
 )
 
-# 1. Guarda las reglas del DNS interno de Docker antes de vaciar nada.
-DOCKER_DNS_RULES=$(iptables-save -t nat | grep "127\.0\.0\.11" || true)
+# El script nunca abre el firewall, ni siquiera un instante, y si algo falla el
+# contenedor queda cerrado: con las reglas que ya había o sin red.
+cerrado() {
+  # Las políticas DROP solo las pone el paso 1, a la vez que sus reglas.
+  local v6
+  [[ "$(iptables -S OUTPUT)" == "-P OUTPUT DROP"* ]] || return 1
+  [[ "$(ip6tables -S OUTPUT)" == "-P OUTPUT DROP"* ]] && return 0
+  # Si ip6tables no funciona, vale no tener ninguna dirección IPv6 global.
+  v6=$(ip -6 addr show scope global) && [ -z "$v6" ]
+}
+sin_red() {
+  local interfaz
+  echo "ERROR: el firewall no está puesto; se corta la red del contenedor" >&2
+  for interfaz in /sys/class/net/*/; do
+    interfaz=$(basename "$interfaz")
+    [ "$interfaz" = lo ] || ip link set "$interfaz" down || true
+  done
+}
+trap 'cerrado || sin_red' EXIT
 
-iptables -P INPUT ACCEPT
-iptables -P FORWARD ACCEPT
-iptables -P OUTPUT ACCEPT
-iptables -F
-iptables -X
-iptables -t nat -F
-iptables -t nat -X
-iptables -t mangle -F
-iptables -t mangle -X
-ipset destroy allowed-domains 2>/dev/null || true
+# Las ejecuciones simultáneas esperan su turno.
+exec 9>/run/retall-firewall.lock
+flock 9
 
-# 2. Restaura solo el DNS interno de Docker.
-if [ -n "$DOCKER_DNS_RULES" ]; then
-  echo "Restaurando las reglas del DNS de Docker..."
-  iptables -t nat -N DOCKER_OUTPUT 2>/dev/null || true
-  iptables -t nat -N DOCKER_POSTROUTING 2>/dev/null || true
-  echo "$DOCKER_DNS_RULES" | xargs -L 1 iptables -t nat
-else
-  echo "No hay reglas del DNS de Docker que restaurar"
-fi
+# 1. Reglas: todo cerrado salvo DNS, loopback y las IP de allowed-domains, que
+#    en el arranque está vacío. Son siempre las mismas y cada tabla se aplica
+#    de una vez. No se tocan nat ni mangle: ahí está el DNS interno de Docker.
+ipset -exist create allowed-domains hash:net
+iptables-restore <<'REGLAS'
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+-A INPUT -p udp --sport 53 -j ACCEPT
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+-A OUTPUT -p udp --dport 53 -j ACCEPT
+-A OUTPUT -o lo -j ACCEPT
+-A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+-A OUTPUT -p tcp --dport 443 -m set --match-set allowed-domains dst -j ACCEPT
+-A OUTPUT -j REJECT --reject-with icmp-admin-prohibited
+COMMIT
+REGLAS
+ip6tables-restore <<'REGLAS' || echo "AVISO: ip6tables no funciona"
+*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+-A INPUT -i lo -j ACCEPT
+-A OUTPUT -o lo -j ACCEPT
+COMMIT
+REGLAS
+cerrado
 
-# 3. DNS y loopback, antes de cualquier restricción.
-iptables -A OUTPUT -p udp --dport 53 -j ACCEPT
-iptables -A INPUT -p udp --sport 53 -j ACCEPT
-iptables -A INPUT -i lo -j ACCEPT
-iptables -A OUTPUT -o lo -j ACCEPT
-
-# 4. Conjunto de IP permitidas.
-ipset create allowed-domains hash:net
+# 2. Resuelve los nombres en un conjunto aparte. dig no lee /etc/hosts, así que
+#    cada ejecución vuelve a preguntar al DNS.
+ipset destroy allowed-nuevo 2>/dev/null || true
+ipset create allowed-nuevo hash:net
+MARCA="# retall-firewall"
+fijadas=""
 for dominio in "${DOMINIOS[@]}"; do
   echo "Resolviendo $dominio..."
-  ips=$(dig +noall +answer A "$dominio" | awk '$4 == "A" {print $5}')
+  ips=$(dig +noall +answer A "$dominio" | awk '$4 == "A" {print $5}' | sort -u) || ips=""
   if [ -z "$ips" ]; then
     echo "ERROR: no se pudo resolver $dominio"
     exit 1
@@ -71,41 +101,31 @@ for dominio in "${DOMINIOS[@]}"; do
       exit 1
     fi
     echo "Añadiendo $ip ($dominio)"
-    ipset -exist add allowed-domains "$ip"
+    ipset -exist add allowed-nuevo "$ip"
+    fijadas+="$ip $dominio $MARCA"$'\n'
   done <<< "$ips"
 done
 
-# 5. Políticas: todo cerrado salvo lo anterior.
-iptables -P INPUT DROP
-iptables -P FORWARD DROP
-iptables -P OUTPUT DROP
-iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
-iptables -A OUTPUT -p tcp --dport 443 -m set --match-set allowed-domains dst -j ACCEPT
-iptables -A OUTPUT -j REJECT --reject-with icmp-admin-prohibited
-
-# 6. IPv6: cerrado salvo loopback. Si ip6tables no funciona, solo se acepta
-#    seguir cuando el contenedor no tiene ninguna dirección IPv6 global.
-if ip6tables -F 2>/dev/null; then
-  ip6tables -X
-  ip6tables -A INPUT -i lo -j ACCEPT
-  ip6tables -A OUTPUT -o lo -j ACCEPT
-  ip6tables -P INPUT DROP
-  ip6tables -P FORWARD DROP
-  ip6tables -P OUTPUT DROP
-elif [ -n "$(ip -6 addr show scope global 2>/dev/null)" ]; then
-  echo "ERROR: hay IPv6 global y ip6tables no funciona"
-  exit 1
-fi
+# 3. Con todos resueltos, cambia de una vez el conjunto permitido y fija esas
+#    mismas IP en /etc/hosts, en lugar de las de la ejecución anterior. Docker
+#    monta /etc/hosts: se puede reescribir, pero no sustituir (sed -i falla).
+#    La copia previa hace que, si no se puede escribir (disco lleno, ulimit),
+#    falle antes de cambiar nada.
+otras=$(grep -v "$MARCA\$" /etc/hosts)
+printf '%s\n%s' "$otras" "$fijadas" > /run/retall-hosts
+ipset swap allowed-nuevo allowed-domains
+cat /run/retall-hosts > /etc/hosts
+ipset destroy allowed-nuevo
 
 echo "Firewall configurado. Comprobando..."
-if curl --connect-timeout 5 -s https://example.com >/dev/null 2>&1; then
+if curl --connect-timeout 5 --max-time 10 -s https://example.com >/dev/null 2>&1; then
   echo "ERROR: se puede llegar a https://example.com"
+  sin_red
   exit 1
 fi
 echo "Bien: https://example.com no es accesible"
 for url in https://api.anthropic.com https://index.crates.io/config.json; do
-  if ! curl --connect-timeout 5 -s -o /dev/null "$url"; then
+  if ! curl --connect-timeout 5 --max-time 10 -s -o /dev/null "$url"; then
     echo "ERROR: no se puede llegar a $url"
     exit 1
   fi

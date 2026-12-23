@@ -212,3 +212,4 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Respuestas de Edu: aprueba el firewall, el método y la fusión. Literal en experiment/aprobados/2026-12-23-5-aprobado-2.md.
 - Aplicados metodo-2.patch y `< /dev/null` en run_agent.sh. Fusionados en main los tres commits de agente-1.
 - Falta: que Edu copie el firewall y recree el contenedor; comprobarlo; cerrar.
+- Edu copia el firewall y recrea el contenedor. /usage: 41 %. Comprobado por el orquestador: diff idéntico al aprobado, imagen con el script nuevo, IP fijadas, example.com inaccesible, crates.io y API accesibles, /workspace en solo lectura, `claude -p` responde; en un clon limpio pasan los tests del producto y de los cinco crates de judge/, y fast.sh no da ERROR JUEZ.
