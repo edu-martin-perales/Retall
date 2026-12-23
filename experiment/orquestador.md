@@ -320,3 +320,5 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - /usage: 11 % tras el juez oficial y 27 % en la última parada, del límite de 5 horas.
 - Fin de 6.3: 2026-12-24 00:13.
 - Después del cierre: Edu da el texto para el principio de 7.2 (cambiar la capa en AGENT_PROMPT.md antes de arrancar). Aplicado; resuelve el pendiente con propuesta. Literal en experiment/aprobados/2026-12-24-6.3-metodo-7.2.md.
+- (6.1) Tests (macos-15) de 1002d15 (51460653373): cancelado a los 15 minutos sin máquina, por tercera vez en main desde las 20:23 UTC (la cuarta contando el primer intento de 33e98e8). Los mismos pasos, en un clon limpio de 1002d15 en este Mac (arm64, macOS 26.2): compila y pasan todos los tests.
+- (6.1) Alternativa propuesta, SIN APROBAR: experiment/aprobados/2026-12-24-6.1-macos-26.patch, que cambia macos-15 por macos-26 (arm64, macOS 26, con Rust 1.100.1). 6.1 sigue abierto.
