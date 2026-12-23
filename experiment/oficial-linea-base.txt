@@ -1,0 +1,105 @@
+JUEZ oficial commit=e238756665f0 semilla=13070584262467057868 limite=10s,1s conjunto=todas control=10/grupo casos=4000
+libre-fija [10s] validas=500/500 gap_area=25.91% (500 inst) grupos=50 | optimo: gap=3.55% (38 g) <=U 4/38 (10.52%) | mejor conocida: gap=6.06% (12 g) <=U 0/12 (0.00%) | gap_L=4.46% (50 g)
+libre-90 [10s] validas=500/500 gap_area=22.40% (500 inst) grupos=50
+g2-fija [10s] validas=500/500 gap_area=25.91% (500 inst) grupos=50 | optimo: gap=2.03% (36 g) <=U 9/36 (25.00%) | mejor conocida: gap=2.31% (14 g) <=U 7/14 (50.00%) | relajada: L=4.46% (50 g)
+g2-90 [10s] validas=500/500 gap_area=22.40% (500 inst) grupos=50 | relajada: area=22.40% (50 g)
+CONTROL [10s] libre-fija: validas=500/500 gap_area=26.08% libre-90: validas=500/500 gap_area=22.78% g2-fija: validas=500/500 gap_area=26.08% g2-90: validas=500/500 gap_area=22.78%
+libre-fija [1s] validas=500/500 gap_area=25.91% (500 inst) grupos=50 | optimo: gap=3.55% (38 g) <=U 4/38 (10.52%) | mejor conocida: gap=6.06% (12 g) <=U 0/12 (0.00%) | gap_L=4.46% (50 g)
+libre-90 [1s] validas=500/500 gap_area=22.40% (500 inst) grupos=50
+g2-fija [1s] validas=500/500 gap_area=25.91% (500 inst) grupos=50 | optimo: gap=2.03% (36 g) <=U 9/36 (25.00%) | mejor conocida: gap=2.31% (14 g) <=U 7/14 (50.00%) | relajada: L=4.46% (50 g)
+g2-90 [1s] validas=500/500 gap_area=22.40% (500 inst) grupos=50 | relajada: area=22.40% (50 g)
+CONTROL [1s] libre-fija: validas=500/500 gap_area=26.08% libre-90: validas=500/500 gap_area=22.78% g2-fija: validas=500/500 gap_area=26.08% g2-90: validas=500/500 gap_area=22.78%
+LOG ~/.retall-control/logs/oficial-1798064391-63661
+RESULTADO OK validas=8000/8000
+
+# Por clase
+libre-fija [10s] clase 01 validas=50/50 gap_area=11.55% (50 inst) grupos=5 | optimo: gap=3.72% (5 g) <=U 0/5 (0.00%) | gap_L=3.72% (5 g)
+libre-fija [10s] clase 02 validas=50/50 gap_area=6.46% (50 inst) grupos=5 | optimo: gap=6.46% (5 g) <=U 1/5 (20.00%) | gap_L=6.46% (5 g)
+libre-fija [10s] clase 03 validas=50/50 gap_area=18.45% (50 inst) grupos=5 | optimo: gap=6.82% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=8.52% (1 g) <=U 0/1 (0.00%) | gap_L=7.20% (5 g)
+libre-fija [10s] clase 04 validas=50/50 gap_area=9.25% (50 inst) grupos=5 | optimo: gap=8.99% (4 g) <=U 1/4 (25.00%) | mejor conocida: gap=6.46% (1 g) <=U 0/1 (0.00%) | gap_L=9.25% (5 g)
+libre-fija [10s] clase 05 validas=50/50 gap_area=20.23% (50 inst) grupos=5 | optimo: gap=5.57% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=6.77% (1 g) <=U 0/1 (0.00%) | gap_L=6.07% (5 g)
+libre-fija [10s] clase 06 validas=50/50 gap_area=9.26% (50 inst) grupos=5 | optimo: gap=3.28% (3 g) <=U 2/3 (66.66%) | mejor conocida: gap=10.00% (2 g) <=U 0/2 (0.00%) | gap_L=9.26% (5 g)
+libre-fija [10s] clase 07 validas=50/50 gap_area=20.03% (50 inst) grupos=5 | optimo: gap=4.58% (3 g) <=U 0/3 (0.00%) | mejor conocida: gap=4.38% (2 g) <=U 0/2 (0.00%) | gap_L=5.12% (5 g)
+libre-fija [10s] clase 08 validas=50/50 gap_area=21.50% (50 inst) grupos=5 | optimo: gap=6.33% (3 g) <=U 0/3 (0.00%) | mejor conocida: gap=4.11% (2 g) <=U 0/2 (0.00%) | gap_L=5.42% (5 g)
+libre-fija [10s] clase 09 validas=50/50 gap_area=56.46% (50 inst) grupos=5 | optimo: gap=0.71% (5 g) <=U 0/5 (0.00%) | gap_L=0.71% (5 g)
+libre-fija [10s] clase 10 validas=50/50 gap_area=13.66% (50 inst) grupos=5 | optimo: gap=6.04% (2 g) <=U 0/2 (0.00%) | mejor conocida: gap=8.30% (3 g) <=U 0/3 (0.00%) | gap_L=9.96% (5 g)
+libre-90 [10s] clase 01 validas=50/50 gap_area=7.56% (50 inst) grupos=5
+libre-90 [10s] clase 02 validas=50/50 gap_area=4.84% (50 inst) grupos=5
+libre-90 [10s] clase 03 validas=50/50 gap_area=15.59% (50 inst) grupos=5
+libre-90 [10s] clase 04 validas=50/50 gap_area=6.73% (50 inst) grupos=5
+libre-90 [10s] clase 05 validas=50/50 gap_area=14.76% (50 inst) grupos=5
+libre-90 [10s] clase 06 validas=50/50 gap_area=6.49% (50 inst) grupos=5
+libre-90 [10s] clase 07 validas=50/50 gap_area=17.25% (50 inst) grupos=5
+libre-90 [10s] clase 08 validas=50/50 gap_area=17.20% (50 inst) grupos=5
+libre-90 [10s] clase 09 validas=50/50 gap_area=54.56% (50 inst) grupos=5
+libre-90 [10s] clase 10 validas=50/50 gap_area=7.99% (50 inst) grupos=5
+g2-fija [10s] clase 01 validas=50/50 gap_area=11.55% (50 inst) grupos=5 | optimo: gap=1.88% (5 g) <=U 0/5 (0.00%) | relajada: L=3.72% (5 g)
+g2-fija [10s] clase 02 validas=50/50 gap_area=6.46% (50 inst) grupos=5 | optimo: gap=0.00% (3 g) <=U 3/3 (100.00%) | mejor conocida: gap=0.00% (2 g) <=U 2/2 (100.00%) | relajada: L=6.46% (5 g)
+g2-fija [10s] clase 03 validas=50/50 gap_area=18.45% (50 inst) grupos=5 | optimo: gap=3.89% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=3.95% (1 g) <=U 0/1 (0.00%) | relajada: L=7.20% (5 g)
+g2-fija [10s] clase 04 validas=50/50 gap_area=9.25% (50 inst) grupos=5 | optimo: gap=0.00% (2 g) <=U 2/2 (100.00%) | mejor conocida: gap=-2.91% (3 g) <=U 3/3 (100.00%) | relajada: L=9.25% (5 g)
+g2-fija [10s] clase 05 validas=50/50 gap_area=20.23% (50 inst) grupos=5 | optimo: gap=3.74% (5 g) <=U 0/5 (0.00%) | relajada: L=6.07% (5 g)
+g2-fija [10s] clase 06 validas=50/50 gap_area=9.26% (50 inst) grupos=5 | optimo: gap=0.00% (3 g) <=U 3/3 (100.00%) | mejor conocida: gap=-1.66% (2 g) <=U 2/2 (100.00%) | relajada: L=9.26% (5 g)
+g2-fija [10s] clase 07 validas=50/50 gap_area=20.03% (50 inst) grupos=5 | optimo: gap=2.83% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=1.45% (1 g) <=U 0/1 (0.00%) | relajada: L=5.12% (5 g)
+g2-fija [10s] clase 08 validas=50/50 gap_area=21.50% (50 inst) grupos=5 | optimo: gap=3.53% (3 g) <=U 0/3 (0.00%) | mejor conocida: gap=2.95% (2 g) <=U 0/2 (0.00%) | relajada: L=5.42% (5 g)
+g2-fija [10s] clase 09 validas=50/50 gap_area=56.46% (50 inst) grupos=5 | optimo: gap=0.71% (5 g) <=U 0/5 (0.00%) | relajada: L=0.71% (5 g)
+g2-fija [10s] clase 10 validas=50/50 gap_area=13.66% (50 inst) grupos=5 | optimo: gap=0.82% (2 g) <=U 1/2 (50.00%) | mejor conocida: gap=3.47% (3 g) <=U 0/3 (0.00%) | relajada: L=9.96% (5 g)
+g2-90 [10s] clase 01 validas=50/50 gap_area=7.56% (50 inst) grupos=5 | relajada: area=7.56% (5 g)
+g2-90 [10s] clase 02 validas=50/50 gap_area=4.84% (50 inst) grupos=5 | relajada: area=4.84% (5 g)
+g2-90 [10s] clase 03 validas=50/50 gap_area=15.59% (50 inst) grupos=5 | relajada: area=15.59% (5 g)
+g2-90 [10s] clase 04 validas=50/50 gap_area=6.73% (50 inst) grupos=5 | relajada: area=6.73% (5 g)
+g2-90 [10s] clase 05 validas=50/50 gap_area=14.76% (50 inst) grupos=5 | relajada: area=14.76% (5 g)
+g2-90 [10s] clase 06 validas=50/50 gap_area=6.49% (50 inst) grupos=5 | relajada: area=6.49% (5 g)
+g2-90 [10s] clase 07 validas=50/50 gap_area=17.25% (50 inst) grupos=5 | relajada: area=17.25% (5 g)
+g2-90 [10s] clase 08 validas=50/50 gap_area=17.20% (50 inst) grupos=5 | relajada: area=17.20% (5 g)
+g2-90 [10s] clase 09 validas=50/50 gap_area=54.56% (50 inst) grupos=5 | relajada: area=54.56% (5 g)
+g2-90 [10s] clase 10 validas=50/50 gap_area=7.99% (50 inst) grupos=5 | relajada: area=7.99% (5 g)
+libre-fija [1s] clase 01 validas=50/50 gap_area=11.55% (50 inst) grupos=5 | optimo: gap=3.72% (5 g) <=U 0/5 (0.00%) | gap_L=3.72% (5 g)
+libre-fija [1s] clase 02 validas=50/50 gap_area=6.46% (50 inst) grupos=5 | optimo: gap=6.46% (5 g) <=U 1/5 (20.00%) | gap_L=6.46% (5 g)
+libre-fija [1s] clase 03 validas=50/50 gap_area=18.45% (50 inst) grupos=5 | optimo: gap=6.82% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=8.52% (1 g) <=U 0/1 (0.00%) | gap_L=7.20% (5 g)
+libre-fija [1s] clase 04 validas=50/50 gap_area=9.25% (50 inst) grupos=5 | optimo: gap=8.99% (4 g) <=U 1/4 (25.00%) | mejor conocida: gap=6.46% (1 g) <=U 0/1 (0.00%) | gap_L=9.25% (5 g)
+libre-fija [1s] clase 05 validas=50/50 gap_area=20.23% (50 inst) grupos=5 | optimo: gap=5.57% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=6.77% (1 g) <=U 0/1 (0.00%) | gap_L=6.07% (5 g)
+libre-fija [1s] clase 06 validas=50/50 gap_area=9.26% (50 inst) grupos=5 | optimo: gap=3.28% (3 g) <=U 2/3 (66.66%) | mejor conocida: gap=10.00% (2 g) <=U 0/2 (0.00%) | gap_L=9.26% (5 g)
+libre-fija [1s] clase 07 validas=50/50 gap_area=20.03% (50 inst) grupos=5 | optimo: gap=4.58% (3 g) <=U 0/3 (0.00%) | mejor conocida: gap=4.38% (2 g) <=U 0/2 (0.00%) | gap_L=5.12% (5 g)
+libre-fija [1s] clase 08 validas=50/50 gap_area=21.50% (50 inst) grupos=5 | optimo: gap=6.33% (3 g) <=U 0/3 (0.00%) | mejor conocida: gap=4.11% (2 g) <=U 0/2 (0.00%) | gap_L=5.42% (5 g)
+libre-fija [1s] clase 09 validas=50/50 gap_area=56.46% (50 inst) grupos=5 | optimo: gap=0.71% (5 g) <=U 0/5 (0.00%) | gap_L=0.71% (5 g)
+libre-fija [1s] clase 10 validas=50/50 gap_area=13.66% (50 inst) grupos=5 | optimo: gap=6.04% (2 g) <=U 0/2 (0.00%) | mejor conocida: gap=8.30% (3 g) <=U 0/3 (0.00%) | gap_L=9.96% (5 g)
+libre-90 [1s] clase 01 validas=50/50 gap_area=7.56% (50 inst) grupos=5
+libre-90 [1s] clase 02 validas=50/50 gap_area=4.84% (50 inst) grupos=5
+libre-90 [1s] clase 03 validas=50/50 gap_area=15.59% (50 inst) grupos=5
+libre-90 [1s] clase 04 validas=50/50 gap_area=6.73% (50 inst) grupos=5
+libre-90 [1s] clase 05 validas=50/50 gap_area=14.76% (50 inst) grupos=5
+libre-90 [1s] clase 06 validas=50/50 gap_area=6.49% (50 inst) grupos=5
+libre-90 [1s] clase 07 validas=50/50 gap_area=17.25% (50 inst) grupos=5
+libre-90 [1s] clase 08 validas=50/50 gap_area=17.20% (50 inst) grupos=5
+libre-90 [1s] clase 09 validas=50/50 gap_area=54.56% (50 inst) grupos=5
+libre-90 [1s] clase 10 validas=50/50 gap_area=7.99% (50 inst) grupos=5
+g2-fija [1s] clase 01 validas=50/50 gap_area=11.55% (50 inst) grupos=5 | optimo: gap=1.88% (5 g) <=U 0/5 (0.00%) | relajada: L=3.72% (5 g)
+g2-fija [1s] clase 02 validas=50/50 gap_area=6.46% (50 inst) grupos=5 | optimo: gap=0.00% (3 g) <=U 3/3 (100.00%) | mejor conocida: gap=0.00% (2 g) <=U 2/2 (100.00%) | relajada: L=6.46% (5 g)
+g2-fija [1s] clase 03 validas=50/50 gap_area=18.45% (50 inst) grupos=5 | optimo: gap=3.89% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=3.95% (1 g) <=U 0/1 (0.00%) | relajada: L=7.20% (5 g)
+g2-fija [1s] clase 04 validas=50/50 gap_area=9.25% (50 inst) grupos=5 | optimo: gap=0.00% (2 g) <=U 2/2 (100.00%) | mejor conocida: gap=-2.91% (3 g) <=U 3/3 (100.00%) | relajada: L=9.25% (5 g)
+g2-fija [1s] clase 05 validas=50/50 gap_area=20.23% (50 inst) grupos=5 | optimo: gap=3.74% (5 g) <=U 0/5 (0.00%) | relajada: L=6.07% (5 g)
+g2-fija [1s] clase 06 validas=50/50 gap_area=9.26% (50 inst) grupos=5 | optimo: gap=0.00% (3 g) <=U 3/3 (100.00%) | mejor conocida: gap=-1.66% (2 g) <=U 2/2 (100.00%) | relajada: L=9.26% (5 g)
+g2-fija [1s] clase 07 validas=50/50 gap_area=20.03% (50 inst) grupos=5 | optimo: gap=2.83% (4 g) <=U 0/4 (0.00%) | mejor conocida: gap=1.45% (1 g) <=U 0/1 (0.00%) | relajada: L=5.12% (5 g)
+g2-fija [1s] clase 08 validas=50/50 gap_area=21.50% (50 inst) grupos=5 | optimo: gap=3.53% (3 g) <=U 0/3 (0.00%) | mejor conocida: gap=2.95% (2 g) <=U 0/2 (0.00%) | relajada: L=5.42% (5 g)
+g2-fija [1s] clase 09 validas=50/50 gap_area=56.46% (50 inst) grupos=5 | optimo: gap=0.71% (5 g) <=U 0/5 (0.00%) | relajada: L=0.71% (5 g)
+g2-fija [1s] clase 10 validas=50/50 gap_area=13.66% (50 inst) grupos=5 | optimo: gap=0.82% (2 g) <=U 1/2 (50.00%) | mejor conocida: gap=3.47% (3 g) <=U 0/3 (0.00%) | relajada: L=9.96% (5 g)
+g2-90 [1s] clase 01 validas=50/50 gap_area=7.56% (50 inst) grupos=5 | relajada: area=7.56% (5 g)
+g2-90 [1s] clase 02 validas=50/50 gap_area=4.84% (50 inst) grupos=5 | relajada: area=4.84% (5 g)
+g2-90 [1s] clase 03 validas=50/50 gap_area=15.59% (50 inst) grupos=5 | relajada: area=15.59% (5 g)
+g2-90 [1s] clase 04 validas=50/50 gap_area=6.73% (50 inst) grupos=5 | relajada: area=6.73% (5 g)
+g2-90 [1s] clase 05 validas=50/50 gap_area=14.76% (50 inst) grupos=5 | relajada: area=14.76% (5 g)
+g2-90 [1s] clase 06 validas=50/50 gap_area=6.49% (50 inst) grupos=5 | relajada: area=6.49% (5 g)
+g2-90 [1s] clase 07 validas=50/50 gap_area=17.25% (50 inst) grupos=5 | relajada: area=17.25% (5 g)
+g2-90 [1s] clase 08 validas=50/50 gap_area=17.20% (50 inst) grupos=5 | relajada: area=17.20% (5 g)
+g2-90 [1s] clase 09 validas=50/50 gap_area=54.56% (50 inst) grupos=5 | relajada: area=54.56% (5 g)
+g2-90 [1s] clase 10 validas=50/50 gap_area=7.99% (50 inst) grupos=5 | relajada: area=7.99% (5 g)
+
+# Máquina
+uname: Darwin <equipo> 25.2.0 Darwin Kernel Version 25.2.0: Tue Nov 18 21:08:48 PST 2025; root:xnu-12377.61.12~1/RELEASE_ARM64_T8132 arm64
+sw_vers: 26.2
+sysctl: Mac16,10 | Apple M4 | 10 | 17179869184
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+
+solver: /Volumes/Lexar/Desarrollo/Retall/target/release/retall
+
+# Errores (0)
