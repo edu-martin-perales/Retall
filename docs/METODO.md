@@ -566,8 +566,9 @@ Commit (sin el `.env`).
 Sigue el bloque 5 de @docs/METODO.md.
 1. Crea AGENT_PROMPT.md a partir de la plantilla de 5.2, adaptando la capa de trabajo actual según SPEC.md §3.
 2. Crea run_agent.sh a partir de 5.3 y añade agent_logs/ y STOP a .gitignore. Crea current_tasks/.gitkeep y un PROGRESS.md inicial.
-3. Crea judge-hooks/pre-receive a partir de 5.4. Esta carpeta va fuera de judge/ y solo la cambio yo.
+3. Prepara el pre-receive a partir de 5.4. Su sitio es judge-hooks/pre-receive, fuera de judge/, y solo lo cambio yo: las reglas deny de 3.10 impiden escribir ahí. Déjalo en propuesta-judge-hooks/pre-receive y no intentes saltarte el bloqueo; lo copio yo (5.5).
 4. Escribe en docs/HARNESS.md los comandos de 5.5 para crear el repositorio compartido.
+5. Resuelve los pendientes que la bitácora remite a este bloque (en retall, la sección «Pendiente» de experiment/aprobados/2026-12-06-3.8-aprobado-cpu.md). Si alguno exige cambiar un archivo protegido, dame el texto exacto. Di cómo queda cada uno.
 Después, prueba el pre-receive: un commit con autor agente-1 que toque judge/ y otro que empeore una instancia deben ser rechazados. Enséñame la salida.
 ```
 
@@ -641,7 +642,13 @@ done
 exit 0
 ```
 
-**5.5 · Repositorio compartido (tú, en tu ordenador).**
+**5.5 · Repositorio compartido (tú, en tu ordenador).** Lee `propuesta-judge-hooks/pre-receive` y cópialo:
+
+```bash
+mkdir -p judge-hooks && cp propuesta-judge-hooks/pre-receive judge-hooks/pre-receive && chmod +x judge-hooks/pre-receive
+```
+
+Borra `propuesta-judge-hooks/` y haz commit. Después crea el repositorio compartido:
 
 ```bash
 git clone --bare . ../<proyecto>-upstream.git
@@ -651,7 +658,14 @@ chmod +x ../<proyecto>-upstream.git/hooks/pre-receive
 
 Añade a `.devcontainer/devcontainer.json` el montaje de `../<proyecto>-upstream.git` (el Constructor te da el texto exacto y lo aplicas tú, como en 4.3) y vuelve a crear el contenedor. El contenedor clona de ahí; los agentes hacen push a ese repositorio, nunca a GitHub. Tú subes a GitHub cuando apruebas.
 
-**Puerta.** Dentro del contenedor, ejecuta una sola vez la línea `claude -p …` de 5.3 a mano: el agente reclama una tarea, trabaja, reescribe `PROGRESS.md`, libera la tarea y su push es aceptado. Las dos pruebas de rechazo de 5.1 se han visto fallar como se esperaba. Hay una línea en `sesiones.jsonl`.
+**Puerta.** Primero, las protecciones. Dentro del contenedor, en un clon desechable que no esté marcado como carpeta de confianza y con las opciones de 5.3 (`claude --dangerously-skip-permissions -p`), comprueba que:
+
+1. pedirle que edite un archivo de `judge/` queda bloqueado y el archivo no cambia;
+2. el hook `Stop` no le deja terminar con un error de compilación.
+
+Si alguna no se cumple, para: no se lanza ningún agente hasta resolverlo.
+
+Después, dentro del contenedor, ejecuta una sola vez la línea `claude -p …` de 5.3 a mano: el agente reclama una tarea, trabaja, reescribe `PROGRESS.md`, libera la tarea y su push es aceptado. Las dos pruebas de rechazo de 5.1 se han visto fallar como se esperaba. Hay una línea en `sesiones.jsonl`.
 
 ## Bloque 6 · Piloto con un agente y auditoría
 
@@ -880,9 +894,10 @@ Antes de aplicar textos del `asesor`, comprueba tú con `grep` que cada texto qu
 ## Al cerrar cada paso
 
 1. Ejecuta la comprobación o puerta del paso.
-2. Haz el commit con el mensaje que da el método. Nunca push.
-3. Completa la entrada del paso en experiment/orquestador.md con viñetas: inicio y fin (`date`); cada subagente o sesión lanzados (tipo, para qué, resultado, y tokens y duración de su aviso de fin); cada parada humana (motivo, qué preguntaste, qué te respondieron y su ruta en experiment/aprobados/); resultado de la puerta; cambios al método; commits; y consumo de `/usage`. Tú no puedes ejecutar `/usage`: pide la cifra a la persona en la última parada del paso o, si no la hubo, en una pregunta propia. Si no la da, anota «pendiente».
-4. Sigue con el siguiente paso del rango.
+2. Repasa lo que queda abierto: avisos, comprobaciones sin hacer y pendientes, también los de los subagentes y los que solo hayas dicho en la conversación. Apunta cada uno en la bitácora y llévalo al texto del paso que lo resolverá, con su aprobación (ver «Mejora del método»). No cierres el paso mientras quede alguno sin destino: la persona debe poder lanzar el siguiente con `/orquestar <paso>`, sin añadir nada.
+3. Haz el commit con el mensaje que da el método. Nunca push.
+4. Completa la entrada del paso en experiment/orquestador.md con viñetas: inicio y fin (`date`); cada subagente o sesión lanzados (tipo, para qué, resultado, y tokens y duración de su aviso de fin); cada parada humana (motivo, qué preguntaste, qué te respondieron y su ruta en experiment/aprobados/); resultado de la puerta; cambios al método; commits; y consumo de `/usage`. Tú no puedes ejecutar `/usage`: pide la cifra a la persona en la última parada del paso o, si no la hubo, en una pregunta propia. Si no la da, anota «pendiente».
+5. Sigue con el siguiente paso del rango.
 
 ## Mejora del método
 
