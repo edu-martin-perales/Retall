@@ -15,7 +15,7 @@ jobs:
     name: Formato, Clippy y lista blanca
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain de rust-toolchain.toml
         run: rustup toolchain install
       - name: Formato
@@ -34,7 +34,7 @@ jobs:
         os: [ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain de rust-toolchain.toml
         run: rustup toolchain install
       - name: Compilar
@@ -46,7 +46,7 @@ jobs:
     name: retall-core para wasm32 (O11)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain de rust-toolchain.toml
         run: rustup toolchain install
       - name: Compilar retall-core para wasm32-unknown-unknown
@@ -56,7 +56,7 @@ jobs:
     name: Rutas protegidas sin commits de agentes (3.10)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Ningún commit de agente-* toca rutas protegidas (pre-receive de 5.4)
@@ -98,7 +98,7 @@ jobs:
     name: Crates del juez (workspace propio)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain de rust-toolchain.toml
         run: rustup toolchain install
       - name: Instancias CLASS (no están en git; las necesitan los tests de judge/datos)
@@ -121,11 +121,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      # 1 = admite soluciones inválidas mientras la capa 1 no esté cerrada
-      # (SPEC.md §3 y A4b). Al cerrarla (bloque 6.3), pasa a 0.
-      CODIGO_MAX: 1
+      # 0 = ninguna solución inválida, ni en la no regresión ni en el juez
+      # rápido (SPEC.md A4b; la capa 1 está cerrada).
+      CODIGO_MAX: 0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Toolchain de rust-toolchain.toml

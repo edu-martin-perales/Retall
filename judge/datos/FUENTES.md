@@ -71,9 +71,10 @@ Fuente: BS2012 (fuente secundaria), tablas 1–3. No se han consultado Berkey y 
 2. Los porcentajes de la tabla 3 de BS2012 se aplican como probabilidad por pieza (0,7 / 0,1 / 0,1 / 0,1), como dice PR2005, p. 23 («type 1 with prob. 0.7»). Motivo: en CLASS el número de piezas del tipo dominante varía de una instancia a otra del mismo grupo (por ejemplo, entre 11 y 17 de 20 en la clase 7).
 3. Demanda 1 por pieza, como en CLASS. Semilla por instancia = SplitMix64 de (semilla, clase, n, índice); generador ChaCha8.
 
-Uso: `cargo run --release --bin generar-control -- <semilla> <por_grupo> <carpeta>` escribe `por_grupo` instancias `.ins2D` por clase y tamaño. El tamaño del conjunto y la ruta de la semilla secreta siguen abiertos (A9).
+Uso: `cargo run --release --bin generar-control -- <semilla> <por_grupo> <carpeta>` escribe `por_grupo` instancias `.ins2D` por clase y tamaño. El tamaño del conjunto y la ruta de la semilla secreta están en SPEC.md, A9.
 
 ## Observaciones para Edu
 
 - CHI2019, p. 20, dice que con otra configuración resolvieron la instancia 9 de la clase 3, n = 40, con un óptimo de 7 planchas. La tabla 3 no lo incluye (L = 93, U = 94, opt = 9). Por decisión de Edu, se mantiene la tabla: SPEC.md §2.4 exige tabla y fila, y el texto no dice si cambia L_g o U_g. El grupo queda como «mejor conocida». Se revisará con la versión publicada (SPEC.md, A16).
 - libre/90° y g2/90° siguen sin fuente (SPEC.md §2.4).
+- Comprobación cruzada de g2/fija (23/12/2026): la tesis doctoral de J. Puchinger, «Combining Metaheuristics and Integer Programming for Solving Cutting and Packing Problems» (TU Wien, <https://www.ac.tuwien.ac.at/files/pub/puchinger_06.pdf>, SHA-256 `06e8634089e66c0cb1c68a8043cf94333e71938d06e3a7bc3b12de89da022d0e`), tabla 5.2, columna 2LBP, da los mismos z y Opt que PR2005 en los 50 grupos. Su modelo de 2LBP (pp. 50–51) admite en un nivel piezas más bajas que él, lo que apoya la nota sobre el recorte. Es del mismo autor y no es la versión de EJOR: A16 sigue abierta.
