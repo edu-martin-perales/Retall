@@ -51,6 +51,7 @@ Método para construir software con agentes de IA que trabajan solos, medidos po
 - Cada cambio de este documento se vuelve a exportar a `docs/METODO.md` del proyecto, con un commit.
 - Cuando cambie este documento, adjunta el nuevo export en el chat del Asesor. Si cambia `docs/CRITERIOS.md`, adjúntalo también y cópialo en `CRITERIOS.md` de la skill (1.1).
 - Al cerrar un paso, marca como resueltas en `SPEC.md` las cuestiones abiertas cuyo «antes de» sea ese paso, con dónde quedan resueltas.
+- Antes de cerrar un bloque, los tests de macOS se pasan en el Mac de Edu, en un clon limpio del commit que se cierra, y se anota el resultado. No se espera a que GitHub asigne una máquina macOS; pero si su CI llega a ejecutarse y falla, se trata como un fallo real.
 - Si Claude Code te propone un siguiente paso o un comando distinto del método, sigue el método. Si dudas, pégale ambas cosas al Asesor.
 - Para seguir el proyecto en otro ordenador: todo el estado vive en git salvo los datos y las fuentes no redistribuibles y la configuración local. Deja un script de preparación y una guía en el repositorio (en `retall`: `herramientas/preparar-mac.sh` y `docs/CAMBIAR-DE-MAC.md`) y no trabajes en dos ordenadores a la vez.
 

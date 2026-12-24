@@ -323,3 +323,14 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - (6.1) Tests (macos-15) de 1002d15 (51460653373): cancelado a los 15 minutos sin máquina, por tercera vez en main desde las 20:23 UTC (la cuarta contando el primer intento de 33e98e8). Los mismos pasos, en un clon limpio de 1002d15 en este Mac (arm64, macOS 26.2): compila y pasan todos los tests.
 - (6.1) Alternativa propuesta, SIN APROBAR: experiment/aprobados/2026-12-24-6.1-macos-26.patch, que cambia macos-15 por macos-26 (arm64, macOS 26, con Rust 1.100.1). 6.1 sigue abierto.
 - (6.1) Respuesta de Edu: macos-26 y, si GitHub lo cancela sin máquina, cerrar con la prueba local. Literal en experiment/aprobados/2026-12-24-6.1-aprobado-macos.md. Falta: que Edu aplique el parche y suba; comprobar la CI; cerrar 6.1.
+
+### 6.1 · Cierre (2026-12-24 10:24)
+
+- Edu aplica el parche de macos-26 (9e1744f, idéntico al aprobado) y sube main al repositorio compartido y a GitHub.
+- CI de 9e1744f (51553459787): en verde Tests (ubuntu-24.04), no regresión (2000/2000, 0 regresiones; juez rápido 40/40), lints, wasm, rutas protegidas y crates del juez. Tests (macos-26) seguía EN COLA a las 10:24: la CI de macOS queda PENDIENTE, no en verde.
+- Prueba del cierre: en el Mac de Edu (arm64, macOS 26.2), en un clon limpio de 9e1744f, `cargo build --locked --all-targets` y `cargo test --locked` terminan con código 0; 7 tests pasan y ninguno falla.
+- Decisión de Edu, que cambia lo aprobado antes: cerrar 6.1 ya con esa prueba, sin esperar a que GitHub ejecute o cancele el trabajo. Literal en experiment/aprobados/2026-12-24-6.1-aprobado-cierre.md. Vigilante parado.
+- Cambio al método, con el texto de Edu: regla de los tests de macOS antes de cerrar un bloque, en «Convenciones de ejecución».
+- Destino de lo pendiente: si la CI de macOS llega a ejecutarse y falla, es un fallo real (regla nueva). Se mira al empezar 6.4 y en cada push.
+- Commits de 6.1: 33e98e8, 9e1744f y el de cierre. /usage: 52 % en la parada del 23-12; en el cierre, pendiente.
+- Fin de 6.1: 2026-12-24 10:24. 6.4, sin empezar.
