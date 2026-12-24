@@ -27,12 +27,15 @@
 //! ```
 
 mod first_fit;
+mod free;
+mod guillotine2;
 mod order;
 mod shelf;
 mod solution;
+mod solve;
 
 pub use order::{
     CutType, Length, MAX_LENGTH, MAX_PIECES, Margins, Order, OrderError, PieceType, Rotation,
 };
-pub use shelf::{SolveError, solve};
 pub use solution::{Area, CutDirection, CutNode, CutPart, Placement, Sheet, Solution};
+pub use solve::{SolveError, solve};

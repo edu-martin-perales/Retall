@@ -1,4 +1,4 @@
-use crate::Length;
+use crate::{Length, Order, SolveError};
 
 /// Un área, en la unidad del pedido al cuadrado.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -73,6 +73,34 @@ pub struct Solution {
 }
 
 impl Solution {
+    /// Solución con estas planchas; las áreas salen de sus piezas y del pedido.
+    ///
+    /// # Errors
+    ///
+    /// [`SolveError::Overflow`] si un área no cabe en [`Area`].
+    pub(crate) fn new(order: &Order, sheets: Vec<Sheet>) -> Result<Self, SolveError> {
+        let used = sheets
+            .iter()
+            .flat_map(|s| &s.placements)
+            .try_fold(0u64, |used, p| {
+                let piece = order.pieces()[p.piece];
+                u64::from(piece.width.0)
+                    .checked_mul(u64::from(piece.height.0))
+                    .and_then(|area| used.checked_add(area))
+            })
+            .ok_or(SolveError::Overflow)?;
+        let available = u64::try_from(sheets.len())
+            .ok()
+            .and_then(|n| n.checked_mul(u64::from(order.usable_width().0)))
+            .and_then(|a| a.checked_mul(u64::from(order.usable_height().0)))
+            .ok_or(SolveError::Overflow)?;
+        Ok(Self {
+            sheets,
+            used: Area(used),
+            available: Area(available),
+        })
+    }
+
     /// Planchas usadas.
     #[must_use]
     pub fn sheets(&self) -> &[Sheet] {

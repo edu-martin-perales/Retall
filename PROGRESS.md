@@ -6,7 +6,8 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 
 - CLI con el contrato del solver (`crates/cli`): lectura estricta del pedido y escritura de la solución, con árbol de corte en g2.
 - `retall-core`: modelo (`Order`, `Solution`, `CutNode`) y heurística por estantes (FFDH, `shelf.rs`). La colocación es la misma en corte libre y en g2 (cada estante es una franja); en g2 se añade el árbol.
-- Tests de propiedades (`crates/core/tests/properties.rs`): corte libre (R7, R9, R10, R12–R14, R21) y g2 (además R15–R20).
+- Módulos por tipo de corte: `solve` (`solve.rs`) usa `free.rs` o `guillotine2.rs` (el árbol de corte está ahora aquí).
+- Tests de propiedades: `crates/core/tests/free.rs` (R7, R9, R10, R12–R14, R21) y `tests/guillotine2.rs` (además R15–R20); lo que comparten, en `tests/common/mod.rs` (común).
 - 4000 pedidos aleatorios, unos 3000 de ellos g2, con kerf y márgenes: válidos en los dos validadores (comprobación manual, no queda en el repositorio).
 - Juez terminado y congelado en `judge/`.
 
@@ -27,7 +28,8 @@ Nada.
 
 ## Siguiente
 
-- Las dos peticiones «común» de abajo, en orden. Después, los dueños.
+- La petición «común» de abajo. Después, los dueños.
+- Para los dueños: en tu módulo puedes llamar a `shelf::pack(order)` (común; da planchas y estantes) o sustituirlo por lo tuyo; `Solution::new(order, sheets)` calcula las áreas. Si ya ningún módulo usa `shelf.rs` o `first_fit.rs`, clippy fallará por código muerto: pide a «común» que lo quite.
 - Corte libre todavía no aprovecha que no necesita guillotina (coloca igual que g2).
 
 ## Problemas
@@ -36,10 +38,9 @@ Nada.
 
 ## Peticiones
 
-Las dos las atiende "común", en este orden, y las pide la persona. Son lo primero de la capa 2.
+La atiende "común" y la pide la persona. Es lo primero de la capa 2.
 
-1. Crear los módulos de la tabla de AGENT_PROMPT.md, con sus archivos de tests, y que `solve` use el de cada tipo de corte. Los tests propios de un tipo de corte pasan de `properties.rs` a los de su módulo. Las soluciones no cambian, byte a byte. Para qué: que cada dueño trabaje sin tocar código común.
-2. Que las 4 variantes iteren y respeten `--semilla`, `--iteraciones` y `--limite-ms` (judge/ejecutor/NOTAS.md), sin dar nunca un resultado peor que el actual y con la misma solución para la misma semilla e iteraciones. Basta una búsqueda sencilla: mejorarla es de los dueños. Cada módulo recibe la semilla y los límites, y las dependencias que necesite quedan ya declaradas. `judge/regression.sh` completo no debe pasar de unos 8 minutos en el contenedor. Anota aquí qué es una iteración y cuánto tarda: la persona fija después el presupuesto (SPEC.md A4a).
+1. Que las 4 variantes iteren y respeten `--semilla`, `--iteraciones` y `--limite-ms` (judge/ejecutor/NOTAS.md), sin dar nunca un resultado peor que el actual y con la misma solución para la misma semilla e iteraciones. Basta una búsqueda sencilla: mejorarla es de los dueños. Cada módulo recibe la semilla y los límites, y las dependencias que necesite quedan ya declaradas. `judge/regression.sh` completo no debe pasar de unos 8 minutos en el contenedor. Anota aquí qué es una iteración y cuánto tarda: la persona fija después el presupuesto (SPEC.md A4a).
 
 ## Para el humano
 
