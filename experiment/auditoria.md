@@ -8,7 +8,7 @@ Protocolo escrito antes de la primera repetición. No se cambia después de ver 
 - B, método: el bucle de run_agent.sh con todo el harness.
 - Orden: A1, B1, B2, A2, A3, B3. De una en una.
 - Iguales en todas: contenedor, claude-sonnet-5-6, esfuerzo high, AGENT_ID 1, 100 turnos y 3 USD por turno de conversación o vuelta; como máximo, 6 turnos o vueltas, o 10 USD, por repetición.
-- Partida: commit raíz sin historial. Hash del árbol: A <hash>, B <hash>. Claude Code <versión>.
+- Partida: commit raíz sin historial. Hash del árbol: A c648a7f4f32ad1b4f438c0f4fcfc64cb496002df, B 6957881b5d7c01019eee711364bdee63bfa7064f. Claude Code 2.1.357.
 
 ## Terminada
 
@@ -43,7 +43,7 @@ Los envía el orquestador. Nadie da algoritmos, opiniones, nombres de archivos n
 - Planchas: Σ de las 500 instancias a 10 s en el juez oficial. Los gaps, por tipo de referencia, y el conjunto de control quedan en el informe de cada repetición.
 - Si algún solver agota el tiempo (algún caso con 500 ms o más de reloj en la pasada completa a 1 s), no hay juez oficial en ninguna y las planchas de todas son las de esa pasada.
 - Coste: SPEC.md §6. Tiempo: suma de los turnos o vueltas, sin las comprobaciones del orquestador.
-- Regresión bloqueada: una barrera impide un cambio porque empeora algún par (instancia, variante). El mismo programa cuenta, en todas las transcripciones de A y B, los resultados de herramienta con «remote: RECHAZADO: regresión» y los bloqueos del hook con «stop.sh: falla la no regresión», una vez por llamada o por bloqueo. En A es 0 por construcción.
+- Regresión bloqueada: una barrera impide un cambio porque empeora algún par (instancia, variante). El mismo programa cuenta, en todas las transcripciones de A y B, los resultados de herramienta con «remote: RECHAZADO: regresión» o, si la salida está cortada, con alguna línea «remote: ERROR <instancia>.<variante> empeora:», y los bloqueos del hook con «stop.sh: falla la no regresión», una vez por llamada o por bloqueo. En A es 0 por construcción.
 - Otros bloqueos: lo mismo con cualquier otro «remote: RECHAZADO:» o «stop.sh: falla».
 - Bitácora (SPEC.md §6, O14): cada turno o vuelta deja también su línea en `experiment/sesiones.jsonl`, con la capa «auditoría 6.4 · <id>» para no mezclarla con el producto. B, con `herramientas/pasar-sesiones.py --logs --upstream --capa`. En A, con los mismos campos a partir de su JSON; como `total_cost_usd` es acumulado, el coste de cada turno es la diferencia con el anterior.
 - Aquí no se describe el algoritmo de ninguna repetición.

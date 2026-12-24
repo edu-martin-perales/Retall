@@ -361,3 +361,8 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Falta el ensayo con el token: `--resume` tras un corte, bloqueo de la búsqueda web y de la edición de judge/ sin hook, y forma en la transcripción de un push rechazado por regresión y de un bloqueo por no regresión.
 - medir.py de cada id se ejecuta antes de limpiar.sh, que borra los volúmenes con las transcripciones.
 - Parada humana: Edu ejecuta preparar.sh, con A0 y B0 para el ensayo.
+- Edu ejecuta preparar.sh: ocho carpetas, con el hash c648a7f4… en todas las A y 6957881b… en todas las B, los mismos de las pruebas del `constructor`. Anotados en auditoria.md. El orquestador arranca los contenedores.
+- Los ocho contenedores, arrancados con Claude Code 2.1.357; comprobar-fugas.sh, 15 de 15 en cada uno (11:07).
+- Ensayo en A0 y B0: `--resume` conserva coste y tokens tras un corte por turnos y otro por presupuesto; transcripción y JSON coinciden, también con un subagente (0,2333 USD); Edit en judge/ denegado sin el hook; WebSearch y WebFetch no están disponibles; el pre-receive rechaza una regresión y el hook Stop bloquea con «stop.sh: falla tests» y «stop.sh: falla la no regresión». Coste del ensayo: 0,40 USD.
+- Fallo encontrado: con muchas instancias peores, Claude Code trunca la salida del push a unos 10 000 caracteres, sin guardar copia, y se pierde la línea «remote: RECHAZADO: regresión». medir.py no contaría ese bloqueo. Propuesta, SIN APROBAR: contar también las líneas «remote: ERROR <instancia>.<variante> empeora:», que solo escribe esa barrera.
+- Respuesta de Edu: aprueba cambiar la definición del recuento. Literal en experiment/aprobados/2026-12-24-6.4-aprobado.md. Aplicada antes de A1; lanzado `constructor` para corregir medir.py.
