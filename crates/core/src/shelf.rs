@@ -1,31 +1,14 @@
-//! Heurística por estantes, primer hueco y altura decreciente (FFDH).
+//! Heurística por estantes, primer hueco y altura decreciente (FFDH), común a
+//! los dos tipos de corte.
+//!
+//! Los estantes ocupan todo el ancho útil y sus piezas se apoyan en el borde
+//! inferior, así que la colocación sirve para corte libre y, con cada estante
+//! como franja, para guillotina de 2 etapas.
 
 use std::cmp::Reverse;
-use std::error::Error;
-use std::fmt;
 
 use crate::first_fit::FirstFit;
-use crate::{
-    Area, CutDirection, CutNode, CutPart, CutType, Length, Order, Placement, Rotation, Sheet,
-    Solution,
-};
-
-/// Motivo por el que no se ha podido resolver un pedido.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SolveError {
-    /// Una magnitud no cabe en su tipo.
-    Overflow,
-}
-
-impl fmt::Display for SolveError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Overflow => "desbordamiento aritmético",
-        })
-    }
-}
-
-impl Error for SolveError {}
+use crate::{CutNode, CutPart, Length, Order, Placement, Rotation, Sheet, SolveError};
 
 /// Huella de un tipo de pieza en una orientación.
 #[derive(Clone, Copy)]
@@ -43,24 +26,33 @@ struct Item {
     tall: Option<Footprint>,
 }
 
-struct Shelf {
-    sheet: usize,
-    y: u64,
-    height: u64,
+/// Un estante de una plancha.
+pub(crate) struct Shelf {
+    /// Índice de su plancha en [`Packing::sheets`].
+    pub(crate) sheet: usize,
+    /// Borde inferior, desde el del área útil.
+    pub(crate) y: u64,
+    /// Alto: el de su pieza más alta.
+    pub(crate) height: u64,
     /// Sus piezas, de izquierda a derecha.
-    parts: Vec<CutPart>,
+    pub(crate) parts: Vec<CutPart>,
+}
+
+/// Resultado del empaquetado.
+pub(crate) struct Packing {
+    /// Planchas con sus colocaciones, sin árbol de corte.
+    pub(crate) sheets: Vec<Sheet>,
+    /// Estantes en el orden en que se abrieron: los de cada plancha, de abajo
+    /// arriba.
+    pub(crate) shelves: Vec<Shelf>,
 }
 
 /// Coloca todas las piezas del pedido. El resultado es determinista.
 ///
-/// Los estantes ocupan todo el ancho útil y sus piezas se apoyan en el borde
-/// inferior, así que la colocación es la misma con los dos tipos de corte; con
-/// guillotina de 2 etapas se añade además el árbol de corte de cada plancha.
-///
 /// # Errors
 ///
 /// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
-pub fn solve(order: &Order) -> Result<Solution, SolveError> {
+pub(crate) fn pack(order: &Order) -> Result<Packing, SolveError> {
     let kerf = u64::from(order.kerf().0);
     let usable_width = u64::from(order.usable_width().0);
     let usable_height = u64::from(order.usable_height().0);
@@ -72,7 +64,6 @@ pub fn solve(order: &Order) -> Result<Solution, SolveError> {
     let mut shelf_width = FirstFit::new(items.len());
     let mut sheet_height = FirstFit::new(items.len());
     let mut sheets: Vec<Sheet> = Vec::new();
-    let mut used: u64 = 0;
 
     for item in &items {
         let flat = item.flat;
@@ -125,84 +116,17 @@ pub fn solve(order: &Order) -> Result<Solution, SolveError> {
             rotated: footprint.rotated,
         });
         shelf_width.set(shelf, free - (footprint.width + kerf));
-        used = footprint
-            .width
-            .checked_mul(footprint.height)
-            .and_then(|area| used.checked_add(area))
-            .ok_or(SolveError::Overflow)?;
     }
 
-    if order.cut() == CutType::Guillotine2 {
-        add_cut_trees(order, shelves, &mut sheets)?;
-    }
-
-    let available = u64::try_from(sheets.len())
-        .ok()
-        .and_then(|n| n.checked_mul(usable_width))
-        .and_then(|a| a.checked_mul(usable_height))
-        .ok_or(SolveError::Overflow)?;
-    Ok(Solution {
-        sheets,
-        used: Area(used),
-        available: Area(available),
-    })
+    Ok(Packing { sheets, shelves })
 }
 
-/// Árbol de dos etapas de cada plancha: cortes horizontales entre estantes y,
-/// dentro de cada uno, cortes verticales entre piezas (R15–R20).
-fn add_cut_trees(
-    order: &Order,
-    shelves: Vec<Shelf>,
-    sheets: &mut [Sheet],
-) -> Result<(), SolveError> {
-    let margins = order.margins();
-    let right = position(margins.left, u64::from(order.usable_width().0))?;
-    let top = position(margins.bottom, u64::from(order.usable_height().0))?;
-    let mut strips: Vec<Vec<CutPart>> = vec![Vec::new(); sheets.len()];
-    // Los estantes de cada plancha se abrieron de abajo arriba.
-    for shelf in shelves {
-        let mut parts = shelf.parts;
-        add_waste(&mut parts, right, order.kerf());
-        // Un nodo necesita al menos dos partes (R16).
-        let node = match <[CutPart; 1]>::try_from(parts) {
-            Ok([only]) => only.node,
-            Err(parts) => CutNode::Split {
-                cuts: CutDirection::Vertical,
-                parts,
-            },
-        };
-        strips[shelf.sheet].push(CutPart {
-            start: position(margins.bottom, shelf.y)?,
-            end: position(margins.bottom, shelf.y + shelf.height)?,
-            node,
-        });
-    }
-    for (sheet, mut parts) in sheets.iter_mut().zip(strips) {
-        add_waste(&mut parts, top, order.kerf());
-        sheet.cut_tree = Some(CutNode::Split {
-            cuts: CutDirection::Horizontal,
-            parts,
-        });
-    }
-    Ok(())
-}
-
-/// Añade como desperdicio lo que queda hasta `end`, el fin de la región, si no
-/// lo cubre el kerf del último corte (R16).
-fn add_waste(parts: &mut Vec<CutPart>, end: Length, kerf: Length) {
-    if let Some(last) = parts.last()
-        && end.0 - last.end.0 > kerf.0
-    {
-        let start = Length(last.end.0 + kerf.0);
-        parts.push(CutPart {
-            start,
-            end,
-            node: CutNode::Waste,
-        });
-    }
-}
-
-fn position(margin: Length, offset: u64) -> Result<Length, SolveError> {
+/// Coordenada en la plancha de un desplazamiento desde un margen.
+///
+/// # Errors
+///
+/// [`SolveError::Overflow`] si no cabe en [`Length`].
+pub(crate) fn position(margin: Length, offset: u64) -> Result<Length, SolveError> {
     u32::try_from(offset)
         .ok()
         .and_then(|o| margin.0.checked_add(o))
