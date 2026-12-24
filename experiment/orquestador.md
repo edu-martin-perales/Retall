@@ -405,3 +405,23 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Cambios al método: 6.4 y puerta (c7231f7) y 7.2 (1005fac).
 - Commits: c7231f7, f4bffed, bc4ada3 (Edu), 3afe72a, e400d61, 2ed3549, 1005fac, 8756a9e y el de cierre. /usage: pendiente.
 - Fin: 2026-12-24 13:35. Paso 6.4 y bloque 6 cerrados.
+
+## 2026-12-24 13:44 · 7.1 Varios agentes: módulos, roles y contenedores
+
+- Inicio: 13:44. Árbol limpio, main igual que origin/main y hooks en 100755.
+- Lanzado `constructor` con el prompt literal de 7.1.
+- `constructor` (7.1): tabla de módulos en AGENT_PROMPT.md, roles/limpieza.md, roles/critico.md, sección «Varios agentes a la vez» en docs/CONTENEDOR.md y texto de la CI (`AGENT_ID: "1,2"`). 114 k tokens, 16 herramientas, 3,4 min. Sin probar por él: arranque con el .devcontainer/ real y vueltas de los roles.
+- Revisión crítica: (1) los módulos free.rs y guillotine2.rs no existen y la tabla prohíbe a los dos agentes crear la conexión con `solve`; (2) la primera tarea de 7.2 (que el producto itere) toca código sin dueño; (3) nadie atiende las peticiones sobre código común salvo la persona; (4) las órdenes de BLOQUEADO en docs/HARNESS.md no llegan a los contenedores con etiqueta; (5) el paso 1 de AGENT_PROMPT.md («si algo ya falla, arreglarlo es tu tarea») contradice el reparto si lo que falla es del otro módulo; (6) no se dice qué hace un agente que se queda sin tareas en su módulo.
+- Lanzado `asesor` con las seis cuestiones.
+- Comprobado por el orquestador: `AGENT_ID=1,2 judge/fast.sh`, código 0 y 80/80 válidas; cargo test y Clippy pasan. Dos contenedores a la vez con el .devcontainer/ real y `--id-label` (friendly_lalande, agente 1; epic_mendeleev, agente 2): cada uno con su AGENT_ID, su autor de git, su volumen y su clon; example.com no accesible; con STOP, el bucle acaba sin lanzar ninguna vuelta. Sin gasto de token. Quedan parados.
+- `asesor` (7.1): rol nuevo de código común (`roles/comun.md`, AGENT_ID 10), que se lanza solo, crea los módulos y atiende las peticiones; textos para AGENT_PROMPT.md, CONTENEDOR.md, HARNESS.md, PROGRESS.md y METODO.md; CI con `1,2,10`. Sin cambios en SPEC.md. 140 k tokens, 33 herramientas, 3,8 min. Literal en experiment/aprobados/2026-12-24-7.1-propuesta-asesor.md.
+- El orquestador comprueba que los 22 textos sustituidos aparecen una sola vez y aplica los de AGENT_PROMPT.md, roles/, CONTENEDOR.md y HARNESS.md. Añadidos suyos: la fila 11 dice que limpieza también va con los demás bucles parados; un rol que lea AGENT_PROMPT.md no se para por no estar en la tabla; en 7.2 del método, medir antes el ritmo de un solo dueño y revisar en el diff los archivos sin proteger.
+- Comprobado: las órdenes de BLOQUEADO de HARNESS.md crean y borran STOP en los dos contenedores; `AGENT_ID=1,2,10 judge/fast.sh`, 120/120 válidas. roles/comun.md no se ha ejecutado nunca.
+- SIN APROBAR, en experiment/aprobados/: 2026-12-24-7.1-progress.patch, 2026-12-24-7.1-metodo.patch y 2026-12-24-7.1-ci.patch (este lo aplica Edu). Los tres se pueden aplicar.
+- Parada humana: rol común y peticiones, método, CI, contenedores de prueba y /usage.
+- Respuestas de Edu: aprueba el rol común con las dos peticiones y el cambio del método; aplica la CI con `1,2,10` (065bad7, comprobado: solo cambia esa línea); conserva los dos contenedores. Literal en experiment/aprobados/2026-12-24-7.1-aprobado.md. Aplicados progress.patch y metodo.patch.
+- Comprobación final: cargo test pasa y `AGENT_ID=1,2,10 judge/fast.sh` da 120/120 válidas. La CI con las tres muestras no se ha visto en GitHub: se comprueba tras el próximo push de Edu.
+- Destino de lo abierto, todo en 7.2 del método: capa actual en AGENT_PROMPT.md y estado de PROGRESS.md; creación de los módulos y producto que itera (rol común, en «Peticiones»), con su primera vuelta vigilada como en 6.2, porque roles/comun.md no se ha ejecutado nunca; presupuesto A4a; reutilizar resultados del push; ritmo de un solo dueño; test intermitente de validator-b y lectura de judge/validator-*/ por terminal; archivos sin proteger (§2.2) y tests en el guardián (§2.6). Los contenedores 1 y 2 ya existen con su clon: en 7.2 se arrancan, sin repetir el paso 3 de docs/CONTENEDOR.md. El contenedor sin etiqueta (stupefied_bohr) también es el agente 1: hay que borrarlo, con permiso de Edu, antes de lanzar el bucle.
+- Subir este cierre al repositorio compartido y a GitHub: Edu.
+- Cambios al método: 086a199. Commits: 065bad7 (Edu), 086a199 y el de cierre. /usage: pendiente.
+- Fin: 2026-12-24 14:04. Paso 7.1 cerrado.

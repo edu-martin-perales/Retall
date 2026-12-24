@@ -48,6 +48,85 @@ O ejecutar un solo comando:
 devcontainer exec --workspace-folder . claude -p "di hola"
 ```
 
+## Varios agentes a la vez
+
+Un contenedor por agente. Los distingue la etiqueta `retall.agente`: sin `--id-label`, la CLI usa siempre el mismo contenedor para esta carpeta. Cada uno tiene su `AGENT_ID`, su clon y su volumen de configuración de Claude Code; comparten el repositorio compartido, `/logs` y los datos del juez.
+
+| AGENT_ID | Qué es | PROMPT_FILE |
+| - | - | - |
+| 1 | Dueño del corte libre (tabla de `AGENT_PROMPT.md`) | Ninguno |
+| 2 | Dueño de la guillotina de 2 etapas | Ninguno |
+| 10 | Rol de código común; solo con los demás bucles parados | `roles/comun.md` |
+| 11 | Rol de limpieza; solo con los demás bucles parados | `roles/limpieza.md` |
+| 12 | Rol crítico | `roles/critico.md` |
+
+No repitas un `AGENT_ID` en dos contenedores: fija el autor de los commits, la muestra del juez rápido y el nombre de los logs. Tiene que ser un número.
+
+**1. Antes.** Sube al repositorio compartido `AGENT_PROMPT.md` y `roles/` (`docs/HARNESS.md`): los clones solo ven lo que hay en él. Si tienes el contenedor sin etiqueta de «Arrancar», sube lo que quieras conservar de sus clones y bórralo (orden en «Mantenimiento»): también es el agente 1.
+
+**2. Crea los contenedores**, desde la raíz del repositorio. Aquí, dos agentes; para N, amplía la lista:
+
+```bash
+for i in 1 2; do
+  AGENT_ID=$i devcontainer up --workspace-folder . --id-label retall.agente=$i || break
+done
+```
+
+Repetir la orden arranca los que estén parados sin perder sus clones. Con `--remove-existing-container` se recrean y se pierden.
+
+**3. Clona el repositorio compartido** en cada uno:
+
+```bash
+for i in 1 2; do
+  devcontainer exec --workspace-folder . --id-label retall.agente=$i git clone /upstream/retall.git /home/agente/retall || break
+done
+```
+
+**4. Lanza cada bucle en su propia terminal** y déjala abierta. `AGENT_ID` ya está definido dentro del contenedor.
+
+```bash
+devcontainer exec --workspace-folder . --id-label retall.agente=1 bash -c 'cd ~/retall && LOG_DIR=/logs ./run_agent.sh'
+devcontainer exec --workspace-folder . --id-label retall.agente=2 bash -c 'cd ~/retall && LOG_DIR=/logs ./run_agent.sh'
+```
+
+**Un rol** se crea y se clona igual, con su número, y se lanza con su `PROMPT_FILE`:
+
+```bash
+AGENT_ID=11 devcontainer up --workspace-folder . --id-label retall.agente=11
+devcontainer exec --workspace-folder . --id-label retall.agente=11 git clone /upstream/retall.git /home/agente/retall
+devcontainer exec --workspace-folder . --id-label retall.agente=11 bash -c 'cd ~/retall && LOG_DIR=/logs PROMPT_FILE=roles/limpieza.md ./run_agent.sh'
+```
+
+**El código común** (lo que no tiene dueño en la tabla de `AGENT_PROMPT.md`) lo cambia el rol 10. Lánzalo antes que a los dueños si sus módulos no existen, y después cuando haya peticiones «común» en `PROGRESS.md`. Léelas antes y borra las que no quieras: lanzarlo es aprobar las que queden. Para los demás bucles y espera a que acaben su vuelta.
+
+```bash
+AGENT_ID=10 devcontainer up --workspace-folder . --id-label retall.agente=10
+devcontainer exec --workspace-folder . --id-label retall.agente=10 git clone /upstream/retall.git /home/agente/retall   # solo la primera vez
+devcontainer exec --workspace-folder . --id-label retall.agente=10 rm -f /home/agente/retall/STOP
+devcontainer exec --workspace-folder . --id-label retall.agente=10 bash -c 'cd ~/retall && LOG_DIR=/logs PROMPT_FILE=roles/comun.md ./run_agent.sh'
+```
+
+El bucle se para solo cuando no quedan peticiones. Su permiso para editar código común está en ese prompt: se retira al dejar de lanzarlo. Después, borra `STOP` en los contenedores de los dueños y vuelve a lanzar sus bucles.
+
+**Parar los bucles** al acabar la vuelta en curso. Para volver a lanzarlos, borra antes `STOP` con `rm -f` en lugar de `touch`:
+
+```bash
+for i in 1 2; do
+  devcontainer exec --workspace-folder . --id-label retall.agente=$i touch /home/agente/retall/STOP
+done
+```
+
+**Entrar en uno, o borrarlo** (se pierde su clon):
+
+```bash
+devcontainer exec --workspace-folder . --id-label retall.agente=2 bash
+docker rm -f $(docker ps -aq --filter "label=retall.agente=2")
+```
+
+Las órdenes sin `--id-label` del resto de este documento y de `docs/HARNESS.md` no actúan sobre estos contenedores: añádeles `--id-label retall.agente=<n>` y repítelas en cada uno. Las de `BLOQUEADO` ya llegan a todos los que estén en marcha. La orden de borrar de «Mantenimiento» tampoco los borra.
+
+Cuando cambien los agentes activos, cambia también la lista `AGENT_ID` del juez rápido en `.github/workflows/ci.yml`.
+
 ## Qué hay dentro
 
 - Tu carpeta del proyecto: `/workspace`, en solo lectura. Lo que cambias en tu ordenador se ve dentro, pero desde dentro no se puede escribir ni compilar ahí.

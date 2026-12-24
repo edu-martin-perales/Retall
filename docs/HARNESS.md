@@ -106,10 +106,12 @@ Todo lo que salga tiene que ser un cambio tuyo o que hayas aprobado. En `Cargo.t
 
 ```bash
 touch ../retall-upstream.git/BLOQUEADO
-devcontainer exec --workspace-folder . touch /home/agente/retall/STOP
+for c in $(docker ps -q --filter "label=retall.agente"); do
+  docker exec -u agente "$c" touch /home/agente/retall/STOP
+done
 ```
 
-`STOP` no corta la vuelta en curso: el bucle termina al acabarla.
+Llega a todos los contenedores en marcha con la etiqueta `retall.agente`, sea cual sea su número (`docs/CONTENEDOR.md`, «Varios agentes a la vez»). Si usas el contenedor sin etiqueta, páralo aparte: `devcontainer exec --workspace-folder . touch /home/agente/retall/STOP`. `STOP` no corta la vuelta en curso: el bucle termina al acabarla.
 
 **Qué hace.** Mientras exista `BLOQUEADO`, el guardián rechaza todo push que traiga commits de `agente-*`. Los tuyos pasan, con las comprobaciones de siempre, así que puedes subir la corrección o la reversión. La CI no lo mira.
 
@@ -117,10 +119,12 @@ devcontainer exec --workspace-folder . touch /home/agente/retall/STOP
 
 ```bash
 rm ../retall-upstream.git/BLOQUEADO
-devcontainer exec --workspace-folder . rm -f /home/agente/retall/STOP
+for c in $(docker ps -q --filter "label=retall.agente"); do
+  docker exec -u agente "$c" rm -f /home/agente/retall/STOP
+done
 ```
 
-Después vuelve a lanzar el bucle.
+Después vuelve a lanzar los bucles que estaban en marcha.
 
 ## Qué rechaza el guardián
 

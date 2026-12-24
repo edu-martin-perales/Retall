@@ -1,0 +1,9 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -172,5 +172,5 @@
+           bash judge/compare.sh "$d/antes.json" "$d/despues.json"
+       - name: Juez rápido (unión de las muestras de los agentes activos)
+         env:
+-          AGENT_ID: "1" # lista separada por comas; se amplía en el bloque 7
++          AGENT_ID: "1,2,10" # agentes activos, separados por comas (docs/CONTENEDOR.md)
+         run: |

@@ -34,6 +34,13 @@ Nada.
 
 - Ninguno.
 
+## Peticiones
+
+Las dos las atiende "común", en este orden, y las pide la persona. Son lo primero de la capa 2.
+
+1. Crear los módulos de la tabla de AGENT_PROMPT.md, con sus archivos de tests, y que `solve` use el de cada tipo de corte. Los tests propios de un tipo de corte pasan de `properties.rs` a los de su módulo. Las soluciones no cambian, byte a byte. Para qué: que cada dueño trabaje sin tocar código común.
+2. Que las 4 variantes iteren y respeten `--semilla`, `--iteraciones` y `--limite-ms` (judge/ejecutor/NOTAS.md), sin dar nunca un resultado peor que el actual y con la misma solución para la misma semilla e iteraciones. Basta una búsqueda sencilla: mejorarla es de los dueños. Cada módulo recibe la semilla y los límites, y las dependencias que necesite quedan ya declaradas. `judge/regression.sh` completo no debe pasar de unos 8 minutos en el contenedor. Anota aquí qué es una iteración y cuánto tarda: la persona fija después el presupuesto (SPEC.md A4a).
+
 ## Para el humano
 
 - La capa está terminada. Toca fijar los umbrales X e Y con la línea base de arriba (SPEC.md §2.4, A6) y decidir si se abre la capa siguiente.
