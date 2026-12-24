@@ -354,3 +354,10 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Respuestas de Edu: guion literal en A, sin C, límite de 2 veces y aprobados los tres textos. Literal en experiment/aprobados/2026-12-24-6.4-aprobado.md.
 - Aplicados metodo.patch y experiment/auditoria.md. Falta: que Edu aplique protegidos.patch; scripts de la auditoría (`constructor`), ensayo, preparación (Edu), las seis repeticiones, juez oficial (Edu), veredicto, /usage y cierre.
 - Lanzado `constructor` para los scripts de la auditoría.
+- Edu aplica protegidos.patch (bc4ada3), idéntico al aprobado.
+- `constructor` (scripts de la auditoría, herramientas/auditoria/): preparar, comprobar-fugas, turno-a, evaluar, medir, oficial y limpiar. 232 k tokens, 29 herramientas, 15,0 min. Probados por él sin token en dos contenedores: fugas provocadas, estado de A sin commits, que no compila, que cambia judge/ y que pasa (2000/2000), medida de las dos vueltas del piloto (1,3358 USD, tokens iguales) y juez oficial con una semilla de prueba.
+- El orquestador ha leído los siete scripts: siguen auditoria.md, y el mensaje inicial de A es literal. No ha repetido las pruebas.
+- Decisiones del `constructor` que no están en los textos aprobados y no cambian el protocolo: tras el primer fallo se ejecutan las demás comprobaciones y M3 lleva solo la primera; un fallo del propio juez no genera M3; el token es un enlace simbólico que dentro del contenedor no lleva a nada; en la bitácora de A, `commits_aceptados` queda vacío. La cuenta de lecturas de judge/validator-*/ son menciones y hay que mirarlas una a una.
+- Falta el ensayo con el token: `--resume` tras un corte, bloqueo de la búsqueda web y de la edición de judge/ sin hook, y forma en la transcripción de un push rechazado por regresión y de un bloqueo por no regresión.
+- medir.py de cada id se ejecuta antes de limpiar.sh, que borra los volúmenes con las transcripciones.
+- Parada humana: Edu ejecuta preparar.sh, con A0 y B0 para el ensayo.
