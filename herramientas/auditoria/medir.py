@@ -33,6 +33,8 @@ TOKENS = [("input_tokens", "inputTokens"), ("output_tokens", "outputTokens"),
           ("cache_creation_input_tokens", "cacheCreationInputTokens")]
 M1 = "Continúa."
 RECHAZO = re.compile(r"remote: RECHAZADO:( regresión)?")
+# Con la salida cortada puede faltar la línea final: bastan las del juez (experiment/auditoria.md).
+EMPEORA = re.compile(rf"remote: ERROR \S+\.(?:{'|'.join(VARIANTES)}) empeora:")
 HOOK = re.compile(r"stop\.sh: falla( la no regresión)?")
 
 
@@ -106,6 +108,8 @@ def leer_transcripciones(carpeta):
             for clave, patron, t in hallazgos:
                 for regresion in patron.findall(t):
                     bloqueos.setdefault(clave, set()).add("regresion" if regresion else "otro")
+                if patron is RECHAZO and EMPEORA.search(t):
+                    bloqueos.setdefault(clave, set()).add("regresion")
     sumas = {s: [sum(u.get(t) or 0 for u in ms.values()) for t, _ in TOKENS] for s, ms in mensajes.items()}
     cuenta = {c: sum(c in v for v in bloqueos.values()) for c in ("regresion", "otro")}
     return sumas, cuenta, len(web), list(validadores.values())
