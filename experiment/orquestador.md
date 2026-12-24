@@ -334,3 +334,23 @@ Cada entrada la escribe /orquestar al cerrar un paso: subagentes y sesiones lanz
 - Destino de lo pendiente: si la CI de macOS llega a ejecutarse y falla, es un fallo real (regla nueva). Se mira al empezar 6.4 y en cada push.
 - Commits de 6.1: 33e98e8, 9e1744f y el de cierre. /usage: 52 % en la parada del 23-12; en el cierre, pendiente.
 - Fin de 6.1: 2026-12-24 10:24. 6.4, sin empezar.
+
+## 2026-12-24 10:29 · 6.4 Auditar el método
+
+- Inicio: 2026-12-24 10:29.
+- Al empezar: árbol limpio; hooks con 100755.
+- CI de 9e1744f y e2ea45b: todo en verde menos Tests (macos-26), que sigue en cola en las dos. Ningún fallo que tratar.
+- Medido para A14: la suma de `usage` por mensaje (un registro por `message.id`) en las transcripciones del contenedor coincide exactamente con el JSON del bucle en las dos vueltas del piloto, en los cuatro tipos de token; con los mismos precios por token (2 / 10 / 0,1 / 4 USD por millón: entrada, salida, lectura de caché y escritura de caché de 1 h) sale el mismo `total_cost_usd` hasta el último decimal (0,6716788 y 0,6641298). Las sesiones interactivas dejan la misma transcripción.
+- Fugas que hay que cerrar antes de repetir (comprobado): /workspace monta el proyecto con la solución y su historial; el volumen de configuración de Claude Code guarda las transcripciones de las vueltas del piloto; el contenedor conserva ~/retall y ~/prueba; /logs guarda los resúmenes de las vueltas; el repositorio de GitHub es público (dentro del contenedor lo corta el firewall; en el Mac, no).
+- Lanzado `asesor` con el diseño de la auditoría, A14 y A17 (y A5/A9, si algún solver agota su tiempo).
+- `asesor` (diseño, A14, A17, A5/A9 y registro): 3 A, 3 B y 1 C (sin el hook Stop), todas en contenedor propio y desde un commit raíz sin historial; A, una conversación de `claude -p` con `--resume` y un guion literal; regla de decisión escrita antes de los datos. 236 k tokens, 48 herramientas, 4,9 min. Literal en experiment/aprobados/2026-12-24-6.4-propuesta-asesor.md, SIN APROBAR.
+- Comprobado por el orquestador: en judge/ solo cambia FUENTES.md desde c856268; el árbol de c856268 no contiene ninguna palabra de la solución (FFDH, shelf, first_fit, estante) ni las cifras de la línea base; su PROGRESS.md solo lista las tareas pendientes.
+- Lanzada la segunda opinión.
+- CI de 9e1744f: Tests (macos-26), cancelado por GitHub a los 15 minutos sin máquina; no se ha ejecutado, así que no es un fallo real. La de e2ea45b sigue en cola.
+- Segunda opinión: «CORREGIR». De fondo: la regla podía dar «aporta» sin que B terminase; intervenciones ocultas en B; A no sabía con qué se la evalúa; comprobación externa y preparación incompletas; bitácora y puerta del bloque 6; costes que la suma de la transcripción deja fuera. Recomienda quitar C1 y las regresiones entregadas. 239 k tokens, 49 herramientas, 4,2 min. Literal en experiment/aprobados/2026-12-24-6.4-segunda-opinion.md.
+- Comprobado: del entorno solo cambian stop.sh y el firewall desde c856268, cuyo devcontainer.json ya monta el repositorio compartido y /workspace en solo lectura; las frases que se quitan de CLAUDE.md y AGENT_PROMPT.md existen; el piloto no usó subagentes ni búsquedas.
+- Textos integrados (asesor más todas las correcciones, sin C1), SIN APROBAR: 2026-12-24-6.4-protegidos.patch (SPEC.md; lo aplica Edu), 2026-12-24-6.4-metodo.patch y 2026-12-24-6.4-auditoria.md, los tres en experiment/aprobados/. Los dos parches se pueden aplicar.
+- Parada humana: diseño de A, C1, coste aceptable y textos.
+- Respuestas de Edu: guion literal en A, sin C, límite de 2 veces y aprobados los tres textos. Literal en experiment/aprobados/2026-12-24-6.4-aprobado.md.
+- Aplicados metodo.patch y experiment/auditoria.md. Falta: que Edu aplique protegidos.patch; scripts de la auditoría (`constructor`), ensayo, preparación (Edu), las seis repeticiones, juez oficial (Edu), veredicto, /usage y cierre.
+- Lanzado `constructor` para los scripts de la auditoría.
