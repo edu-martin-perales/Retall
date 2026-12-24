@@ -279,7 +279,8 @@ mod tests {
     #[test]
     fn writes_the_solution_of_an_order() {
         let named = read_order(ORDER).unwrap();
-        let solution = retall_core::solve(&named.order).unwrap();
+        let solution =
+            retall_core::solve(&named.order, &retall_core::Budget::iterations(1, 100)).unwrap();
         assert_eq!(
             write_solution(&named, &solution).unwrap(),
             r#"{"formato":"retall-solucion/1","pedido":"t","planchas":[{"colocaciones":[{"pieza":"A","x":1,"y":3,"girada":false},{"pieza":"A","x":11,"y":3,"girada":false}]}],"aprovechamiento":{"num":400,"den":4171}}"#
@@ -289,7 +290,8 @@ mod tests {
     #[test]
     fn writes_the_cut_tree_of_a_guillotine_order() {
         let named = read_order(&ORDER.replace("libre", "g2")).unwrap();
-        let solution = retall_core::solve(&named.order).unwrap();
+        let solution =
+            retall_core::solve(&named.order, &retall_core::Budget::iterations(1, 100)).unwrap();
         assert_eq!(
             write_solution(&named, &solution).unwrap(),
             concat!(

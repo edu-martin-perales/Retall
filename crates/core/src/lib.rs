@@ -5,7 +5,7 @@
 //! # Ejemplo
 //!
 //! ```
-//! use retall_core::{CutType, Length, Margins, Order, PieceType, Rotation, solve};
+//! use retall_core::{Budget, CutType, Length, Margins, Order, PieceType, Rotation, solve};
 //!
 //! let piece = PieceType {
 //!     width: Length(40),
@@ -21,19 +21,23 @@
 //!     CutType::Free,
 //!     vec![piece],
 //! )?;
-//! let solution = solve(&order)?;
+//! // Semilla 1 y 100 iteraciones.
+//! let solution = solve(&order, &Budget::iterations(1, 100))?;
 //! assert_eq!(solution.sheets().len(), 1);
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
+mod budget;
 mod first_fit;
 mod free;
 mod guillotine2;
 mod order;
+mod search;
 mod shelf;
 mod solution;
 mod solve;
 
+pub use budget::Budget;
 pub use order::{
     CutType, Length, MAX_LENGTH, MAX_PIECES, Margins, Order, OrderError, PieceType, Rotation,
 };

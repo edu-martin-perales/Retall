@@ -10,5 +10,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[dependencies]
+# Sin las funciones por defecto: el PRNG sale solo de una semilla (SPEC.md §4.1).
+rand = { version = "0.10", default-features = false }
+rand_chacha = { version = "0.10", default-features = false }
+
 [dev-dependencies]
 proptest = "1.12.0"
