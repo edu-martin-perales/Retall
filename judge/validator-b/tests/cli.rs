@@ -4,8 +4,10 @@
 mod comun;
 
 use std::ffi::OsString;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 fn ejemplos() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/ejemplos"))
@@ -268,10 +270,23 @@ fn rutas_relativas_desde_el_directorio_de_trabajo() {
 
 /// FORMATO.md §5.5: si no se puede escribir la salida, código 2 (nunca otro, como el de un
 /// pánico).
+///
+/// En macOS, `std::io::pipe` marca CLOEXEC después de crear la tubería: un proceso que otro
+/// test lance entretanto hereda el lector y, mientras viva, escribir no da error. Por eso se
+/// espera a que la tubería esté rota de verdad (ya no puede dejar de estarlo).
 #[test]
 fn salida_que_no_se_puede_escribir_codigo_2() {
-    let (lector, escritor) = std::io::pipe().unwrap();
+    let (lector, mut escritor) = std::io::pipe().unwrap();
     drop(lector);
+    let limite = Instant::now() + Duration::from_secs(30);
+    loop {
+        match escritor.write(b"x") {
+            Err(e) if e.kind() == ErrorKind::BrokenPipe => break,
+            r => assert_eq!(r.unwrap(), 1),
+        }
+        assert!(Instant::now() < limite, "el lector sigue abierto");
+        std::thread::sleep(Duration::from_millis(10));
+    }
     let status = Command::new(env!("CARGO_BIN_EXE_validator-b"))
         .args([pl(), sl()])
         .stdout(escritor)

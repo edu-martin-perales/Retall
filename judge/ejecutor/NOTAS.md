@@ -60,7 +60,7 @@ Por variante y por clase, nunca entre variantes:
 - Porcentajes con dos decimales, redondeados en el sentido desfavorable: los gaps hacia +∞ (`porcentaje_gap`); el aprovechamiento (FORMATO.md §4) y la métrica secundaria, hacia −∞.
 - Fallos del juez: una instancia con menos planchas que su cota de área; un grupo que suma menos que L_g (el suyo o, en g2, el del libre con la misma rotación); un grupo de óptimo demostrado que suma menos que U_g.
 
-En el modo rápido ningún grupo está completo, así que solo sale `gap_area` (orientativo).
+En el modo rápido, la muestra de un agente no completa ningún grupo, así que solo sale `gap_area` (orientativo). Con la unión de las muestras 0–49 los grupos están completos y salen todas las cifras.
 
 ## Salida
 

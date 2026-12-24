@@ -43,7 +43,7 @@
 
 ## 2. El juez externo
 
-El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `judge/` (reglas, formato, validadores, referencias, ejecutor y muestras) es trabajo de los agentes del solver.** Los agentes ejecutan `judge/fast.sh` y los scripts del juez, pero tienen denegada la lectura de `judge/validator-*/`.
+El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `judge/` (reglas, formato, validadores, referencias, ejecutor y muestras) es trabajo de los agentes del solver.** Los agentes ejecutan `judge/fast.sh` y los scripts del juez, pero tienen denegada la lectura de `judge/validator-*/` con reglas `deny`, que no cubren todo lo que puede leer una orden de terminal (`docs/HARNESS.md`, «Límites»).
 
 ### 2.1 Componentes
 
