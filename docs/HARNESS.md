@@ -99,6 +99,16 @@ git diff origin/main..HEAD -- judge judge-hooks .claude .github .devcontainer SP
 
 Todo lo que salga tiene que ser un cambio tuyo o que hayas aprobado. En `Cargo.toml`, los agentes pueden cambiar todo menos `[workspace.lints]` y `[profile.*]`.
 
+Antes de subir a GitHub, comprueba con semillas que los agentes no usan que lo ganado no es suerte. Compila el solver de origin/main en una carpeta aparte y mídelo con el juez actual:
+
+```bash
+RETALL_SOLVER=<carpeta>/target/release/retall judge/regression.sh /tmp/a.json --semillas 101,102,103
+judge/regression.sh /tmp/b.json --semillas 101,102,103
+judge/compare.sh /tmp/a.json /tmp/b.json
+```
+
+Una subida pequeña puede ser azar. Si alguna variante tiene en su línea SUMA dif=+22 o más, no subas: repítelo con otras tres semillas y, si se confirma, busca qué commit la trajo.
+
 ## Cuando un dueño para: «terminada» o «estancada»
 
 Lo dice `intentos/<AGENT_ID>.md`. No es el veredicto. Con el código del dueño ya leído en el diff y en un clon limpio de ese commit, repite su medida en tu ordenador (aquí, el dueño 1), con `RETALL_CLASS` definida como ruta absoluta:
@@ -148,9 +158,9 @@ Después vuelve a lanzar los bucles que estaban en marcha.
 - Un crate sin `[lints]` con solo `workspace = true`, fuera del workspace, de tipo proc-macro o con `build.rs`.
 - Un `#[allow]` o `#[expect]` fuera de los tests que no lleve `reason` o no figure en `judge/EXCEPCIONES.md`. Cada entrada es una línea `- <ruta>: <atributo>`, con el atributo en una sola línea; el mensaje de rechazo la da ya escrita.
 - Un commit en el que Clippy falla.
-- Una instancia que empeora frente al commit anterior de la rama. Una rama nueva no tiene con qué compararse y no pasa esta comprobación.
+- Una variante cuya suma de planchas (3 semillas) sube frente al commit anterior de la rama, una solución válida que pasa a inválida o una variante que gasta más de 120 s de CPU (SPEC.md §2.4 y A4a). El resultado de un commit rechazado no se guarda: repetir el push vuelve a medir. Una rama nueva no tiene con qué compararse y no pasa esta comprobación.
 
-Los resultados del juez se guardan por commit en `../retall-upstream.git/regression-cache/`. El primer push calcula también el commit anterior, así que tarda el doble.
+Los resultados del juez se guardan por commit en `../retall-upstream.git/regression-cache/`. El primer push calcula también el commit anterior, así que tarda cerca del doble. Si solo cambian rutas de SIN_EFECTO (en el propio guardián), copia el resultado anterior: reclamar una tarea no ejecuta el juez. Si cambias el presupuesto o las semillas, recalcula antes la caché del último commit aceptado (SPEC.md A4a) o el push se rechazará.
 
 ## Límites
 

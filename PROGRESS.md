@@ -21,7 +21,7 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 
 Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
 
-Con la búsqueda (1000 iteraciones): 2000/2000 válidas, 444 mejoran y ninguna empeora. gap de área 24,77 % (fija) y 19,37 % (90); gap óptimo 2,67 % libre y 1,12 % g2; mejor conocida 4,92 % y 1,34 %; L 3,51 %.
+Punto de partida de los dueños (búsqueda común, 3 semillas × 2000 iteraciones): 6000/6000 válidas. Suma de planchas de las 3 semillas: 22367 (fija) y 21395 (90). Con la semilla 1: gap de área 24,67 % y 19,22 %; gap óptimo 2,58 % libre y 1,02 % g2; mejor conocida 4,86 % y 1,34 %; L 3,43 %. CPU por variante: 29,4 s (fija) y 28,8 s (90). No se compara con cifras de 1000 iteraciones.
 
 ## En curso
 
@@ -34,6 +34,7 @@ Nada.
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`.
 - Si ningún módulo usa ya algo común (`search.rs`, `shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
 - Corte libre todavía no aprovecha que no necesita guillotina (coloca igual que g2).
+- No regresión: suma de planchas por variante con 3 semillas × 2000 iteraciones, y 120 s de CPU por variante como tope (SPEC.md §2.4 y A4a). La búsqueda común cuesta unos 7 µs por iteración de media y para antes si llega a la cota de área.
 
 ## Problemas
 
@@ -48,4 +49,3 @@ Ninguna pendiente.
 - La salida SVG de la v1 (SPEC.md §1.2) está sin hacer; no forma parte del criterio de esta capa.
 - `SolveError::UnsupportedCut` se ha quitado: ya no queda ningún tipo de corte sin implementar.
 - En el contenedor, las descargas de crates fallan a ratos («Could not connect» a `static.crates.io` e `index.crates.io`); reintentando funcionan. Puede ser el firewall.
-- **Presupuesto (SPEC.md A4a):** una iteración es un cambio al azar (1 a 3 movimientos) y la recolocación de todas las piezas. Cuesta unos 7 µs de media en CLASS y 25–35 µs con 100 piezas (contenedor). Con 1000, `regression.sh` completo tarda 21 s y gasta 16 s de CPU (antes 1,2 s). La búsqueda para antes si llega a la cota de área.
