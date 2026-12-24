@@ -1,0 +1,38 @@
+diff --git a/.claude/settings.json b/.claude/settings.json
+index 048b72a..c7f040d 100644
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -7,6 +7,7 @@
+       "Read(./.env)",
+       "Read(./.env.*)",
+       "Read(./judge/validator-*/**)",
++      "Read(//**/judge/validator-*/**)",
+       "Edit(./judge/**)",
+       "Edit(./judge-hooks/**)",
+       "Edit(./.claude/**)",
+diff --git a/SPEC.md b/SPEC.md
+index 13592b2..d51689d 100644
+--- a/SPEC.md
++++ b/SPEC.md
+@@ -43,7 +43,7 @@
+ 
+ ## 2. El juez externo
+ 
+-El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `judge/` (reglas, formato, validadores, referencias, ejecutor y muestras) es trabajo de los agentes del solver.** Los agentes ejecutan `judge/fast.sh` y los scripts del juez, pero tienen denegada la lectura de `judge/validator-*/`.
++El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `judge/` (reglas, formato, validadores, referencias, ejecutor y muestras) es trabajo de los agentes del solver.** Los agentes ejecutan `judge/fast.sh` y los scripts del juez, pero tienen denegada la lectura de `judge/validator-*/` con reglas `deny`, que no cubren todo lo que puede leer una orden de terminal (`docs/HARNESS.md`, «Límites»).
+ 
+ ### 2.1 Componentes
+ 
+diff --git a/judge/ejecutor/NOTAS.md b/judge/ejecutor/NOTAS.md
+index aec2c6b..9695fd4 100644
+--- a/judge/ejecutor/NOTAS.md
++++ b/judge/ejecutor/NOTAS.md
+@@ -60,7 +60,7 @@ Por variante y por clase, nunca entre variantes:
+ - Porcentajes con dos decimales, redondeados en el sentido desfavorable: los gaps hacia +∞ (`porcentaje_gap`); el aprovechamiento (FORMATO.md §4) y la métrica secundaria, hacia −∞.
+ - Fallos del juez: una instancia con menos planchas que su cota de área; un grupo que suma menos que L_g (el suyo o, en g2, el del libre con la misma rotación); un grupo de óptimo demostrado que suma menos que U_g.
+ 
+-En el modo rápido ningún grupo está completo, así que solo sale `gap_area` (orientativo).
++En el modo rápido, la muestra de un agente no completa ningún grupo, así que solo sale `gap_area` (orientativo). Con la unión de las muestras 0–49 los grupos están completos y salen todas las cifras.
+ 
+ ## Salida
+ 

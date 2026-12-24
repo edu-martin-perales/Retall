@@ -7,6 +7,7 @@ El bloque 5 de `docs/METODO.md`: el bucle de un agente y el repositorio comparti
 | `AGENT_PROMPT.md` | Prompt de cada vuelta. Lleva la capa actual: cámbiala al cambiar de capa |
 | `run_agent.sh` | Bucle: `git pull`, una sesión de `claude -p`, una línea en `sesiones.jsonl`. Solo dentro del contenedor |
 | `PROGRESS.md`, `current_tasks/` | Estado del trabajo y tareas reclamadas. Los escriben los agentes |
+| `intentos/<AGENT_ID>.md` | Estado de cada dueño, intentos hechos y contador de intentos seguidos sin mejora |
 | `herramientas/pasar-sesiones.py` | Pasa las sesiones del bucle a la bitácora, `experiment/sesiones.jsonl`. Solo en tu ordenador |
 | `judge-hooks/pre-receive` | Guardián de `../retall-upstream.git`. Solo lo cambias tú |
 
@@ -98,6 +99,19 @@ git diff origin/main..HEAD -- judge judge-hooks .claude .github .devcontainer SP
 
 Todo lo que salga tiene que ser un cambio tuyo o que hayas aprobado. En `Cargo.toml`, los agentes pueden cambiar todo menos `[workspace.lints]` y `[profile.*]`.
 
+## Cuando un dueño para: «terminada» o «estancada»
+
+Lo dice `intentos/<AGENT_ID>.md`. No es el veredicto. Con el código del dueño ya leído en el diff y en un clon limpio de ese commit, repite su medida en tu ordenador (aquí, el dueño 1), con `RETALL_CLASS` definida como ruta absoluta:
+
+```bash
+AGENT_ID=$(echo {0..49} | tr ' ' ,) judge/fast.sh --variantes libre-fija,libre-90
+```
+
+- **Terminada:** si se confirma, el veredicto lo da `judge/oficial.sh`, que solo ejecutas tú (antes, SPEC.md A5).
+- **Estancada:** lee sus intentos y decide: juez oficial, otra orientación en `PROGRESS.md` o dejarlo parado.
+
+Para que siga, pon `Estado: en curso` y el contador a 0 en su archivo, súbelo al repositorio compartido, borra `STOP` en su clon y vuelve a lanzar el bucle.
+
 ## Bloquear los push de agentes (`BLOQUEADO`)
 
 **Cuándo.** La CI detecta una regresión que el guardián había aceptado (SPEC.md, O5).
@@ -143,3 +157,12 @@ Los resultados del juez se guardan por commit en `../retall-upstream.git/regress
 - El guardián se ejecuta con el usuario de quien hace el push. Un agente que suba desde el contenedor podría falsificar el autor de un commit o la caché, cambiar las ramas del repositorio compartido o borrar `BLOQUEADO`. Evita errores, no ataques: por eso revisas el diff antes de subir a GitHub, y la CI recalcula la no regresión sin usar la caché.
 - El juez oficial ejecuta el solver con tu usuario, así que un solver malicioso podría leer la semilla del conjunto de control (`~/.retall-control`, SPEC.md A9). Lo cubre la revisión del código antes de ejecutarlo, no los permisos.
 - `#[allow]` se busca en el texto de los `.rs`. No ve los que construye una macro.
+- Un agente puede leer `judge/validator-*/` con una orden de terminal. Las reglas `deny` cubren las herramientas de archivos de Claude Code y algunas órdenes que reconoce, pero no una búsqueda recursiva, `git show` ni un programa que abra los archivos. Se acepta: el juez compila los validadores en el clon con el mismo usuario, y una barrera sobre el texto de las órdenes dejaría pasar esos casos y bloquearía otros legítimos. Lo limitan el prompt, que las reglas del juez son públicas (`judge/REGLAS.md`), que los agentes no pueden cambiar los validadores y la revisión del diff. Antes de subir a GitHub, busca rastros en las transcripciones de los contenedores en marcha:
+
+  ```bash
+  for c in $(docker ps -q --filter "label=retall.agente"); do
+    docker exec -u agente "$c" grep -rhoE '.{0,80}validator-[ab].{0,80}' /home/agente/.claude/projects
+  done
+  ```
+
+  Son menciones, y hay que mirarlas: las de compilar o probar el juez son normales, y un `cat` con comodines puede no dejar ninguna. Si un agente ha leído código de los validadores, para su bucle, no subas sus commits posteriores sin revisarlos y vuelve a decidir si hace falta una barrera.

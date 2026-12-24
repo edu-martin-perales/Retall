@@ -12,6 +12,7 @@ while [ ! -f STOP ]; do
   LOG="$LOG_DIR/agente${AGENT_ID}_${COMMIT}_${START}.json"
   claude --dangerously-skip-permissions --model "$MODELO" --effort "$ESFUERZO" \
          -p "$(cat "${PROMPT_FILE:-AGENT_PROMPT.md}")" \
+         --disallowedTools "WebSearch,WebFetch" \
          --max-turns 100 --max-budget-usd 3 --output-format json < /dev/null > "$LOG" 2> "${LOG%.json}.err"
   FECHA=$(date -u +%Y-%m-%dT%H:%M:%SZ); SEGUNDOS=$(( $(date +%s) - START ))
   if cargo test --locked > "${LOG%.json}.tests" 2>&1; then TESTS=pasan; else TESTS=fallan; fi
