@@ -35,7 +35,7 @@ index 4271522..2206435 100644
 +5. Cierre: añade a intentos/<AGENT_ID>.md una línea con qué probaste, el resultado de compare.sh y, si no mejoró, por qué crees que no; no borres las anteriores. Pon su contador a 0 si hubo mejora, con el commit de tu código como nueva "Referencia", y súmale 1 si no, también si el intento era una parte preparatoria o acabó en ERROR JUEZ; atender una petición o arreglar un fallo no lo cambia. Reescribe PROGRESS.md como estado actual en menos de 60 líneas (hecho, en curso, siguiente, problemas, para el humano); no añadas al final. Borra tu archivo de current_tasks/, haz pull, merge y push. Da a cada git push un límite de 1800000 ms. Si el push se rechaza por regresión o por el tope de CPU, corrígelo o revierte tu cambio; si lo reviertes, corrige también tu línea, tu contador y tu "Referencia" en intentos/<AGENT_ID>.md: es un intento sin mejora. Si se rechaza porque otro agente ha subido antes, haz git pull --no-rebase; si trae cambios en crates/, Cargo.toml o Cargo.lock, repite cargo test --locked y judge/fast.sh; si no, vuelve a subir sin repetir pruebas. Si PROGRESS.md da conflicto, conserva lo de los dos: no elijas una versión entera.
  6. Si la tarea es demasiado grande, divídela y deja las partes en PROGRESS.md.
 diff --git a/PROGRESS.md b/PROGRESS.md
-index c8a44af..31360ad 100644
+index c8a44af..c267620 100644
 --- a/PROGRESS.md
 +++ b/PROGRESS.md
 @@ -21,7 +21,7 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo
@@ -43,7 +43,7 @@ index c8a44af..31360ad 100644
  Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
  
 -Con la búsqueda (1000 iteraciones): 2000/2000 válidas, 444 mejoran y ninguna empeora. gap de área 24,77 % (fija) y 19,37 % (90); gap óptimo 2,67 % libre y 1,12 % g2; mejor conocida 4,92 % y 1,34 %; L 3,51 %.
-+Punto de partida de los dueños (búsqueda común, 3 semillas × 2000 iteraciones): <V> válidas. Suma de planchas de las 3 semillas: <A> (fija) y <B> (90). Con la semilla 1: gap de área <C> % y <D> %; gap óptimo <E> % libre y <F> % g2; mejor conocida <G> % y <H> %; L <I> %. CPU por variante: <J> s (fija) y <K> s (90). No se compara con cifras de 1000 iteraciones.
++Punto de partida de los dueños (búsqueda común, 3 semillas × 2000 iteraciones): 6000/6000 válidas. Suma de planchas de las 3 semillas: 22367 (fija) y 21395 (90). Con la semilla 1: gap de área 24,67 % y 19,22 %; gap óptimo 2,58 % libre y 1,02 % g2; mejor conocida 4,86 % y 1,34 %; L 3,43 %. CPU por variante: 29,4 s (fija) y 28,8 s (90). No se compara con cifras de 1000 iteraciones.
  
  ## En curso
  

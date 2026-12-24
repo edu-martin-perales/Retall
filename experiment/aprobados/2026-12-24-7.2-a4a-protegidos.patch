@@ -55,7 +55,7 @@ index d90a3cc..bffe84a 100644
          env:
            AGENT_ID: "1,2,10" # agentes activos, separados por comas (docs/CONTENEDOR.md)
 diff --git a/SPEC.md b/SPEC.md
-index d51689d..1d9b5f8 100644
+index d51689d..001f09f 100644
 --- a/SPEC.md
 +++ b/SPEC.md
 @@ -88,7 +88,7 @@ El juez es lo que dice sin ambigüedad si cada objetivo se cumple. **Nada de `ju
@@ -106,7 +106,7 @@ index d51689d..1d9b5f8 100644
  | **O3** | Guillotina de 2 etapas. | Juez oficial: gap frente a cota relajada ≤ **X₂_v** por rotación, con los umbrales de §2.4, a 10 s y sobre el total de la variante. Los gaps (a) y (b) y la métrica secundaria de g2/fija se informan, sin umbral. |
  | **O4** | Guillotina de 3 etapas. | Pasa a la v1.1. |
 -| **O5** | Ningún cambio empeora resultados. | No regresión con presupuesto fijo de iteraciones. En el hook `Stop`, sobre la muestra `--fast`; en el `pre-receive` y la CI, sobre las 500 × 4 en cada push. Si la CI detecta una regresión que el `pre-receive` aceptó, Edu crea el archivo `BLOQUEADO` en el repositorio compartido y para los bucles (`STOP`). Mientras exista, el `pre-receive` rechaza los commits de agentes. Edu lo borra cuando la regresión esté corregida o revertida y se sepa por qué pasó. |
-+| **O5** | Ningún cambio empeora el resultado de una variante. | No regresión con presupuesto fijo de iteraciones. En el `pre-receive` y la CI, sobre las 500 × 4 en cada push. El hook `Stop` solo comprueba la validez de la muestra `--fast`. Si la CI detecta una regresión que el `pre-receive` aceptó, Edu crea el archivo `BLOQUEADO` en el repositorio compartido y para los bucles (`STOP`). Mientras exista, el `pre-receive` rechaza los commits de agentes. Edu lo borra cuando la regresión esté corregida o revertida y se sepa por qué pasó. |
++| **O5** | Ningún cambio empeora el resultado de una variante. | No regresión con presupuesto fijo de iteraciones. En el `pre-receive` y la CI, sobre las 500 × 4 en cada push (el `pre-receive`, salvo que reutilice el resultado anterior, §2.6). El hook `Stop` solo comprueba la validez de la muestra `--fast`. Si la CI detecta una regresión que el `pre-receive` aceptó, Edu crea el archivo `BLOQUEADO` en el repositorio compartido y para los bucles (`STOP`). Mientras exista, el `pre-receive` rechaza los commits de agentes. Edu lo borra cuando la regresión esté corregida o revertida y se sepa por qué pasó. |
  | **O6** | Reproducibilidad. | Test: dos ejecuciones con la misma entrada, semilla y presupuesto de iteraciones producen soluciones idénticas byte a byte. El test se ejecuta en cada plataforma de §4.3 y la CI compara los hashes de las soluciones entre plataformas. |
  | **O7** | Rotación por pieza respetada. | Validador (regla de `REGLAS.md`), más tests de propiedades con piezas de rotación fija. |
  | **O8** | Kerf y márgenes respetados. | Validador, más los casos a mano de Edu en `judge/`. Los benchmarks no los cubren, así que el juez propio es el único juez. |
