@@ -4,11 +4,10 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 
 ## Hecho
 
-- CLI con el contrato del solver (`crates/cli`): lectura estricta del pedido y escritura de la solución, con árbol de corte en g2.
-- `retall-core`: modelo (`Order`, `Solution`, `CutNode`) y heurística por estantes (FFDH, `shelf.rs`). La colocación es la misma en corte libre y en g2 (cada estante es una franja); en g2 se añade el árbol.
-- Módulos por tipo de corte: `solve` (`solve.rs`) usa `free.rs` o `guillotine2.rs` (el árbol de corte está ahora aquí).
-- Tests de propiedades: `crates/core/tests/free.rs` (R7, R9, R10, R12–R14, R21) y `tests/guillotine2.rs` (además R15–R20); lo que comparten, en `tests/common/mod.rs` (común).
-- 4000 pedidos aleatorios, unos 3000 de ellos g2, con kerf y márgenes: válidos en los dos validadores (comprobación manual, no queda en el repositorio).
+- CLI con el contrato del solver (`crates/cli`): lectura estricta del pedido y escritura de la solución, con árbol de corte en g2. Pasa `--semilla` y el límite al motor; con `--limite-ms` se reserva un décimo (hasta 50 ms).
+- `retall-core`: modelo, FFDH (`shelf::pack`) y una búsqueda común sencilla (`search.rs`): cambia orden y giro de las piezas, las recoloca (`shelf::place`) y solo sustituye a FFDH si mejora. `free.rs` y `guillotine2.rs` la usan; `solve(order, &Budget)` recibe semilla, iteraciones y «tiempo agotado».
+- `rand` y `rand_chacha` 0.10 declaradas en core, sin funciones por defecto.
+- Tests de propiedades: `tests/free.rs`, `tests/guillotine2.rs` y `tests/search.rs` (común: determinismo, nunca peor que la partida); lo compartido, en `tests/common/mod.rs`.
 - Juez terminado y congelado en `judge/`.
 
 ## Línea base de la capa 1, fija: no se actualiza (`judge/regression.sh`, 500 × 4, 2000/2000 válidas)
@@ -22,14 +21,18 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 
 Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
 
+Con la búsqueda (1000 iteraciones): 2000/2000 válidas, 444 mejoran y ninguna empeora. gap de área 24,77 % (fija) y 19,37 % (90); gap óptimo 2,67 % libre y 1,12 % g2; mejor conocida 4,92 % y 1,34 %; L 3,51 %.
+
 ## En curso
 
 Nada.
 
 ## Siguiente
 
-- La petición «común» de abajo. Después, los dueños.
-- Para los dueños: en tu módulo puedes llamar a `shelf::pack(order)` (común; da planchas y estantes) o sustituirlo por lo tuyo; `Solution::new(order, sheets)` calcula las áreas. Si ya ningún módulo usa `shelf.rs` o `first_fit.rs`, clippy fallará por código muerto: pide a «común» que lo quite.
+- Los dueños, cada uno en su módulo.
+- Para los dueños: `solve` y `Solution` se prueban ahora con `solve(&order, &Budget::iterations(semilla, n))`. `search.rs` y `shelf.rs` son comunes: para cambiar la búsqueda, escribe la tuya en tu módulo (o pide el cambio a «común»). Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
+- En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`.
+- Si ningún módulo usa ya algo común (`search.rs`, `shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
 - Corte libre todavía no aprovecha que no necesita guillotina (coloca igual que g2).
 
 ## Problemas
@@ -38,12 +41,11 @@ Nada.
 
 ## Peticiones
 
-La atiende "común" y la pide la persona. Es lo primero de la capa 2.
-
-1. Que las 4 variantes iteren y respeten `--semilla`, `--iteraciones` y `--limite-ms` (judge/ejecutor/NOTAS.md), sin dar nunca un resultado peor que el actual y con la misma solución para la misma semilla e iteraciones. Basta una búsqueda sencilla: mejorarla es de los dueños. Cada módulo recibe la semilla y los límites, y las dependencias que necesite quedan ya declaradas. `judge/regression.sh` completo no debe pasar de unos 8 minutos en el contenedor. Anota aquí qué es una iteración y cuánto tarda: la persona fija después el presupuesto (SPEC.md A4a).
+Ninguna pendiente.
 
 ## Para el humano
 
 - La salida SVG de la v1 (SPEC.md §1.2) está sin hacer; no forma parte del criterio de esta capa.
 - `SolveError::UnsupportedCut` se ha quitado: ya no queda ningún tipo de corte sin implementar.
 - En el contenedor, las descargas de crates fallan a ratos («Could not connect» a `static.crates.io` e `index.crates.io`); reintentando funcionan. Puede ser el firewall.
+- **Presupuesto (SPEC.md A4a):** una iteración es un cambio al azar (1 a 3 movimientos) y la recolocación de todas las piezas. Cuesta unos 7 µs de media en CLASS y 25–35 µs con 100 piezas (contenedor). Con 1000, `regression.sh` completo tarda 21 s y gasta 16 s de CPU (antes 1,2 s). La búsqueda para antes si llega a la cota de área.

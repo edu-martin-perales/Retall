@@ -6,8 +6,8 @@ mod common;
 use common::{Rect, check, orders};
 use proptest::prelude::*;
 use retall_core::{
-    CutDirection, CutNode, CutPart, CutType, Length, Margins, Order, PieceType, Rotation, Sheet,
-    solve,
+    Budget, CutDirection, CutNode, CutPart, CutType, Length, Margins, Order, PieceType, Rotation,
+    Sheet, solve,
 };
 
 /// Huella de la colocación `i` de una plancha.
@@ -90,12 +90,12 @@ proptest! {
     fn two_stage_solutions_are_valid_and_deterministic(
         (w, h, order) in orders(CutType::Guillotine2)
     ) {
-        let solution = solve(&order).unwrap();
+        let solution = solve(&order, &Budget::iterations(1, 50)).unwrap();
         check(w, h, &order, &solution);
         for sheet in solution.sheets() {
             check_tree(&order, sheet);
         }
-        prop_assert_eq!(solution, solve(&order).unwrap());
+        prop_assert_eq!(solution, solve(&order, &Budget::iterations(1, 50)).unwrap());
     }
 }
 
@@ -119,7 +119,10 @@ fn leftovers_up_to_the_kerf_are_not_waste() {
             vec![piece],
         )
         .unwrap();
-        solve(&order).unwrap().sheets()[0].cut_tree.clone().unwrap()
+        solve(&order, &Budget::iterations(1, 50)).unwrap().sheets()[0]
+            .cut_tree
+            .clone()
+            .unwrap()
     };
     let part = |start, end, node| CutPart {
         start: Length(start),

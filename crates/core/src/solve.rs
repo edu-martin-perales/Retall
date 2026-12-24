@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::fmt;
 
-use crate::{CutType, Order, Solution, free, guillotine2};
+use crate::{Budget, CutType, Order, Solution, free, guillotine2};
 
 /// Motivo por el que no se ha podido resolver un pedido.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,16 +22,17 @@ impl fmt::Display for SolveError {
 
 impl Error for SolveError {}
 
-/// Coloca todas las piezas del pedido con el solver de su tipo de corte. El
-/// resultado es determinista; con guillotina, cada plancha lleva además su árbol
-/// de corte.
+/// Coloca todas las piezas del pedido con el solver de su tipo de corte, que
+/// busca dentro de `budget`. El mismo pedido, semilla e iteraciones dan la misma
+/// solución mientras no se cumpla [`Budget::expired`]; con guillotina, cada
+/// plancha lleva además su árbol de corte.
 ///
 /// # Errors
 ///
 /// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
-pub fn solve(order: &Order) -> Result<Solution, SolveError> {
+pub fn solve(order: &Order, budget: &Budget<'_>) -> Result<Solution, SolveError> {
     match order.cut() {
-        CutType::Free => free::solve(order),
-        CutType::Guillotine2 => guillotine2::solve(order),
+        CutType::Free => free::solve(order, budget),
+        CutType::Guillotine2 => guillotine2::solve(order, budget),
     }
 }

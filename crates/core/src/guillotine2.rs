@@ -1,16 +1,17 @@
-//! Solver de la guillotina de 2 etapas: el empaquetado por estantes, con cada
+//! Solver de la guillotina de 2 etapas: la búsqueda sobre estantes, con cada
 //! estante como franja, y el árbol de corte de cada plancha.
 
-use crate::shelf::{self, Shelf, position};
-use crate::{CutDirection, CutNode, CutPart, Length, Order, Sheet, Solution, SolveError};
+use crate::search::search;
+use crate::shelf::{Shelf, position};
+use crate::{Budget, CutDirection, CutNode, CutPart, Length, Order, Sheet, Solution, SolveError};
 
-/// Resuelve un pedido con guillotina de 2 etapas. El resultado es determinista.
+/// Resuelve un pedido con guillotina de 2 etapas. Con un presupuesto de iteraciones, el resultado es determinista.
 ///
 /// # Errors
 ///
 /// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
-pub(crate) fn solve(order: &Order) -> Result<Solution, SolveError> {
-    let mut packing = shelf::pack(order)?;
+pub(crate) fn solve(order: &Order, budget: &Budget<'_>) -> Result<Solution, SolveError> {
+    let mut packing = search(order, budget)?;
     add_cut_trees(order, packing.shelves, &mut packing.sheets)?;
     Solution::new(order, packing.sheets)
 }

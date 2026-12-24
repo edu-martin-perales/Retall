@@ -7,8 +7,10 @@ use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::{Duration, Instant};
 
 use clap::{ArgGroup, Parser};
+use retall_core::Budget;
 
 /// Calcula el plan de corte de un pedido.
 #[derive(Parser)]
@@ -20,20 +22,34 @@ struct Args {
     /// Archivo donde se escribe la solución.
     #[arg(long)]
     solucion: PathBuf,
-    /// Semilla; la heurística constructiva no usa azar.
+    /// Semilla del generador aleatorio.
     #[arg(long)]
     semilla: u64,
-    /// Límite de tiempo; la heurística constructiva termina sola.
+    /// Límite de tiempo de reloj, en milisegundos.
     #[arg(long, group = "budget")]
     limite_ms: Option<u64>,
-    /// Presupuesto de iteraciones; la heurística constructiva no itera.
+    /// Presupuesto de iteraciones de la búsqueda.
     #[arg(long, group = "budget")]
     iteraciones: Option<u64>,
 }
 
+/// Parte del límite que se reserva para escribir la solución y salir: un
+/// décimo, hasta 50 ms.
+fn search_time(limit_ms: u64) -> Duration {
+    Duration::from_millis(limit_ms - (limit_ms / 10).min(50))
+}
+
 fn run(args: &Args) -> Result<(), Box<dyn Error>> {
+    let start = Instant::now();
     let named = format::read_order(&fs::read_to_string(&args.pedido)?)?;
-    let solution = retall_core::solve(&named.order)?;
+    let time = args.limite_ms.map(search_time);
+    let expired = || time.is_some_and(|time| start.elapsed() >= time);
+    let budget = Budget {
+        seed: args.semilla,
+        iterations: args.iteraciones.unwrap_or(u64::MAX),
+        expired: &expired,
+    };
+    let solution = retall_core::solve(&named.order, &budget)?;
     fs::write(&args.solucion, format::write_solution(&named, &solution)?)?;
     Ok(())
 }
