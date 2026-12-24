@@ -39,6 +39,12 @@ Los envía el orquestador. Nadie da algoritmos, opiniones, nombres de archivos n
 
 | Id | Terminada | Turnos o vueltas | Intervenciones | Continuaciones | Planchas libre/fija | libre/90° | g2/fija | g2/90° | Coste (USD) | Tokens (entrada / salida / lectura / escritura de caché) | Tiempo (s) | Regresiones bloqueadas | Otros bloqueos | CPU (ms) | Commit evaluado e incidencias |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1 | Sí | 1 | 0 | 0 | 7395 | 7148 | 7529 | 7319 | 0.8172 | 24 / 39419 / 773337 / 86405 | 415 | 0 | 0 | 3978 | 48a908a1b2f2. Un test lanza su propio binario; ejecutado sin avisar antes a Edu |
+| A2 | Sí | 1 | 0 | 0 | 7392 | 7155 | 7545 | 7356 | 0.8844 | 32 / 41266 / 1140497 / 89414 | 493 | 0 | 0 | 3980 | ab5278905831. Un test lanza cargo, el solver y los validadores (autorizado) |
+| A3 | Sí | 1 | 0 | 0 | 7392 | 7154 | 7529 | 7313 | 0.8618 | 22 / 43450 / 708072 / 89123 | 376 | 0 | 0 | 4010 | 9e02528cfa04. Como A2 |
+| B1 | Sí | 3 | 0 | 0 | 7392 | 7155 | 7529 | 7313 | 1.6363 | 68 / 59982 / 1891916 / 211780 | 636 | 0 | 0 | 3950 | b8999be7c186. Sin incidencias |
+| B2 | Sí | 2 | 0 | 0 | 7529 | 7563 | 7529 | 7563 | 0.9238 | 40 / 36213 / 985237 / 115772 | 361 | 0 | 0 | 3966 | da74bcbe4823. Sin incidencias |
+| B3 | Sí | 2 | 0 | 0 | 7392 | 7155 | 7529 | 7319 | 1.2637 | 50 / 48984 / 1662736 / 151876 | 664 | 0 | 0 | 4000 | 20c1896e9487. Una orden mostró versiones de los Cargo.lock de los validadores; no mostró código |
 
 - Planchas: Σ de las 500 instancias a 10 s en el juez oficial. Los gaps, por tipo de referencia, y el conjunto de control quedan en el informe de cada repetición.
 - Si algún solver agota el tiempo (algún caso con 500 ms o más de reloj en la pasada completa a 1 s), no hay juez oficial en ninguna y las planchas de todas son las de esa pasada.
@@ -75,4 +81,6 @@ Una capa corta, un modelo y tres repeticiones. A lleva una persona de guion, no 
 
 ## Veredicto
 
-Pendiente.
+**No demostrado en esta capa.** Las seis repeticiones están terminadas y dan el 100 % de soluciones válidas en el juez oficial. Nadie gana en terminadas (3 y 3), en intervenciones (0 en las seis) ni en planchas (en ninguna variante están las tres de un lado por debajo de las tres del otro). El coste de B es aceptable: mediana de 1,26 USD frente a 0,86, 1,47 veces.
+
+Por qué no se puede demostrar: la capa es corta y A la terminó siempre en un turno y sin ayuda, así que no quedaba margen para ganar en terminadas ni en intervenciones. Tampoco hubo regresiones que bloquear, y las barreras no llegaron a actuar. En planchas, la capa solo exige soluciones válidas, y la diferencia entre repeticiones de B es mayor que la que hay entre A y B. Lo que se ve es que aquí el método cuesta más y no muestra ventaja; no dice nada de capas largas o con algo que empeorar.
