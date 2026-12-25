@@ -367,10 +367,16 @@ fn write(order: &Order, problem: &Problem, state: &State) -> Result<Packing, Sol
     let margins = order.margins();
     let mut sheets: Vec<Sheet> = Vec::new();
     let mut shelves = Vec::new();
-    for sheet in 0..state.used.len() {
+    // Los estantes de cada plancha, en el orden del estado. Se reparten de una
+    // vez: buscarlos plancha a plancha es cuadrático.
+    let mut by_sheet: Vec<Vec<&Strip>> = vec![Vec::new(); state.used.len()];
+    for strip in &state.strips {
+        by_sheet[strip.sheet].push(strip);
+    }
+    for strips in by_sheet {
         let mut y = 0;
         let mut placements = Vec::new();
-        for strip in state.strips.iter().filter(|s| s.sheet == sheet) {
+        for strip in strips {
             let mut x = 0;
             let mut parts = Vec::new();
             for &p in &strip.items {
