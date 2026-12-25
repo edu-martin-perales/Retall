@@ -155,3 +155,31 @@ fn leftovers_up_to_the_kerf_are_not_waste() {
         )
     );
 }
+
+/// La heurística de partida junta las dos piezas anchas y necesita dos
+/// planchas; la búsqueda reparte una en cada franja y cabe en una.
+#[test]
+fn search_empties_a_sheet_of_the_shelf_heuristic() {
+    let piece = |width, quantity| PieceType {
+        width: Length(width),
+        height: Length(5),
+        quantity,
+        rotation: Rotation::Fixed,
+    };
+    let order = Order::new(
+        Length(10),
+        Length(10),
+        Margins::default(),
+        Length(0),
+        CutType::Guillotine2,
+        vec![piece(4, 2), piece(3, 4)],
+    )
+    .unwrap();
+    let sheets = |n| {
+        solve(&order, &Budget::iterations(1, n))
+            .unwrap()
+            .sheets()
+            .len()
+    };
+    assert_eq!((sheets(0), sheets(100)), (2, 1));
+}

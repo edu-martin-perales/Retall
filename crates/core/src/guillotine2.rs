@@ -1,5 +1,8 @@
-//! Solver de la guillotina de 2 etapas: la búsqueda sobre estantes, con cada
-//! estante como franja, y el árbol de corte de cada plancha.
+//! Solver de la guillotina de 2 etapas: parte de la heurística de estantes,
+//! la mejora destruyendo y reconstruyendo, con cada estante como franja, y
+//! hace el árbol de corte de cada plancha.
+
+mod ruin;
 
 use crate::search::search;
 use crate::shelf::{Shelf, position};
@@ -11,7 +14,15 @@ use crate::{Budget, CutDirection, CutNode, CutPart, Length, Order, Sheet, Soluti
 ///
 /// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
 pub(crate) fn solve(order: &Order, budget: &Budget<'_>) -> Result<Solution, SolveError> {
-    let mut packing = search(order, budget)?;
+    // Sin iteraciones, `search` devuelve su partida: la heurística de estantes.
+    let start = search(
+        order,
+        &Budget {
+            iterations: 0,
+            ..*budget
+        },
+    )?;
+    let mut packing = ruin::improve(order, start, budget)?;
     add_cut_trees(order, packing.shelves, &mut packing.sheets)?;
     Solution::new(order, packing.sheets)
 }
