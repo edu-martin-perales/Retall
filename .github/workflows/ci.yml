@@ -169,7 +169,8 @@ jobs:
           cargo build --release --locked --quiet --manifest-path "$d/base/Cargo.toml" -p retall
           juez 1 "$d/antes.log" env RETALL_SOLVER="$d/base/target/release/retall" bash judge/regression.sh "$d/antes.json"
           juez "$CODIGO_MAX" "$d/despues.log" bash judge/regression.sh "$d/despues.json"
-          bash judge/compare.sh "$d/antes.json" "$d/despues.json"
+          # Sin tope de CPU: está calibrado en el contenedor de los agentes (SPEC.md A4a).
+          bash judge/compare.sh --sin-tope-cpu "$d/antes.json" "$d/despues.json"
       - name: Juez rápido (unión de las muestras de los agentes activos)
         env:
           AGENT_ID: "1,2,10" # agentes activos, separados por comas (docs/CONTENEDOR.md)

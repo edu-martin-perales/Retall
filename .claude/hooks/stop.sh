@@ -26,30 +26,17 @@ if [ -n "$(git diff "$base" --name-only -- "${rutas[@]}")$(git ls-files -o --exc
   ajeno="No parece un fallo de tu cambio: no toques judge/. Si se repite, anótalo en PROGRESS.md, en 'Para el humano', y termina"
   d=$(mktemp -d) || falla "mktemp. $ajeno"
   trap 'rm -rf "$d"' EXIT
-  # juez <orden...>: salida en $d/log y código en r (0 bien, 1 inválidas o regresión; más, fallo del juez).
+  # juez <orden...>: salida en $d/log y código en r (0 bien, 1 inválidas; más, fallo del juez).
   juez() {
     "$@" >"$d/log" 2>&1; r=$?
     [ "$r" -le 1 ] || { cat "$d/log" >&2; falla "el juez, que no pudo ejecutarse ($*). $ajeno"; }
   }
-  juez bash judge/regression.sh "$d/despues.json" --muestra
-  [ -s "$d/despues.json" ] || { cat "$d/log" >&2; falla "la compilación del solver en release"; }
-  # Variante sin implementar: todas sus soluciones dan SOLVER. No se exige aquí; si ya
-  # funcionaba en la base, la detecta compare.sh. Con una sola distinta, se exige entera.
-  exigidas=$(jq -r '[.resultados | group_by(.variante)[] | select(any(.codigo != "SOLVER")) | .[0].variante] | join(",")' "$d/despues.json") || falla "jq. $ajeno"
-  malas=$(jq -r '.resultados | group_by(.variante)[] | select(any(.codigo != "SOLVER")) | .[] | select(.planchas == null) | "ERROR \(.instancia).\(.variante) \(.codigo) \(.motivo)"' "$d/despues.json") || falla "jq. $ajeno"
-  [ -z "$malas" ] || { echo "$malas" >&2; falla "la validez de la muestra con iteraciones fijas (variantes exigidas: $exigidas)"; }
-  if [ -n "$exigidas" ]; then
-    juez bash judge/fast.sh --variantes "$exigidas"
-    [ "$r" = 0 ] || { cat "$d/log" >&2; falla "judge/fast.sh (variantes exigidas: $exigidas)"; }
-  fi
-  # No regresión sobre la muestra: los dos solvers, con el juez de esta carpeta.
-  mkdir "$d/base" && git archive "$base" | tar -x -C "$d/base" &&
-    cargo build --release --locked --quiet --manifest-path "$d/base/Cargo.toml" -p retall 1>&2 ||
-    falla "la compilación del último commit aceptado ($base). $ajeno"
-  juez env RETALL_SOLVER="$d/base/target/release/retall" bash judge/regression.sh "$d/antes.json" --muestra --logs "$d/logs"
-  [ -s "$d/antes.json" ] || { cat "$d/log" >&2; falla "la medida del último commit aceptado ($base). $ajeno"; }
-  juez bash judge/compare.sh "$d/antes.json" "$d/despues.json"
-  [ "$r" = 0 ] || { cat "$d/log" >&2; falla "la no regresión: la muestra empeora frente al último commit aceptado ($base)"; }
+  # Solo validez, en las 4 variantes: con 40 pares, el azar de la búsqueda pesa más que un
+  # cambio real de calidad. La no regresión la comprueba el pre-receive (SPEC.md §2.6).
+  juez bash judge/regression.sh "$d/muestra.json" --muestra
+  [ "$r" = 0 ] || { cat "$d/log" >&2; falla "la validez de la muestra con iteraciones fijas (o la compilación del solver en release)"; }
+  juez bash judge/fast.sh
+  [ "$r" = 0 ] || { cat "$d/log" >&2; falla "judge/fast.sh"; }
 fi
 echo "$fp" > .git/stop-ok
 exit 0

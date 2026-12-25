@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use ejecutor::comparar::Opciones;
 use ejecutor::juez::{self, Config, Modo, Seleccion};
 use ejecutor::proceso::Limite;
 use ejecutor::variante::Variante;
@@ -11,9 +12,9 @@ use serde_json::Value;
 
 const USO: &str = "uso:
   ejecutor rapido     [comunes]
-  ejecutor regresion  --salida <json> [--muestra] [--iteraciones <n>] [comunes]
+  ejecutor regresion  --salida <json> [--muestra] [--iteraciones <n>] [--semillas <a,b,c>] [comunes]
   ejecutor oficial    [--semilla <n>] [--control-semilla <archivo> --control-por-grupo <n>] [comunes]
-  ejecutor comparar   <antes.json> <despues.json>
+  ejecutor comparar   [--sin-tope-cpu] [--a-igual-cpu] <antes.json> <despues.json>
   ejecutor svg        <pedido.json> <solucion.json> [<salida.svg>]
 comunes: --solver <ruta> --validador-a <ruta> --validador-b <ruta> --instancias <carpeta>
          --manifiesto <archivo> --logs <carpeta> --variantes <v1,v2,...>
@@ -40,6 +41,21 @@ fn agentes() -> Result<Vec<u64>, String> {
     }
 }
 
+/// Valor de `--semillas`: lista de u64 no vacía y sin repetidos.
+fn semillas(v: &str) -> Result<Vec<u64>, String> {
+    let mut lista = Vec::new();
+    for x in v.split(',') {
+        let n = x
+            .parse::<u64>()
+            .map_err(|_| format!("--semillas: lista no válida: «{v}»"))?;
+        if lista.contains(&n) {
+            return Err(format!("--semillas: semilla repetida: {n}"));
+        }
+        lista.push(n);
+    }
+    Ok(lista)
+}
+
 fn config(modo: Modo, args: &[String]) -> Result<Config, String> {
     let j = judge();
     let mut c = Config {
@@ -53,7 +69,10 @@ fn config(modo: Modo, args: &[String]) -> Result<Config, String> {
         instancias: datos::lector::carpeta_class(),
         manifiesto: j.join("datos/CLASS.sha256"),
         logs: j.join("logs"),
-        semilla: juez::SEMILLA_FIJA,
+        semillas: match modo {
+            Modo::Regresion => juez::SEMILLAS_REGRESION.to_vec(),
+            Modo::Rapido | Modo::Oficial => vec![juez::SEMILLA_FIJA],
+        },
         limites: vec![Limite::Tiempo(juez::LIMITE_RAPIDO_MS)],
         variantes: Variante::TODAS.to_vec(),
         seleccion: Seleccion::Todas,
@@ -91,6 +110,7 @@ fn config(modo: Modo, args: &[String]) -> Result<Config, String> {
                 c.variantes.dedup();
             }
             "--salida" if modo == Modo::Regresion => c.salida = Some(v.into()),
+            "--semillas" if modo == Modo::Regresion => c.semillas = semillas(v)?,
             "--iteraciones" if modo == Modo::Regresion => iteraciones = num()?,
             "--semilla" if modo == Modo::Oficial => semilla = Some(num()?),
             "--control-semilla" if modo == Modo::Oficial => {
@@ -119,7 +139,7 @@ fn config(modo: Modo, args: &[String]) -> Result<Config, String> {
             c.limites = vec![Limite::Iteraciones(iteraciones)];
         }
         Modo::Oficial => {
-            c.semilla = semilla.unwrap_or_else(juez::semilla_aleatoria);
+            c.semillas = vec![semilla.unwrap_or_else(juez::semilla_aleatoria)];
             c.limites = juez::LIMITES_OFICIAL_MS
                 .iter()
                 .map(|&ms| Limite::Tiempo(ms))
@@ -146,31 +166,32 @@ fn ejecutar(args: &[String]) -> Result<u8, String> {
         "regresion" => Modo::Regresion,
         "oficial" => Modo::Oficial,
         "comparar" => {
-            let [a, d] = resto else {
+            let mut opciones = Opciones::default();
+            let mut rutas = Vec::new();
+            for x in resto {
+                match x.as_str() {
+                    "--sin-tope-cpu" => opciones.sin_tope_cpu = true,
+                    "--a-igual-cpu" => opciones.a_igual_cpu = true,
+                    o if o.starts_with("--") => {
+                        return Err(format!("opción desconocida para comparar: {o}"));
+                    }
+                    ruta => rutas.push(ruta),
+                }
+            }
+            let [a, d] = rutas[..] else {
                 return Err("comparar necesita <antes.json> <despues.json>".into());
             };
-            let c = match comparar::comparar(&leer_json(a)?, &leer_json(d)?) {
+            let c = match comparar::comparar(&leer_json(a)?, &leer_json(d)?, opciones) {
                 Ok(c) => c,
                 Err(e) => {
                     println!("ERROR JUEZ {e}");
                     return Ok(2);
                 }
             };
-            for e in &c.errores {
-                println!("{e}");
+            for l in c.lineas() {
+                println!("{l}");
             }
-            println!(
-                "COMPARAR pares={} mejoran={} iguales={} invalidas={} regresiones={}",
-                c.pares,
-                c.mejoran,
-                c.iguales,
-                c.invalidas,
-                c.errores.len()
-            );
-            println!("CPU antes={} ms despues={} ms", c.cpu.0, c.cpu.1);
-            let ok = c.errores.is_empty();
-            println!("RESULTADO {}", if ok { "OK" } else { "REGRESION" });
-            return Ok(u8::from(!ok));
+            return Ok(c.codigo());
         }
         "svg" => {
             let (p, s, salida) = match resto {
@@ -189,7 +210,12 @@ fn ejecutar(args: &[String]) -> Result<u8, String> {
     };
     let cfg = config(modo, resto)?;
     let informe = juez::ejecutar(&cfg);
-    for l in informe.errores.iter().chain(&informe.resumen) {
+    for l in informe
+        .errores
+        .iter()
+        .chain(&informe.avisos)
+        .chain(&informe.resumen)
+    {
         println!("{l}");
     }
     Ok(informe.codigo)

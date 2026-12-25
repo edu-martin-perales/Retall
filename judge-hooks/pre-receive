@@ -7,7 +7,8 @@
 #     o [profile.*] de Cargo.toml;
 #   - el código no cumple la política del workspace (lista blanca, [lints], EXCEPCIONES)
 #     o Clippy falla;
-#   - alguna instancia empeora (guarda los resultados por commit para no recalcularlos).
+#   - hay regresión o una variante pasa del tope de CPU (SPEC.md §2.4, nivel 4, y A4a). Guarda
+#     los resultados por commit y, si solo cambian rutas de SIN_EFECTO, copia el del anterior.
 #
 # La CI reutiliza dos de las comprobaciones, desde la raíz del repositorio y sin mirar BLOQUEADO:
 #   judge-hooks/pre-receive --politica             política sobre la carpeta actual
@@ -21,6 +22,10 @@ set -o pipefail
 unset AGENT_ID RETALL_SOLVER CLIPPY_CONF_DIR RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_TARGET_DIR
 
 PROTEGIDAS='^(judge|judge-hooks|\.claude|\.github/workflows|\.devcontainer)/|^(SPEC\.md|rust-toolchain\.toml)$|(^|/)\.?clippy\.toml$|(^|/)\.cargo/'
+
+# Únicas rutas que no influyen en el resultado del juez. Si cambia cualquier otra, se recalcula.
+SIN_EFECTO=(':(exclude)PROGRESS.md' ':(exclude)AGENT_PROMPT.md' ':(exclude)current_tasks' ':(exclude)intentos'
+            ':(exclude)roles' ':(exclude)docs' ':(exclude)experiment')
 
 rechaza() { echo "RECHAZADO: $1" >&2; exit 1; }
 
@@ -167,8 +172,18 @@ while read -r old new ref; do
   ( cd "$TMP/nuevo" && politica ) || exit 1
   ( cd "$TMP/nuevo" && cargo clippy --locked --workspace --all-targets --quiet -- -D warnings ) >&2 || rechaza "Clippy falla en $new"
   [[ "$old" =~ ^0+$ ]] && continue
+  # Un error de git también da un código distinto de 0: entonces se recalcula.
+  if git diff-tree -r --quiet "$old" "$new" -- "${SIN_EFECTO[@]}"; then
+    if [ -f "$CACHE/$old.json" ]; then
+      cp "$CACHE/$old.json" "$CACHE/$new.json.$$" && mv "$CACHE/$new.json.$$" "$CACHE/$new.json" || rechaza "no se puede copiar el resultado de $old"
+    fi
+    continue
+  fi
   resultados "$old" && resultados "$new" || rechaza "el juez no pudo ejecutarse"
   extraer "$old" comparador judge || rechaza "no se puede extraer $old"
-  "$TMP/comparador/judge/compare.sh" "$CACHE/$old.json" "$CACHE/$new.json" >&2 || rechaza "regresión"
+  "$TMP/comparador/judge/compare.sh" "$CACHE/$old.json" "$CACHE/$new.json" >&2 || {
+    rm -f "$CACHE/$new.json"   # la CPU depende de la carga: un reintento vuelve a medir
+    rechaza "regresión, tope de CPU o resultados no comparables (mira las líneas ERROR)"
+  }
 done
 exit 0
