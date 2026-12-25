@@ -1,0 +1,513 @@
+diff --git a/judge/casos/a-mano/casos.txt b/judge/casos/a-mano/casos.txt
+new file mode 100644
+index 0000000..4b9118d
+--- /dev/null
++++ b/judge/casos/a-mano/casos.txt
+@@ -0,0 +1,33 @@
++# Casos a mano de kerf y márgenes (SPEC.md O8 y §2.2, punto 5).
++# Preparados por el Asesor a partir de REGLAS.md; cuentas comprobadas a mano por Edu.
++# Los comprueba judge/ejecutor/tests/casos_a_mano.rs con los dos validadores.
++# Área útil: x de 1 a 10, y de 3 a 13. B girada mide 3x5.
++# esperado pedido solución
++
++# Kerf justo en los dos ejes (4+2=6, 8+2=10) y piezas en los cuatro bordes.
++VALID libre-k2.pedido.json libre-v1.solucion.json
++# Kerf 0: las piezas se tocan (7=7, 6=6).
++VALID libre-k0.pedido.json libre-v2.solucion.json
++# Margen izquierdo: 0 < 1.
++R12 libre-k2.pedido.json libre-i1.solucion.json
++# Margen derecho: 7+4=11 > 10.
++R12 libre-k2.pedido.json libre-i2.solucion.json
++# Margen inferior: 2 < 3.
++R12 libre-k2.pedido.json libre-i3.solucion.json
++# Margen superior: 11+3=14 > 13.
++R12 libre-k2.pedido.json libre-i4.solucion.json
++# Kerf corto en x: 5+2=7 > 6.
++R14 libre-k2.pedido.json libre-i5.solucion.json
++# Kerf corto en y: 9+2=11 > 10.
++R14 libre-k2.pedido.json libre-i6.solucion.json
++# Kerf corto en diagonal: 5+2=7 > 6 y 6+2=8 > 7.
++R14 libre-k2.pedido.json libre-i7.solucion.json
++# Kerf 0, solape de 1x1: x de 4 a 5, y de 5 a 6.
++R13 libre-k0.pedido.json libre-i8.solucion.json
++
++# Guillotina: franjas 3-8 y 10-13 (8+2=10); dentro, 4+2=6.
++VALID g2-k2.pedido.json g2-v1.solucion.json
++# Hueco de más entre franjas: 6+2=8, empieza en 9.
++R16 g2-k2.pedido.json g2-i1.solucion.json
++# Hueco de menos antes del desperdicio: 5+2=7, empieza en 6.
++R16 g2-k2.pedido.json g2-i2.solucion.json
+diff --git a/judge/casos/a-mano/g2-i1.solucion.json b/judge/casos/a-mano/g2-i1.solucion.json
+new file mode 100644
+index 0000000..de0815a
+--- /dev/null
++++ b/judge/casos/a-mano/g2-i1.solucion.json
+@@ -0,0 +1,26 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "g2-k2",
++  "planchas": [
++    {
++      "colocaciones": [
++        { "pieza": "A", "x": 1, "y": 3, "girada": false },
++        { "pieza": "A", "x": 1, "y": 9, "girada": false }
++      ],
++      "arbol": { "tipo": "corte", "cortes": "horizontales", "hijos": [
++        { "desde": 3, "hasta": 6, "tipo": "pieza", "colocacion": 0 },
++        { "desde": 9, "hasta": 12, "tipo": "pieza", "colocacion": 1 }
++      ] }
++    },
++    {
++      "colocaciones": [
++        { "pieza": "B", "x": 1, "y": 3, "girada": true }
++      ],
++      "arbol": { "tipo": "corte", "cortes": "horizontales", "hijos": [
++        { "desde": 3, "hasta": 8, "tipo": "pieza", "colocacion": 0 },
++        { "desde": 10, "hasta": 13, "tipo": "desperdicio" }
++      ] }
++    }
++  ],
++  "aprovechamiento": { "num": 39, "den": 180 }
++}
+diff --git a/judge/casos/a-mano/g2-i2.solucion.json b/judge/casos/a-mano/g2-i2.solucion.json
+new file mode 100644
+index 0000000..356f0ea
+--- /dev/null
++++ b/judge/casos/a-mano/g2-i2.solucion.json
+@@ -0,0 +1,24 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "g2-k2",
++  "planchas": [
++    {
++      "colocaciones": [
++        { "pieza": "A", "x": 1, "y": 10, "girada": false },
++        { "pieza": "A", "x": 6, "y": 3, "girada": false },
++        { "pieza": "B", "x": 1, "y": 3, "girada": true }
++      ],
++      "arbol": { "tipo": "corte", "cortes": "horizontales", "hijos": [
++        { "desde": 3, "hasta": 8, "tipo": "corte", "cortes": "verticales", "hijos": [
++          { "desde": 1, "hasta": 4, "tipo": "pieza", "colocacion": 2 },
++          { "desde": 6, "hasta": 10, "tipo": "pieza", "colocacion": 1 }
++        ] },
++        { "desde": 10, "hasta": 13, "tipo": "corte", "cortes": "verticales", "hijos": [
++          { "desde": 1, "hasta": 5, "tipo": "pieza", "colocacion": 0 },
++          { "desde": 6, "hasta": 10, "tipo": "desperdicio" }
++        ] }
++      ] }
++    }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/g2-k2.pedido.json b/judge/casos/a-mano/g2-k2.pedido.json
+new file mode 100644
+index 0000000..99d5427
+--- /dev/null
++++ b/judge/casos/a-mano/g2-k2.pedido.json
+@@ -0,0 +1,16 @@
++{
++  "formato": "retall-pedido/1",
++  "id": "g2-k2",
++  "unidad": "mm",
++  "plancha": {
++    "ancho": 12,
++    "alto": 17,
++    "margenes": { "izquierdo": 1, "derecho": 2, "inferior": 3, "superior": 4 }
++  },
++  "kerf": 2,
++  "corte": "g2",
++  "piezas": [
++    { "id": "A", "ancho": 4, "alto": 3, "cantidad": 2, "giro": "fija" },
++    { "id": "B", "ancho": 5, "alto": 3, "cantidad": 1, "giro": "giro90" }
++  ]
++}
+diff --git a/judge/casos/a-mano/g2-v1.solucion.json b/judge/casos/a-mano/g2-v1.solucion.json
+new file mode 100644
+index 0000000..bb39ccc
+--- /dev/null
++++ b/judge/casos/a-mano/g2-v1.solucion.json
+@@ -0,0 +1,21 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "g2-k2",
++  "planchas": [
++    {
++      "colocaciones": [
++        { "pieza": "A", "x": 1, "y": 10, "girada": false },
++        { "pieza": "A", "x": 6, "y": 3, "girada": false },
++        { "pieza": "B", "x": 1, "y": 3, "girada": true }
++      ],
++      "arbol": { "tipo": "corte", "cortes": "horizontales", "hijos": [
++        { "desde": 3, "hasta": 8, "tipo": "corte", "cortes": "verticales", "hijos": [
++          { "desde": 1, "hasta": 4, "tipo": "pieza", "colocacion": 2 },
++          { "desde": 6, "hasta": 10, "tipo": "pieza", "colocacion": 1 }
++        ] },
++        { "desde": 10, "hasta": 13, "tipo": "pieza", "colocacion": 0 }
++      ] }
++    }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i1.solucion.json b/judge/casos/a-mano/libre-i1.solucion.json
+new file mode 100644
+index 0000000..b9ff926
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i1.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 10, "girada": false },
++      { "pieza": "A", "x": 6, "y": 3, "girada": false },
++      { "pieza": "B", "x": 0, "y": 3, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i2.solucion.json b/judge/casos/a-mano/libre-i2.solucion.json
+new file mode 100644
+index 0000000..02cff4c
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i2.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 10, "girada": false },
++      { "pieza": "A", "x": 7, "y": 3, "girada": false },
++      { "pieza": "B", "x": 1, "y": 3, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i3.solucion.json b/judge/casos/a-mano/libre-i3.solucion.json
+new file mode 100644
+index 0000000..070a825
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i3.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 10, "girada": false },
++      { "pieza": "A", "x": 6, "y": 3, "girada": false },
++      { "pieza": "B", "x": 1, "y": 2, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i4.solucion.json b/judge/casos/a-mano/libre-i4.solucion.json
+new file mode 100644
+index 0000000..13b01d8
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i4.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 11, "girada": false },
++      { "pieza": "A", "x": 6, "y": 3, "girada": false },
++      { "pieza": "B", "x": 1, "y": 3, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i5.solucion.json b/judge/casos/a-mano/libre-i5.solucion.json
+new file mode 100644
+index 0000000..8eb2a05
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i5.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 10, "girada": false },
++      { "pieza": "A", "x": 6, "y": 3, "girada": false },
++      { "pieza": "B", "x": 2, "y": 3, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i6.solucion.json b/judge/casos/a-mano/libre-i6.solucion.json
+new file mode 100644
+index 0000000..1ab9ee6
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i6.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 10, "girada": false },
++      { "pieza": "A", "x": 6, "y": 3, "girada": false },
++      { "pieza": "B", "x": 1, "y": 4, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i7.solucion.json b/judge/casos/a-mano/libre-i7.solucion.json
+new file mode 100644
+index 0000000..68b51eb
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i7.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 3, "girada": false },
++      { "pieza": "A", "x": 6, "y": 7, "girada": false },
++      { "pieza": "B", "x": 1, "y": 8, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-i8.solucion.json b/judge/casos/a-mano/libre-i8.solucion.json
+new file mode 100644
+index 0000000..4e09911
+--- /dev/null
++++ b/judge/casos/a-mano/libre-i8.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k0",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 3, "girada": false },
++      { "pieza": "A", "x": 4, "y": 5, "girada": false },
++      { "pieza": "B", "x": 1, "y": 8, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-k0.pedido.json b/judge/casos/a-mano/libre-k0.pedido.json
+new file mode 100644
+index 0000000..66b8e11
+--- /dev/null
++++ b/judge/casos/a-mano/libre-k0.pedido.json
+@@ -0,0 +1,16 @@
++{
++  "formato": "retall-pedido/1",
++  "id": "libre-k0",
++  "unidad": "mm",
++  "plancha": {
++    "ancho": 12,
++    "alto": 17,
++    "margenes": { "izquierdo": 1, "derecho": 2, "inferior": 3, "superior": 4 }
++  },
++  "kerf": 0,
++  "corte": "libre",
++  "piezas": [
++    { "id": "A", "ancho": 4, "alto": 3, "cantidad": 2, "giro": "fija" },
++    { "id": "B", "ancho": 5, "alto": 3, "cantidad": 1, "giro": "giro90" }
++  ]
++}
+diff --git a/judge/casos/a-mano/libre-k2.pedido.json b/judge/casos/a-mano/libre-k2.pedido.json
+new file mode 100644
+index 0000000..7c477b4
+--- /dev/null
++++ b/judge/casos/a-mano/libre-k2.pedido.json
+@@ -0,0 +1,16 @@
++{
++  "formato": "retall-pedido/1",
++  "id": "libre-k2",
++  "unidad": "mm",
++  "plancha": {
++    "ancho": 12,
++    "alto": 17,
++    "margenes": { "izquierdo": 1, "derecho": 2, "inferior": 3, "superior": 4 }
++  },
++  "kerf": 2,
++  "corte": "libre",
++  "piezas": [
++    { "id": "A", "ancho": 4, "alto": 3, "cantidad": 2, "giro": "fija" },
++    { "id": "B", "ancho": 5, "alto": 3, "cantidad": 1, "giro": "giro90" }
++  ]
++}
+diff --git a/judge/casos/a-mano/libre-v1.solucion.json b/judge/casos/a-mano/libre-v1.solucion.json
+new file mode 100644
+index 0000000..47962da
+--- /dev/null
++++ b/judge/casos/a-mano/libre-v1.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k2",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 1, "y": 10, "girada": false },
++      { "pieza": "A", "x": 6, "y": 3, "girada": false },
++      { "pieza": "B", "x": 1, "y": 3, "girada": true }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/casos/a-mano/libre-v2.solucion.json b/judge/casos/a-mano/libre-v2.solucion.json
+new file mode 100644
+index 0000000..e92ef1c
+--- /dev/null
++++ b/judge/casos/a-mano/libre-v2.solucion.json
+@@ -0,0 +1,12 @@
++{
++  "formato": "retall-solucion/1",
++  "pedido": "libre-k0",
++  "planchas": [
++    { "colocaciones": [
++      { "pieza": "A", "x": 3, "y": 3, "girada": false },
++      { "pieza": "B", "x": 7, "y": 3, "girada": true },
++      { "pieza": "A", "x": 3, "y": 6, "girada": false }
++    ] }
++  ],
++  "aprovechamiento": { "num": 39, "den": 90 }
++}
+diff --git a/judge/ejecutor/tests/casos_a_mano.rs b/judge/ejecutor/tests/casos_a_mano.rs
+new file mode 100644
+index 0000000..72d4fd2
+--- /dev/null
++++ b/judge/ejecutor/tests/casos_a_mano.rs
+@@ -0,0 +1,133 @@
++//! Comprueba que los dos validadores reales dan el veredicto esperado en los
++//! casos hechos a mano de `judge/casos/a-mano/` (kerf y márgenes).
++//!
++//! `casos.txt` lista los casos: veredicto esperado (`VALID` o el código de
++//! FORMATO.md §5.3), pedido y solución. El test compila los validadores en
++//! release, exige que la lista y los archivos `*.solucion.json` de la carpeta
++//! coincidan, y compara el código de cada validador con el esperado, no solo
++//! el de uno con el del otro.
++
++use std::collections::BTreeSet;
++use std::fs;
++use std::path::{Path, PathBuf};
++use std::process::Command;
++
++use ejecutor::proceso;
++
++/// Un caso de `casos.txt`.
++struct Caso {
++    esperado: String,
++    pedido: String,
++    solucion: String,
++}
++
++/// Compila `judge/<nombre>` en release y devuelve la ruta de su ejecutable.
++fn compilar(judge: &Path, nombre: &str) -> PathBuf {
++    let carpeta = judge.join(nombre);
++    let salida = Command::new(env!("CARGO"))
++        .args(["build", "--release", "--locked", "--quiet"])
++        .arg("--manifest-path")
++        .arg(carpeta.join("Cargo.toml"))
++        // Con CARGO_TARGET_DIR el ejecutable no quedaría en su carpeta.
++        .env_remove("CARGO_TARGET_DIR")
++        .output()
++        .unwrap();
++    assert!(
++        salida.status.success(),
++        "no compila {nombre}:\n{}",
++        String::from_utf8_lossy(&salida.stderr)
++    );
++    carpeta.join("target/release").join(nombre)
++}
++
++/// Lee `casos.txt` y comprueba que lista, una sola vez, cada solución de la
++/// carpeta.
++fn leer_casos(carpeta: &Path) -> Vec<Caso> {
++    let mut casos = Vec::new();
++    let mut listadas = BTreeSet::new();
++    let texto = fs::read_to_string(carpeta.join("casos.txt")).unwrap();
++    for (i, linea) in texto.lines().enumerate() {
++        if linea.is_empty() || linea.starts_with('#') {
++            continue;
++        }
++        let n = i + 1;
++        let campos: Vec<&str> = linea.split(' ').collect();
++        let [esperado, pedido, solucion] = campos[..] else {
++            panic!("casos.txt:{n}: no tiene exactamente tres campos: {linea}");
++        };
++        assert!(
++            carpeta.join(pedido).is_file(),
++            "casos.txt:{n}: no existe {pedido}"
++        );
++        assert!(
++            listadas.insert(solucion.to_owned()),
++            "casos.txt:{n}: {solucion} está repetido"
++        );
++        casos.push(Caso {
++            esperado: esperado.to_owned(),
++            pedido: pedido.to_owned(),
++            solucion: solucion.to_owned(),
++        });
++    }
++    assert!(!casos.is_empty(), "casos.txt no tiene ningún caso");
++
++    let archivos: BTreeSet<String> = fs::read_dir(carpeta)
++        .unwrap()
++        .map(|e| e.unwrap().file_name().into_string().unwrap())
++        .filter(|n| n.ends_with(".solucion.json"))
++        .collect();
++    let sin_listar: Vec<_> = archivos.difference(&listadas).collect();
++    let sin_archivo: Vec<_> = listadas.difference(&archivos).collect();
++    assert!(
++        sin_listar.is_empty() && sin_archivo.is_empty(),
++        "no están en casos.txt: {sin_listar:?}; no están en la carpeta: {sin_archivo:?}"
++    );
++    casos
++}
++
++#[test]
++fn los_dos_validadores_dan_el_veredicto_esperado() {
++    let judge = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
++    let carpeta = judge.join("casos/a-mano");
++    let casos = leer_casos(&carpeta);
++
++    let tmp = Path::new(env!("CARGO_TARGET_TMPDIR"));
++    let lista = tmp.join("casos-a-mano.lista");
++    let lineas: String = casos
++        .iter()
++        .map(|c| {
++            format!(
++                "{}\t{}\n",
++                carpeta.join(&c.pedido).display(),
++                carpeta.join(&c.solucion).display()
++            )
++        })
++        .collect();
++    fs::write(&lista, lineas).unwrap();
++
++    let mut diferencias = Vec::new();
++    for validador in ["validator-a", "validator-b"] {
++        let ejecutable = compilar(judge, validador);
++        let salida = tmp.join(format!("casos-a-mano.{validador}.txt"));
++        let veredictos = proceso::validar(&ejecutable, &lista, casos.len(), &salida).unwrap();
++        for c in &casos {
++            // Nombre del caso: el archivo de la solución sin `.json` (FORMATO.md §5.1).
++            let nombre = c.solucion.strip_suffix(".json").unwrap();
++            let (obtenido, motivo) = veredictos
++                .get(nombre)
++                .map_or(("ninguno", "sin veredicto"), |v| (&v.codigo, &v.motivo));
++            if obtenido != c.esperado {
++                diferencias.push(format!(
++                    "{nombre} {validador}: esperado {}, obtenido {obtenido}, motivo: {motivo}",
++                    c.esperado
++                ));
++            }
++        }
++    }
++    assert!(
++        diferencias.is_empty(),
++        "{} diferencias:\n{}",
++        diferencias.len(),
++        diferencias.join("\n")
++    );
++}
