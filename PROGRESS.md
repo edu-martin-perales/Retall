@@ -45,7 +45,8 @@ Nada.
 
 ## Peticiones
 
-- Para «común»: quitar las ramas inalcanzables de `crates/core/src/free.rs`, en los `match` de `mode`, `by` y `rule`, y `Rule::BottomLeft` de `free/rects.rs`, que deja de usarse. No cambies el número, el orden ni los límites de los sorteos (`below`): las soluciones deben ser idénticas byte a byte.
+- Para «común» (aprobada por la persona, para la próxima vuelta): los tests de `crates/cli/tests/cli.rs` fallan a veces en macOS. En macOS, `cargo run` cambia el ejecutable en cada llamada, y el test que lo está arrancando a la vez muere con código 137 y sin salida. En `crates/cli/tests/cli.rs`, compila cada validador una sola vez por ejecución de los tests (`cargo build --locked --quiet`, sin `CARGO_TARGET_DIR` en el entorno, con `std::sync::OnceLock` o `LazyLock`) y llama después a su ejecutable directamente (`judge/<validador>/target/debug/<validador>`). Ningún test ejecuta un validador antes de que acabe su compilación. No cambies lo que comprueba cada test ni los pongas en serie. Si un validador falla, el mensaje incluye también el código de salida.
+- Para «común», NO en la próxima vuelta (espera a la revisión de código, 8.2, y a que la persona quite este aviso): quitar las ramas inalcanzables de `crates/core/src/free.rs`, en los `match` de `mode`, `by` y `rule`, y `Rule::BottomLeft` de `free/rects.rs`, que deja de usarse. No cambies el número, el orden ni los límites de los sorteos (`below`): las soluciones deben ser idénticas byte a byte.
 
 ## Para el humano
 
