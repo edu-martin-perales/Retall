@@ -1,0 +1,64 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index bffe84a..c55a365 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -30,9 +30,16 @@ jobs:
+     strategy:
+       fail-fast: false
+       matrix:
+-        # SPEC.md §4.3 y A11: macOS arm64 y x86_64-unknown-linux-gnu.
+-        os: [ubuntu-24.04, macos-26]
++        # SPEC.md §4.3 y O6: las tres plataformas que ejecutan el solver.
++        include:
++          - { os: ubuntu-24.04, id: linux_x86_64 }
++          - { os: ubuntu-24.04-arm, id: linux_arm64 }
++          - { os: macos-26, id: macos_arm64 }
+     runs-on: ${{ matrix.os }}
++    outputs:
++      linux_x86_64: ${{ steps.soluciones.outputs.linux_x86_64 }}
++      linux_arm64: ${{ steps.soluciones.outputs.linux_arm64 }}
++      macos_arm64: ${{ steps.soluciones.outputs.macos_arm64 }}
+     steps:
+       - uses: actions/checkout@v7
+       - name: Toolchain de rust-toolchain.toml
+@@ -41,6 +48,40 @@ jobs:
+         run: cargo build --locked --all-targets
+       - name: Tests (incluye doctests)
+         run: cargo test --locked
++      - name: Hash de las soluciones de los pedidos de prueba (O6)
++        id: soluciones
++        shell: bash
++        env:
++          LC_ALL: C
++        run: |
++          d=$(mktemp -d)
++          for p in crates/cli/tests/pedidos/*.json; do
++            for s in 1 2 3; do
++              f="$d/$(basename "$p" .json).$s.json"
++              target/debug/retall --pedido "$p" --solucion "$f" --semilla "$s" --iteraciones 2000
++              echo "$(git hash-object --no-filters "$f") $(basename "$f")" | tee -a "$d/hashes"
++            done
++          done
++          echo "${{ matrix.id }}=$(git hash-object --no-filters "$d/hashes")" >> "$GITHUB_OUTPUT"
++
++  reproducibilidad:
++    name: Mismas soluciones en todas las plataformas (O6)
++    needs: tests
++    runs-on: ubuntu-24.04
++    steps:
++      - name: Comparar los hashes
++        env:
++          LINUX_X86_64: ${{ needs.tests.outputs.linux_x86_64 }}
++          LINUX_ARM64: ${{ needs.tests.outputs.linux_arm64 }}
++          MACOS_ARM64: ${{ needs.tests.outputs.macos_arm64 }}
++        run: |
++          echo "linux_x86_64=$LINUX_X86_64"
++          echo "linux_arm64=$LINUX_ARM64"
++          echo "macos_arm64=$MACOS_ARM64"
++          if [ -z "$MACOS_ARM64" ] || [ "$LINUX_X86_64" != "$MACOS_ARM64" ] || [ "$LINUX_ARM64" != "$MACOS_ARM64" ]; then
++            echo "ERROR: falta un hash o las soluciones difieren entre plataformas (SPEC.md O6)"
++            exit 1
++          fi
+ 
+   wasm:
+     name: retall-core para wasm32 (O11)
