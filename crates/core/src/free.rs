@@ -241,10 +241,10 @@ impl Search {
             let before = bin.placed.len();
             bin.placed.retain(|p| {
                 let remove = match mode {
-                    0 | 3 => true,
                     1 => p.x + p.size.width > cut_x,
                     2 => p.y + p.size.height > cut_y,
-                    _ => rng.next_u64() & 1 == 0,
+                    // 0 y 3: la plancha entera.
+                    _ => true,
                 };
                 if remove {
                     pool.push(p.item);
@@ -266,9 +266,7 @@ impl Search {
                 let size = self.items[i].size;
                 let key = match by {
                     0 => size.area(),
-                    1 => size.width.max(size.height),
-                    2 => size.height,
-                    _ => size.width,
+                    _ => size.width.max(size.height),
                 };
                 // Ruido de hasta un 30 % para no repetir siempre el orden.
                 let noise = 85 + below64(rng, 31);
@@ -278,9 +276,8 @@ impl Search {
             .collect();
         pending.sort_unstable_by(|a, b| b.cmp(a));
         let rule = match below(rng, 3) {
-            0 | 2 => Rule::Area,
             1 => Rule::ShortSide,
-            _ => Rule::BottomLeft,
+            _ => Rule::Area,
         };
         for (_, i) in pending {
             let item = self.items[i];

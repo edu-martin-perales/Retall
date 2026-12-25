@@ -46,8 +46,6 @@ pub(super) enum Rule {
     Area,
     /// El de menos sobrante en el lado más ajustado.
     ShortSide,
-    /// El más bajo y, a igualdad, el más a la izquierda.
-    BottomLeft,
 }
 
 /// Un sitio para una pieza; cuanto menor `score`, mejor.
@@ -163,7 +161,6 @@ impl Bin {
                 let score = match rule {
                     Rule::Area => (w * h - s.area(), short),
                     Rule::ShortSide => (short, (w - s.width).max(h - s.height)),
-                    Rule::BottomLeft => (f.y0 + s.height, f.x0),
                 };
                 if best.is_none_or(|b| score < b.score) {
                     best = Some(Fit {
