@@ -56,12 +56,4 @@ Nada.
 - Agente 2: los parámetros de `guillotine2/ruin.rs` se eligieron con regresiones sobre las 500 × 3 (semillas del juez). Con las semillas 101, 202 y 303 la mejora es la misma (-197 y -175 frente a -196 y -177); con instancias que no conozco no está medido.
 - Agente 1, terminada (acb03e5, medida completa a 1 s, RESULTADO OK, sin AVISO): libre-fija [1s] validas=500/500 gap_area=21.03% (500 inst) grupos=50 | optimo: gap=0.06% (38 g) <=U 36/38 (94.73%) | mejor conocida: gap=0.18% (12 g) <=U 9/12 (75.00%) | gap_L=0.41% (50 g); libre-90 [1s] validas=500/500 gap_area=16.81% (500 inst) grupos=50. Es una señal: el veredicto lo da el juez oficial.
 - En el contenedor, las descargas de crates fallan a ratos («Could not connect» a `static.crates.io` e `index.crates.io`); reintentando funcionan. Puede ser el firewall.
-- Petición 3, tiempos en ms con límites de 100 (informativo) / 1000 / 10 000; después, el máximo de tres ejecuciones seguidas, todas en el margen. Con `--iteraciones 50`, los 10 pedidos dan la misma solución byte a byte que antes. Solo la medida de g2 señalaba un fallo; las otras sospechas (`recreate` de g2 y de libre) no se han tocado. En «pequenas» libre no hay búsqueda (alguna plancha pasa de 500 piezas), así que no mide su reloj.
-
-| Pedido | libre antes | libre después | g2 antes | g2 después |
-|---|---|---|---|---|
-| medianas | 110 / 969 / 9969 | 111 / 972 / 9971 | 1665 / 2635 / 11503 | 154 / 1018 / 10022 |
-| unicas | 107 / 967 / 9969 | 105 / 972 / 9980 | 660 / 1514 / 10479 | 137 / 998 / 10003 |
-| enormes | 116 / 978 / 9980 | 117 / 980 / 9983 | 169 / 1046 / 10036 | 170 / 1029 / 10028 |
-| mezcla | 106 / 967 / 9968 | 107 / 967 / 9971 | 153 / 999 / 9996 | 137 / 996 / 9999 |
-| pequenas | 20 / 20 / 20 | 20 / 22 / 20 | 118 / 973 / 9979 | 107 / 973 / 9973 |
+- Petición 3, tiempos en ms con límites de 100 (informativo)/1000/10 000, antes → después (máximo de tres ejecuciones seguidas, todas en el margen; a 50 iteraciones, las 10 soluciones son idénticas). g2: medianas 1665/2635/11503 → 154/1018/10022; unicas 660/1514/10479 → 137/998/10003; enormes 169/1046/10036 → 170/1029/10028; mezcla 153/999/9996 → 137/996/9999; pequenas 118/973/9979 → 107/973/9973. libre (sin cambios de código): medianas 110/969/9969 → 111/972/9971; unicas 107/967/9969 → 105/972/9980; enormes 116/978/9980 → 117/980/9983; mezcla 106/967/9968 → 107/967/9971; pequenas 20/20/20 → 20/22/20. La medida solo señalaba `write` de g2; no he tocado las sospechas sobre `recreate`. En «pequenas», libre no busca (alguna plancha pasa de 500 piezas), así que ese caso no mide su reloj.
