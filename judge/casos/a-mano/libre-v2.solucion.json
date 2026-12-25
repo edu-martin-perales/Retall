@@ -1,0 +1,12 @@
+{
+  "formato": "retall-solucion/1",
+  "pedido": "libre-k0",
+  "planchas": [
+    { "colocaciones": [
+      { "pieza": "A", "x": 3, "y": 3, "girada": false },
+      { "pieza": "B", "x": 7, "y": 3, "girada": true },
+      { "pieza": "A", "x": 3, "y": 6, "girada": false }
+    ] }
+  ],
+  "aprovechamiento": { "num": 39, "den": 90 }
+}

@@ -1,0 +1,16 @@
+{
+  "formato": "retall-pedido/1",
+  "id": "g2-k2",
+  "unidad": "mm",
+  "plancha": {
+    "ancho": 12,
+    "alto": 17,
+    "margenes": { "izquierdo": 1, "derecho": 2, "inferior": 3, "superior": 4 }
+  },
+  "kerf": 2,
+  "corte": "g2",
+  "piezas": [
+    { "id": "A", "ancho": 4, "alto": 3, "cantidad": 2, "giro": "fija" },
+    { "id": "B", "ancho": 5, "alto": 3, "cantidad": 1, "giro": "giro90" }
+  ]
+}

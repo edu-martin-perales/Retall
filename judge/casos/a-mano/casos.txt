@@ -1,0 +1,33 @@
+# Casos a mano de kerf y márgenes (SPEC.md O8 y §2.2, punto 5).
+# Preparados por el Asesor a partir de REGLAS.md; cuentas comprobadas a mano por Edu.
+# Los comprueba judge/ejecutor/tests/casos_a_mano.rs con los dos validadores.
+# Área útil: x de 1 a 10, y de 3 a 13. B girada mide 3x5.
+# esperado pedido solución
+
+# Kerf justo en los dos ejes (4+2=6, 8+2=10) y piezas en los cuatro bordes.
+VALID libre-k2.pedido.json libre-v1.solucion.json
+# Kerf 0: las piezas se tocan (7=7, 6=6).
+VALID libre-k0.pedido.json libre-v2.solucion.json
+# Margen izquierdo: 0 < 1.
+R12 libre-k2.pedido.json libre-i1.solucion.json
+# Margen derecho: 7+4=11 > 10.
+R12 libre-k2.pedido.json libre-i2.solucion.json
+# Margen inferior: 2 < 3.
+R12 libre-k2.pedido.json libre-i3.solucion.json
+# Margen superior: 11+3=14 > 13.
+R12 libre-k2.pedido.json libre-i4.solucion.json
+# Kerf corto en x: 5+2=7 > 6.
+R14 libre-k2.pedido.json libre-i5.solucion.json
+# Kerf corto en y: 9+2=11 > 10.
+R14 libre-k2.pedido.json libre-i6.solucion.json
+# Kerf corto en diagonal: 5+2=7 > 6 y 6+2=8 > 7.
+R14 libre-k2.pedido.json libre-i7.solucion.json
+# Kerf 0, solape de 1x1: x de 4 a 5, y de 5 a 6.
+R13 libre-k0.pedido.json libre-i8.solucion.json
+
+# Guillotina: franjas 3-8 y 10-13 (8+2=10); dentro, 4+2=6.
+VALID g2-k2.pedido.json g2-v1.solucion.json
+# Hueco de más entre franjas: 6+2=8, empieza en 9.
+R16 g2-k2.pedido.json g2-i1.solucion.json
+# Hueco de menos antes del desperdicio: 5+2=7, empieza en 6.
+R16 g2-k2.pedido.json g2-i2.solucion.json
