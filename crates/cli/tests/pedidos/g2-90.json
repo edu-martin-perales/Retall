@@ -1,0 +1,13 @@
+{
+  "formato": "retall-pedido/1", "id": "g2-90", "unidad": "mm",
+  "plancha": {"ancho": 1600, "alto": 800, "margenes": {"izquierdo": 16, "derecho": 4, "inferior": 10, "superior": 18}},
+  "kerf": 2,
+  "corte": "g2",
+  "piezas": [
+    {"id": "pata", "ancho": 70, "alto": 1100, "cantidad": 12, "giro": "giro90"},
+    {"id": "faldon", "ancho": 90, "alto": 1300, "cantidad": 8, "giro": "giro90"},
+    {"id": "sobre", "ancho": 700, "alto": 500, "cantidad": 5, "giro": "giro90"},
+    {"id": "repisa", "ancho": 420, "alto": 300, "cantidad": 9, "giro": "giro90"},
+    {"id": "cuna", "ancho": 120, "alto": 90, "cantidad": 10, "giro": "giro90"}
+  ]
+}

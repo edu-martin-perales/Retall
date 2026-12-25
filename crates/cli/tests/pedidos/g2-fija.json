@@ -1,0 +1,14 @@
+{
+  "formato": "retall-pedido/1", "id": "g2-fija", "unidad": "mm",
+  "plancha": {"ancho": 2100, "alto": 900, "margenes": {"izquierdo": 9, "derecho": 14, "inferior": 6, "superior": 11}},
+  "kerf": 5,
+  "corte": "g2",
+  "piezas": [
+    {"id": "lateral", "ancho": 450, "alto": 180, "cantidad": 16, "giro": "fija"},
+    {"id": "frontal", "ancho": 562, "alto": 180, "cantidad": 8, "giro": "fija"},
+    {"id": "fondo", "ancho": 550, "alto": 440, "cantidad": 8, "giro": "fija"},
+    {"id": "tapa", "ancho": 900, "alto": 480, "cantidad": 2, "giro": "fija"},
+    {"id": "guia", "ancho": 420, "alto": 40, "cantidad": 12, "giro": "fija"},
+    {"id": "tirador", "ancho": 160, "alto": 35, "cantidad": 8, "giro": "fija"}
+  ]
+}

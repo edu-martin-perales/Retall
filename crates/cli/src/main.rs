@@ -1,7 +1,8 @@
 //! CLI de `retall`: lee un pedido JSON y escribe la solución en JSON
-//! (contrato en `judge/ejecutor/NOTAS.md`).
+//! (contrato en `judge/ejecutor/NOTAS.md`) y, si se pide, dibujada en SVG.
 
 mod format;
+mod svg;
 
 use std::error::Error;
 use std::fs;
@@ -31,6 +32,10 @@ struct Args {
     /// Presupuesto de iteraciones de la búsqueda.
     #[arg(long, group = "budget")]
     iteraciones: Option<u64>,
+    /// Archivo donde se dibuja la solución en SVG. El dibujo se hace después
+    /// de `--limite-ms`.
+    #[arg(long)]
+    svg: Option<PathBuf>,
 }
 
 /// Parte del límite que se reserva para escribir la solución y salir: un
@@ -51,6 +56,10 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     };
     let solution = retall_core::solve(&named.order, &budget)?;
     fs::write(&args.solucion, format::write_solution(&named, &solution)?)?;
+    if let Some(path) = &args.svg {
+        let drawing = svg::draw(&named, &solution).ok_or("el dibujo SVG desborda")?;
+        fs::write(path, drawing).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
     Ok(())
 }
 

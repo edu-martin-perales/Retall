@@ -1,0 +1,13 @@
+{
+  "formato": "retall-pedido/1", "id": "libre-90", "unidad": "mm",
+  "plancha": {"ancho": 2000, "alto": 1000, "margenes": {"izquierdo": 10, "derecho": 20, "inferior": 7, "superior": 13}},
+  "kerf": 3,
+  "corte": "libre",
+  "piezas": [
+    {"id": "larguero", "ancho": 220, "alto": 1500, "cantidad": 5, "giro": "giro90"},
+    {"id": "estante", "ancho": 764, "alto": 220, "cantidad": 14, "giro": "giro90"},
+    {"id": "tope", "ancho": 300, "alto": 80, "cantidad": 12, "giro": "giro90"},
+    {"id": "fondo", "ancho": 450, "alto": 610, "cantidad": 7, "giro": "giro90"},
+    {"id": "taco", "ancho": 55, "alto": 55, "cantidad": 8, "giro": "giro90"}
+  ]
+}

@@ -1,6 +1,6 @@
 [package]
 name = "retall-core"
-description = "Motor de nesting 2D de retall: modelo, solver y salida SVG."
+description = "Motor de nesting 2D de retall: modelo y solver."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
