@@ -44,7 +44,7 @@ Nada.
 
 ## Peticiones
 
-- Para «común» (de 2): `crates/core/src/search.rs`, borrarlo y que `guillotine2.rs` parta de `shelf::pack(order)?` (cambio de una línea en el módulo de 2, que se puede hacer a la vez). `guillotine2` ya solo llama a `search` con 0 iteraciones, para no dejar código muerto. `tests/search.rs` sigue valiendo.
+- Para «común» (de 2, aprobada por la persona): dos cambios en una sola tarea; las soluciones no cambian. (1) Borrar `crates/core/src/search.rs`: que `guillotine2.rs` parta de la heurística de estantes (`shelf::pack`), sin `search`; quita también lo que quede sin uso en `shelf.rs`. `tests/search.rs` sigue valiendo: no lo borres. (2) En `recreate` de `guillotine2/ruin.rs`, `late` no se conserva entre vueltas del bucle y, agotado el tiempo, solo se salta una pieza de cada 256: declárala antes del bucle y usa `late = late || (i % 256 == 255 && expired())`. Actualiza en este archivo lo que hable de `search.rs`.
 
 ## Para el humano
 
