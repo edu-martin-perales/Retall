@@ -1,6 +1,6 @@
 # Estado
 
-Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo está terminada la parte de cada dueño: AGENT_PROMPT.md. Estado e intentos de cada uno: intentos/<AGENT_ID>.md.
+Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística, SPEC.md §3) está terminada según los dos dueños; el veredicto lo da el juez oficial. Intentos de cada uno: intentos/<AGENT_ID>.md.
 
 ## Hecho
 
@@ -32,12 +32,11 @@ Nada.
 
 ## Siguiente
 
-- Los dueños, cada uno en su módulo.
 - Para los dueños: `solve` y `Solution` se prueban con `solve(&order, &Budget::iterations(semilla, n))`. `shelf.rs` es común y ya solo ofrece `pack` y `position`: `place`, `sorted_items` e `Item` se han quitado con `search.rs`. Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`.
 - Si ningún módulo usa ya algo común (`shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
-- Los dos dueños han terminado: no quedan tareas de esta capa.
-- Para los dueños: no ha cambiado ningún módulo vuestro. `cargo test --locked` ejecuta ahora el binario y pasa sus soluciones por los dos validadores del juez (los compila la primera vez).
+- Los dos dueños han terminado y no tienen tareas. Quedan las peticiones «común» y el cierre de la v1 (docs/METODO.md, bloque 8), que lleva la persona.
+- `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez (los compila la primera vez).
 - No regresión: suma de planchas por variante con 3 semillas × 2000 iteraciones, y 120 s de CPU por variante como tope (SPEC.md §2.4 y A4a).
 
 ## Problemas
@@ -46,11 +45,11 @@ Nada.
 
 ## Peticiones
 
-- Ninguna.
+- Para «común»: quitar las ramas inalcanzables de `crates/core/src/free.rs`, en los `match` de `mode`, `by` y `rule`, y `Rule::BottomLeft` de `free/rects.rs`, que deja de usarse. No cambies el número, el orden ni los límites de los sorteos (`below`): las soluciones deben ser idénticas byte a byte.
 
 ## Para el humano
 
-- Revisión visual de O10, pendiente. Para dibujar los cuatro pedidos: `for p in libre-fija libre-90 g2-fija g2-90; do cargo run --release --locked -p retall -- --pedido crates/cli/tests/pedidos/$p.json --solucion /tmp/$p.json --semilla 1 --iteraciones 2000 --svg /tmp/$p.svg; done`. El contenedor no tiene fuentes: solo se han visto los rectángulos de `libre-90`; el texto (etiquetas, cabecera, números de plancha) no se ha visto dibujado.
+- Revisión visual de O10, hecha por la persona el 25 de diciembre de 2026. Para volver a dibujar los cuatro pedidos: `for p in libre-fija libre-90 g2-fija g2-90; do cargo run --release --locked -p retall -- --pedido crates/cli/tests/pedidos/$p.json --solucion /tmp/$p.json --semilla 1 --iteraciones 2000 --svg /tmp/$p.svg; done`.
 - Agente 2, terminada (6f616b4, medida completa a 1 s, RESULTADO OK, sin AVISO): g2-fija [1s] validas=500/500 gap_area=23.25% (500 inst) grupos=50 | optimo: gap=0.04% (36 g) <=U 34/36 (94.44%) | mejor conocida: gap=-0.42% (14 g) <=U 12/14 (85.71%) | relajada: L=2.25% (50 g); g2-90 [1s] validas=500/500 gap_area=17.48% (500 inst) grupos=50 | relajada: area=17.48% (50 g). Es una señal: el veredicto lo da el juez oficial.
 - Agente 2: los parámetros de `guillotine2/ruin.rs` se eligieron con regresiones sobre las 500 × 3 (semillas del juez). Con las semillas 101, 202 y 303 la mejora es la misma (-197 y -175 frente a -196 y -177); con instancias que no conozco no está medido.
 - Agente 1, terminada (acb03e5, medida completa a 1 s, RESULTADO OK, sin AVISO): libre-fija [1s] validas=500/500 gap_area=21.03% (500 inst) grupos=50 | optimo: gap=0.06% (38 g) <=U 36/38 (94.73%) | mejor conocida: gap=0.18% (12 g) <=U 9/12 (75.00%) | gap_L=0.41% (50 g); libre-90 [1s] validas=500/500 gap_area=16.81% (500 inst) grupos=50. Es una señal: el veredicto lo da el juez oficial.
