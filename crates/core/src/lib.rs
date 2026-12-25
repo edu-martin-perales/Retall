@@ -32,7 +32,6 @@ mod first_fit;
 mod free;
 mod guillotine2;
 mod order;
-mod search;
 mod shelf;
 mod solution;
 mod solve;

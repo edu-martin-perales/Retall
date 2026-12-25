@@ -5,7 +5,7 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 ## Hecho
 
 - CLI con el contrato del solver (`crates/cli`): lectura estricta del pedido y escritura de la solución, con árbol de corte en g2. Pasa `--semilla` y el límite al motor; con `--limite-ms` se reserva un décimo (hasta 50 ms).
-- `retall-core`: modelo, FFDH (`shelf::pack`) y una búsqueda común sencilla (`search.rs`): cambia orden y giro de las piezas, las recoloca (`shelf::place`) y solo sustituye a FFDH si mejora. `guillotine2.rs` la usa; `solve(order, &Budget)` recibe semilla, iteraciones y «tiempo agotado».
+- `retall-core`: modelo y FFDH (`shelf::pack`), de donde parten los dos solvers; cada uno tiene su propia búsqueda. `solve(order, &Budget)` recibe semilla, iteraciones y «tiempo agotado».
 - `rand` y `rand_chacha` 0.10 declaradas en core, sin funciones por defecto.
 - Guillotina de 2 etapas (agente 2): destruir y reconstruir propio en `guillotine2/ruin.rs` sobre los estantes, sin abrir planchas. A 2000 iteraciones, suma de 3 semillas 22171 (g2-fija) y 21218 (g2-90), 7 y 9 s de CPU. Semilla 1: L 2,52 %, área 90° 18,28 %; a 20000: 2,35 % y 17,65 %.
 - Tests de propiedades: `tests/free.rs`, `tests/guillotine2.rs` y `tests/search.rs` (común: determinismo, nunca peor que la partida); lo compartido, en `tests/common/mod.rs`.
@@ -23,7 +23,7 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 
 Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
 
-Punto de partida de los dueños (búsqueda común, 3 semillas × 2000 iteraciones): 6000/6000 válidas. Suma de planchas de las 3 semillas: 22367 (fija) y 21395 (90). Con la semilla 1: gap de área 24,67 % y 19,22 %; gap óptimo 2,58 % libre y 1,02 % g2; mejor conocida 4,86 % y 1,34 %; L 3,43 %. CPU por variante: 29,4 s (fija) y 28,8 s (90). No se compara con cifras de 1000 iteraciones.
+Punto de partida de los dueños (la búsqueda común que había entonces, 3 semillas × 2000 iteraciones): 6000/6000 válidas. Suma de planchas de las 3 semillas: 22367 (fija) y 21395 (90). Con la semilla 1: gap de área 24,67 % y 19,22 %; gap óptimo 2,58 % libre y 1,02 % g2; mejor conocida 4,86 % y 1,34 %; L 3,43 %. CPU por variante: 29,4 s (fija) y 28,8 s (90). No se compara con cifras de 1000 iteraciones.
 
 ## En curso
 
@@ -32,11 +32,11 @@ Nada.
 ## Siguiente
 
 - Los dueños, cada uno en su módulo.
-- Para los dueños: `solve` y `Solution` se prueban ahora con `solve(&order, &Budget::iterations(semilla, n))`. `search.rs` y `shelf.rs` son comunes: para cambiar la búsqueda, escribe la tuya en tu módulo (o pide el cambio a «común»). Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
+- Para los dueños: `solve` y `Solution` se prueban con `solve(&order, &Budget::iterations(semilla, n))`. `shelf.rs` es común y ya solo ofrece `pack` y `position`: `place`, `sorted_items` e `Item` se han quitado con `search.rs`. Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`.
-- Si ningún módulo usa ya algo común (`search.rs`, `shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
-- Los dos dueños han terminado: no quedan tareas de esta capa (queda la petición a «común»).
-- No regresión: suma de planchas por variante con 3 semillas × 2000 iteraciones, y 120 s de CPU por variante como tope (SPEC.md §2.4 y A4a). La búsqueda común cuesta unos 7 µs por iteración de media y para antes si llega a la cota de área.
+- Si ningún módulo usa ya algo común (`shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
+- Los dos dueños han terminado: no quedan tareas de esta capa ni peticiones.
+- No regresión: suma de planchas por variante con 3 semillas × 2000 iteraciones, y 120 s de CPU por variante como tope (SPEC.md §2.4 y A4a).
 
 ## Problemas
 
@@ -44,7 +44,7 @@ Nada.
 
 ## Peticiones
 
-- Para «común» (de 2, aprobada por la persona): dos cambios en una sola tarea; las soluciones no cambian. (1) Borrar `crates/core/src/search.rs`: que `guillotine2.rs` parta de la heurística de estantes (`shelf::pack`), sin `search`; quita también lo que quede sin uso en `shelf.rs`. `tests/search.rs` sigue valiendo: no lo borres. (2) En `recreate` de `guillotine2/ruin.rs`, `late` no se conserva entre vueltas del bucle y, agotado el tiempo, solo se salta una pieza de cada 256: declárala antes del bucle y usa `late = late || (i % 256 == 255 && expired())`. Actualiza en este archivo lo que hable de `search.rs`.
+- Ninguna.
 
 ## Para el humano
 
