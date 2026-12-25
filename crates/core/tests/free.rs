@@ -50,10 +50,34 @@ fn search_finds_a_layout_without_shelves() {
     check(10, 10, &order, &found);
 }
 
-/// Con muchas piezas por plancha se queda con los estantes.
+/// Dos piezas grandes dejan un hueco de 600 × 400 que los estantes no usan y
+/// en el que caben `n` piezas de `side` × `side`.
+fn hole_beside_two_shelves(side: u32, n: u32) -> Result<Order, OrderError> {
+    let pieces = vec![
+        piece(400, 1000, 1),
+        piece(600, 600, 1),
+        piece(side, side, n),
+    ];
+    order(1000, pieces)
+}
+
+/// Con muchas piezas por plancha se queda con los estantes, aunque buscar
+/// ahorraría una plancha.
 #[test]
 fn huge_sheets_are_not_searched() {
-    let order = order(100, vec![piece(1, 1, 10_001)]).unwrap();
-    let solution = solve(&order, &Budget::iterations(1, 10)).unwrap();
-    assert_eq!(solution.sheets().len(), 2);
+    // Con pocas piezas, la búsqueda llena el hueco y ahorra la plancha.
+    let few = hole_beside_two_shelves(100, 24).unwrap();
+    let sheets = |n| {
+        solve(&few, &Budget::iterations(1, n))
+            .unwrap()
+            .sheets()
+            .len()
+    };
+    assert_eq!((sheets(0), sheets(200)), (2, 1));
+
+    let many = hole_beside_two_shelves(20, 600).unwrap();
+    let start = solve(&many, &Budget::iterations(1, 0)).unwrap();
+    assert_eq!(start.sheets().len(), 2);
+    assert!(start.sheets()[1].placements.len() > 500);
+    assert_eq!(start, solve(&many, &Budget::iterations(1, 200)).unwrap());
 }

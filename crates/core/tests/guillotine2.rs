@@ -97,6 +97,17 @@ proptest! {
         }
         prop_assert_eq!(solution, solve(&order, &Budget::iterations(1, 50)).unwrap());
     }
+
+    #[test]
+    fn two_stage_trees_hold_with_any_seed(
+        ((w, h, order), seed) in (orders(CutType::Guillotine2), any::<u64>())
+    ) {
+        let solution = solve(&order, &Budget::iterations(seed, 200)).unwrap();
+        check(w, h, &order, &solution);
+        for sheet in solution.sheets() {
+            check_tree(&order, sheet);
+        }
+    }
 }
 
 /// Con kerf 2 en una plancha de 10 × 10, los sobrantes de 2 los cubre el último
