@@ -1,0 +1,13 @@
+diff --git a/docs/METODO.md b/docs/METODO.md
+index 4789a5c..1e51814 100644
+--- a/docs/METODO.md
++++ b/docs/METODO.md
+@@ -758,7 +758,7 @@ Crea un equipo de 3 compañeros para la capa actual de SPEC.md §3, uno por mód
+ Usa un subagente de solo lectura para comparar el código con SPEC.md: objetivos sin implementar, objetivos sin verificación y desviaciones de las restricciones. Informa solo de lo que afecte a la corrección y omite el estilo.
+ ```
+ 
+-Los fallos los corrige un agente en una sesión aparte, con los tests y la no regresión de siempre. Si el producto cambia después, revisa también ese diff. Guarda los hallazgos para 8.3 y para el informe.
++Reproduce los hallazgos y pide al Asesor el destino de cada uno: se corrige ahora, pasa a un paso o versión concretos, o se descarta con su motivo. Si dos revisiones atribuyen el mismo fallo a causas distintas, la petición pide medir antes de corregir y no da ninguna por segura. Los fallos del producto los corrige un agente en una sesión aparte, con los tests y la no regresión de siempre. Lo que esté en archivos protegidos no va en esa petición: lo del juez lo escribe una sesión del juez y el resto lo aplicas tú. No rebajes `SPEC.md` para que un hallazgo deje de serlo. Al acabar, repite las dos revisiones sobre el diff: cuenta la última, la del commit candidato. Guarda todos los hallazgos, también los descartados, para 8.3 y para el informe.
+ 
+ **8.3 · Veredicto.** Al Asesor:
+ 

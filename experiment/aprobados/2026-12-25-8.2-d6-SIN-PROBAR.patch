@@ -1,0 +1,31 @@
+diff --git a/judge-hooks/pre-receive b/judge-hooks/pre-receive
+index 2b8c34b..fd42842 100755
+--- a/judge-hooks/pre-receive
++++ b/judge-hooks/pre-receive
+@@ -44,7 +44,7 @@ secciones() {
+ # Commits de agentes: ni archivos ni secciones protegidos. En un commit de merge
+ # cuenta lo que no viene de ninguno de sus padres (-c).
+ comprobar_commits() {
+-  local c p a rutas ok
++  local c p a rutas ok auto r padres
+   for c in "$@"; do
+     a=$(git log -1 --format=%an "$c") || rechaza "no se puede leer $c"
+     [[ "$a" == agente-* ]] || continue
+@@ -55,6 +55,17 @@ comprobar_commits() {
+       [ "$(secciones "$c")" = "$(secciones "$p")" ] && ok=1
+     done
+     [ -n "$ok" ] || rechaza "$a modifica [workspace.lints] o [profile.*] de Cargo.toml en $c"
++    # -c no ve un merge que vuelve a la versión de uno de sus padres (por ejemplo, -s ours):
++    # lo protegido debe quedar como lo deja el merge automático.
++    read -ra padres <<<"$(git log -1 --format=%P "$c")"
++    [ "${#padres[@]}" -gt 1 ] || continue
++    [ "${#padres[@]}" = 2 ] || rechaza "$a hace un merge de más de dos padres en $c"
++    auto=$(git merge-tree --write-tree --no-messages "${padres[@]}"); r=$?
++    [ "$r" -le 1 ] || rechaza "no se puede rehacer el merge $c"
++    auto=${auto%%$'\n'*}   # con conflictos (código 1), la primera línea sigue siendo el árbol
++    rutas=$(git diff-tree --no-renames --name-only -r -z "$auto" "$c" | protegidas)
++    [ -z "$rutas" ] || rechaza "$a deshace cambios en archivos protegidos en el merge $c: $(echo $rutas)"
++    [ "$(secciones "$auto")" = "$(secciones "$c")" ] || rechaza "$a deshace cambios en [workspace.lints] o [profile.*] en el merge $c"
+   done
+ }
+ 
