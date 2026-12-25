@@ -31,7 +31,7 @@ Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida;
 
 ## En curso
 
-Nada.
+Nada. «común», 25 de diciembre de 2026: no queda ninguna petición «común»; crea STOP en su clon y acaba sin tocar código.
 
 ## Siguiente
 
