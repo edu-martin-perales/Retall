@@ -18,6 +18,7 @@ Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística
 - Tipos de las magnitudes (petición 4): `Length`, `Area` y `SheetCount` (nuevo; `Solution::sheet_count`); soluciones idénticas. Para los dueños: en el motor, longitudes y áreas van con su tipo, no en `u64`; `Length::by` da el área, ambos se suman y restan (desbordar da pánico) y las puntuaciones siguen en `u64` (`.0`).
 - Entrada y salida de la CLI (petición 5); soluciones y SVG idénticos. El lector rechaza arrays donde va un objeto y objetos donde va una cadena; `--pedido`, `--solucion` y `--svg` no pueden ser el mismo archivo (`cli/src/paths.rs`); los errores de lectura y escritura dicen la ruta. Para los dueños: con `"piezas": []`, `solve` devuelve `SolveError::NoPieces` antes de llamar a vuestro solver.
 - La mejor solución encontrada es la que se entrega (petición 6): la búsqueda ya no la cambia por otra con más planchas ocupadas; las 6000 soluciones de la no regresión son idénticas, CPU 32 616 → 33 603 ms. Para los dueños: `free.rs` guarda con `Search::keep` y `ruin.rs` con `replaces`; `check_tree` está en `tests/common/mod.rs` y `check` lo llama con guillotina, así que `tests/guillotine2.rs` ya no lo define ni lo llama aparte.
+- `--svg` no puede borrar la solución (petición 7): con la solución ya escrita, `main.rs` vuelve a comprobar que el dibujo no lleva a su archivo (código 1 si lo hace); soluciones y SVG idénticos. Para los dueños no cambia nada.
 
 ## Línea base de la capa 1, fija: no se actualiza (`judge/regression.sh`, 500 × 4, 2000/2000 válidas)
 
@@ -31,25 +32,24 @@ Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística
 Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
 
 ## En curso
-
 Nada.
 
 ## Siguiente
-
 - Para los dueños: `solve` y `Solution` se prueban con `solve(&order, &Budget::iterations(semilla, n))`. `shelf.rs` es común y ya solo ofrece `pack` y `position`: `place`, `sorted_items` e `Item` se han quitado con `search.rs`. Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`. Si ningún módulo usa ya algo común (`shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
-- Los dos dueños han terminado y no tienen tareas. Quedan las peticiones «común» y el cierre de la v1 (docs/METODO.md, bloque 8), que lleva la persona.
+- Los dos dueños han terminado y no tienen tareas. No quedan peticiones «común»; falta el cierre de la v1 (docs/METODO.md, bloque 8), que lleva la persona.
 - `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez. `tests/cli.rs` compila cada uno una vez por ejecución (`LazyLock`) y llama a su ejecutable: era la causa del fallo intermitente en macOS. Para los dueños no cambia nada más.
 
 ## Problemas
-Un fallo de la revisión final de 8.2, con petición: en un disco que no distingue mayúsculas `--svg` puede borrar la solución (petición 7).
+Ninguno conocido en el código. La petición 7 está sin probar en el Mac (ver «Para el humano»).
 
 ## Peticiones
-- **común, petición 7: `--svg` no puede borrar la solución en ningún disco.** Si las dos salidas no existen y sus nombres solo difieren en mayúsculas o en la forma Unicode, `check_distinct` no ve que son el mismo archivo. Mantén esa comprobación y añade otra en `main.rs`, con la solución ya escrita y antes de escribir el dibujo: si `--svg` lleva al archivo de la solución, termina con código 1 y el mensaje «son el mismo archivo», sin tocar la solución. Compara archivos, no nombres: no pases a minúsculas ni normalices, porque en Linux `a.json` y `A.JSON` son distintos. Dos rutas iguales se siguen rechazando, también `/dev/null` y `/dev/stdout`; dilo en la ayuda de `--svg`. Test en `tests/cli.rs`, sin `cfg` de plataforma y en una carpeta propia: crea un archivo de sonda y mira si existe con el nombre en mayúsculas; después usa `--solucion a.json --svg A.JSON`. Si el disco los distingue: código 0, y cada archivo con su contenido. Si no: código 1, el mensaje, y `a.json` es la solución en JSON. Lo mismo con `é.json` compuesta y descompuesta, con su propia sonda. En Linux solo se ejecuta la primera rama: prueba la otra a mano, desactivando en local la primera comprobación y usando `a.json` y `./a.json` (código 1 y solución intacta), y no subas ese cambio. Terminado: tests y clippy pasan; soluciones y SVG idénticos; y «Para el humano» dice qué se ha probado en Linux y que falta la prueba en el Mac.
+Ninguna.
 
 ## Para el humano
 
-- Petición 5: también se rechazan los enlaces duros, y dos rutas iguales aunque sean `/dev/null`. Dos salidas aún sin crear que solo difieren en mayúsculas o en la forma Unicode: petición 7; la prueba en el Mac la hace la persona. `tiempo.rs` sigue fuera de la CI: O13 lo verifica el juez oficial. CPU: 32 955 → 32 792 ms.
+- Petición 7, **falta la prueba en el Mac**: `cargo test --locked -p retall never_draws`. Probado en Linux (que distingue los nombres): el test con `a.json`/`A.JSON` y `é.json` compuesta/descompuesta, por la rama de dos archivos; y a mano, con la primera comprobación desactivada en local, `a.json` y `./a.json`: código 1 y solución intacta. La rama «un solo archivo» del test no se ha ejecutado. CPU: 32 926 → 33 299 ms.
+- Petición 5: también se rechazan los enlaces duros, y dos rutas iguales aunque sean `/dev/null`. `tiempo.rs` sigue fuera de la CI: O13 lo verifica el juez oficial. CPU: 32 955 → 32 792 ms.
 - Petición 4, enteros que quedan en `crates/core/src` por no ser longitud, área ni número de planchas: semilla e iteraciones; índices; número de piezas (`quantity`, `MAX_PIECES`, `MAX_PIECES_PER_SHEET`); puntuaciones y claves de la heurística (entre ellas `concentration`, cuadrados de áreas en `u128`, y las holguras de `Fit::score`); sorteos; y el valor interno de `Length`, `Area` y `SheetCount`. CPU: 33 602 → 32 962 ms. En la CLI, `svg.rs` dibuja con `u64`: es salida, no modelo, y no desborda en silencio. Antes de publicar `retall-core` o usarlo fuera de este workspace, los operadores de `Length` y `Area` no deben depender de `overflow-checks`.
 - Revisión visual de O10, hecha por la persona el 25 de diciembre de 2026. Para volver a dibujar los cuatro pedidos: `for p in libre-fija libre-90 g2-fija g2-90; do cargo run --release --locked -p retall -- --pedido crates/cli/tests/pedidos/$p.json --solucion /tmp/$p.json --semilla 1 --iteraciones 2000 --svg /tmp/$p.svg; done`.
 - Agente 2, terminada (6f616b4, medida completa a 1 s, RESULTADO OK, sin AVISO): g2-fija [1s] validas=500/500 gap_area=23.25% (500 inst) grupos=50 | optimo: gap=0.04% (36 g) <=U 34/36 (94.44%) | mejor conocida: gap=-0.42% (14 g) <=U 12/14 (85.71%) | relajada: L=2.25% (50 g); g2-90 [1s] validas=500/500 gap_area=17.48% (500 inst) grupos=50 | relajada: area=17.48% (50 g). Es una señal: el veredicto lo da el juez oficial.

@@ -438,6 +438,45 @@ mod binary {
         }
     }
 
+    /// Los dos nombres de cada caso son un solo archivo en los discos que no
+    /// distinguen mayúsculas o formas Unicode, y dos en los que sí.
+    #[test]
+    fn never_draws_over_the_solution() {
+        let directory = Path::new(TMP_DIR).join("nombres-parecidos");
+        // Puede no existir de una ejecución anterior.
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir(&directory).unwrap();
+        let file = |name: &str| directory.join(name);
+        fs::write(file("p.json"), ORDER).unwrap();
+
+        // Sonda, su otro nombre, solución y dibujo.
+        let cases = [
+            ("sonda", "SONDA", "a.json", "A.JSON"),
+            // «é» compuesta y descompuesta.
+            (
+                "sonda-\u{e9}",
+                "sonda-e\u{301}",
+                "\u{e9}.json",
+                "e\u{301}.json",
+            ),
+        ];
+        for (probe, other_probe, solution, svg) in cases {
+            fs::write(file(probe), "").unwrap();
+            let one_file = file(other_probe).exists();
+            let output = retall(&file("p.json"), &file(solution), Some(&file(svg)));
+            let message = String::from_utf8_lossy(&output.stderr);
+            if one_file {
+                assert_eq!(output.status.code(), Some(1), "{svg}: {message}");
+                assert!(message.contains("son el mismo archivo"), "{message}");
+            } else {
+                assert_eq!(output.status.code(), Some(0), "{svg}: {message}");
+                let drawing = fs::read_to_string(file(svg)).unwrap();
+                assert!(drawing.contains("<svg"), "{svg}: {drawing}");
+            }
+            assert!(read_json(&file(solution))["planchas"].is_array());
+        }
+    }
+
     #[test]
     fn names_the_path_in_read_and_write_errors() {
         let fails_naming = |order: &Path, solution: &Path, named: &Path| {

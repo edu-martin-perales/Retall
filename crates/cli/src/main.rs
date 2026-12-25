@@ -35,7 +35,9 @@ struct Args {
     #[arg(long, group = "budget")]
     iteraciones: Option<u64>,
     /// Archivo donde se dibuja la solución en SVG. El dibujo se hace después
-    /// de `--limite-ms`.
+    /// de `--limite-ms`. No puede ser el archivo de `--pedido` ni el de
+    /// `--solucion`: dos rutas iguales se rechazan, también `/dev/null` y
+    /// `/dev/stdout`.
     #[arg(long)]
     svg: Option<PathBuf>,
 }
@@ -61,9 +63,14 @@ fn check_distinct(args: &Args) -> Result<(), String> {
         pairs.extend([(order, svg), (solution, svg)]);
     }
     match pairs.iter().find(|(a, b)| paths::same_file(a.1, b.1)) {
-        Some((a, b)) => Err(format!("{} y {} son el mismo archivo", a.0, b.0)),
+        Some((a, b)) => Err(same_file_error(a.0, b.0)),
         None => Ok(()),
     }
+}
+
+/// Mensaje de dos opciones que llevan al mismo archivo.
+fn same_file_error(a: &str, b: &str) -> String {
+    format!("{a} y {b} son el mismo archivo")
 }
 
 fn run(args: &Args) -> Result<(), Box<dyn Error>> {
@@ -82,6 +89,11 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let json = format::write_solution(&named, &solution)?;
     fs::write(&args.solucion, json).map_err(at(&args.solucion))?;
     if let Some(path) = &args.svg {
+        // Dos nombres que `check_distinct` ve distintos pueden ser uno solo para
+        // el disco (mayúsculas, forma Unicode): solo se sabe con el archivo creado.
+        if paths::same_file(&args.solucion, path) {
+            return Err(same_file_error("--solucion", "--svg").into());
+        }
         let drawing = svg::draw(&named, &solution).ok_or("el dibujo SVG desborda")?;
         fs::write(path, drawing).map_err(at(path))?;
     }
