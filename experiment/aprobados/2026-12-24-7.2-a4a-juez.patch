@@ -1128,10 +1128,10 @@ index 7a6410c..163895e 100644
      }
      Ok(informe.codigo)
 diff --git a/judge/ejecutor/tests/ejecutor.rs b/judge/ejecutor/tests/ejecutor.rs
-index 2200346..fc69fab 100644
+index 2200346..60e4cd0 100644
 --- a/judge/ejecutor/tests/ejecutor.rs
 +++ b/judge/ejecutor/tests/ejecutor.rs
-@@ -10,9 +10,20 @@ use ejecutor::proceso::Limite;
+@@ -10,9 +10,30 @@ use ejecutor::proceso::Limite;
  use ejecutor::variante::Variante;
  use serde_json::Value;
  
@@ -1144,15 +1144,25 @@ index 2200346..fc69fab 100644
 +    let texto = format!("#!/bin/bash\n[ \"$1\" = calentar ] && exit 0\n{cuerpo}");
      fs::write(ruta, texto).unwrap();
      fs::set_permissions(ruta, fs::Permissions::from_mode(0o755)).unwrap();
-+    let estado = std::process::Command::new(ruta)
-+        .arg("calentar")
-+        .status()
-+        .unwrap();
-+    assert!(estado.success());
++    // En Linux, si otro test lanza un proceso mientras el script está abierto
++    // para escribir, ese hijo hereda el archivo hasta su `exec` y ejecutar el
++    // script da ETXTBSY: se reintenta, como mucho 5 s.
++    for _ in 0..500 {
++        match std::process::Command::new(ruta).arg("calentar").status() {
++            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => {
++                std::thread::sleep(std::time::Duration::from_millis(10));
++            }
++            r => {
++                assert!(r.unwrap().success());
++                return;
++            }
++        }
++    }
++    panic!("{} sigue ocupado", ruta.display());
  }
  
  /// Validador simulado: VALID para cada caso, salvo los que contienen `$1`.
-@@ -62,7 +73,7 @@ fn preparar(nombre: &str, marca_b: &str) -> (PathBuf, Config) {
+@@ -62,7 +83,7 @@ fn preparar(nombre: &str, marca_b: &str) -> (PathBuf, Config) {
          instancias: dir.join("class"),
          manifiesto: dir.join("m.sha256"),
          logs: dir.join("logs"),
@@ -1161,7 +1171,7 @@ index 2200346..fc69fab 100644
          limites: vec![Limite::Iteraciones(10)],
          variantes: Variante::TODAS.to_vec(),
          seleccion: Seleccion::Todas,
-@@ -102,7 +113,7 @@ fn solucion_trivial_de_extremo_a_extremo() {
+@@ -102,7 +123,7 @@ fn solucion_trivial_de_extremo_a_extremo() {
          assert_eq!(r["codigo"], "VALID");
      }
      // Comparar consigo mismo: nada empeora.
@@ -1170,7 +1180,7 @@ index 2200346..fc69fab 100644
      assert!(c.errores.is_empty());
      assert_eq!(c.iguales, 8);
  }
-@@ -306,3 +317,694 @@ fn comparar_falta_da_1() {
+@@ -306,3 +327,694 @@ fn comparar_falta_da_1() {
          );
      }
  }
