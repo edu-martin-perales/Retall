@@ -20,21 +20,12 @@ struct Footprint {
 
 /// Una unidad pedida, con las orientaciones en que cabe.
 #[derive(Clone, Copy)]
-pub(crate) struct Item {
+struct Item {
     piece: usize,
     /// Orientación que cabe con menor alto: fija el orden y los estantes.
     flat: Footprint,
     /// La otra orientación, si está permitida y cabe.
     tall: Option<Footprint>,
-    /// Si [`place`] abre los estantes con `tall`.
-    turned: bool,
-}
-
-impl Item {
-    /// Cambia la orientación con la que [`place`] abre un estante, si hay dos.
-    pub(crate) fn turn(&mut self) {
-        self.turned = !self.turned && self.tall.is_some();
-    }
 }
 
 /// Un estante de una plancha.
@@ -124,75 +115,6 @@ pub(crate) fn pack(order: &Order) -> Result<Packing, SolveError> {
     Ok(Packing { sheets, shelves })
 }
 
-/// Coloca las piezas en el orden dado: cada una va al primer estante donde
-/// cabe en alguna orientación (la de menos ancho) y, si no hay, abre uno de su
-/// alto en la primera plancha con sitio. Devuelve `None` si `expired` se cumple
-/// antes de acabar.
-///
-/// # Errors
-///
-/// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
-pub(crate) fn place(
-    order: &Order,
-    items: &[Item],
-    expired: &dyn Fn() -> bool,
-) -> Result<Option<Packing>, SolveError> {
-    let kerf = u64::from(order.kerf().0);
-    let usable_width = u64::from(order.usable_width().0);
-    let usable_height = u64::from(order.usable_height().0);
-    let mut shelves: Vec<Shelf> = Vec::new();
-    // Ancho libre de cada estante, con un kerf de más.
-    let mut widths: Vec<u64> = Vec::new();
-    let mut sheet_height = FirstFit::new(items.len());
-    let mut sheets: Vec<Sheet> = Vec::new();
-
-    for (i, item) in items.iter().enumerate() {
-        // Con muchas piezas, una colocación puede agotar el tiempo ella sola.
-        if i % 256 == 255 && expired() {
-            return Ok(None);
-        }
-        let found = shelves.iter().enumerate().find_map(|(s, shelf)| {
-            [Some(item.flat), item.tall]
-                .into_iter()
-                .flatten()
-                .filter(|f| f.height <= shelf.height && f.width + kerf <= widths[s])
-                .min_by_key(|f| f.width)
-                .map(|f| (s, f))
-        });
-        let (shelf, footprint) = found.unwrap_or_else(|| {
-            let footprint = item.tall.filter(|_| item.turned).unwrap_or(item.flat);
-            let need = footprint.height + kerf;
-            let sheet = sheet_height.first(need).unwrap_or_else(|| {
-                sheets.push(Sheet::default());
-                sheet_height.push(usable_height + kerf);
-                sheet_height.len() - 1
-            });
-            let free = sheet_height.free(sheet);
-            shelves.push(Shelf {
-                sheet,
-                y: usable_height + kerf - free,
-                height: footprint.height,
-                parts: Vec::new(),
-            });
-            sheet_height.set(sheet, free - need);
-            widths.push(usable_width + kerf);
-            (shelves.len() - 1, footprint)
-        });
-        let offset = usable_width + kerf - widths[shelf];
-        put(
-            order,
-            &mut shelves[shelf],
-            &mut sheets,
-            item.piece,
-            offset,
-            footprint,
-        )?;
-        widths[shelf] -= footprint.width + kerf;
-    }
-
-    Ok(Some(Packing { sheets, shelves }))
-}
-
 /// Pone una pieza en un estante, a `offset` del margen izquierdo.
 fn put(
     order: &Order,
@@ -232,7 +154,7 @@ pub(crate) fn position(margin: Length, offset: u64) -> Result<Length, SolveError
 }
 
 /// Una entrada por unidad pedida, de mayor a menor alto y ancho.
-pub(crate) fn sorted_items(order: &Order) -> Vec<Item> {
+fn sorted_items(order: &Order) -> Vec<Item> {
     let mut items = Vec::new();
     for (piece, p) in order.pieces().iter().enumerate() {
         let fits = |f: &Footprint| {
@@ -263,7 +185,6 @@ pub(crate) fn sorted_items(order: &Order) -> Vec<Item> {
                     piece,
                     flat,
                     tall: options.get(1).copied(),
-                    turned: false,
                 });
             }
         }

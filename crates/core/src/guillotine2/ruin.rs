@@ -238,9 +238,10 @@ impl Problem {
             }
         }
         let open = below(rng, 5) as u64;
+        // Con muchas piezas, una reconstrucción puede agotar el tiempo.
+        let mut late = false;
         for (i, &unit) in pool.iter().enumerate() {
-            // Con muchas piezas, una reconstrucción puede agotar el tiempo.
-            let late = i % 256 == 255 && expired();
+            late = late || (i % 256 == 255 && expired());
             if late || !self.insert(state, unit, open, rng) {
                 state.pool.push(unit);
             }

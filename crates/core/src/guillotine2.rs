@@ -4,8 +4,7 @@
 
 mod ruin;
 
-use crate::search::search;
-use crate::shelf::{Shelf, position};
+use crate::shelf::{self, Shelf, position};
 use crate::{Budget, CutDirection, CutNode, CutPart, Length, Order, Sheet, Solution, SolveError};
 
 /// Resuelve un pedido con guillotina de 2 etapas. Con un presupuesto de iteraciones, el resultado es determinista.
@@ -14,14 +13,7 @@ use crate::{Budget, CutDirection, CutNode, CutPart, Length, Order, Sheet, Soluti
 ///
 /// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
 pub(crate) fn solve(order: &Order, budget: &Budget<'_>) -> Result<Solution, SolveError> {
-    // Sin iteraciones, `search` devuelve su partida: la heurística de estantes.
-    let start = search(
-        order,
-        &Budget {
-            iterations: 0,
-            ..*budget
-        },
-    )?;
+    let start = shelf::pack(order)?;
     let mut packing = ruin::improve(order, start, budget)?;
     add_cut_trees(order, packing.shelves, &mut packing.sheets)?;
     Solution::new(order, packing.sheets)
