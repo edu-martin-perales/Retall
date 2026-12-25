@@ -13,7 +13,9 @@ use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 use crate::shelf;
-use crate::{Budget, Order, Placement, Rotation, Sheet, Solution, SolveError};
+use crate::{
+    Area, Budget, Length, Order, Placement, Rotation, Sheet, SheetCount, Solution, SolveError,
+};
 use rects::{Bin, Placed, Rule, Size};
 
 /// Una unidad pedida. Las medidas llevan un kerf de más, como las de la
@@ -26,7 +28,7 @@ struct Item {
 }
 
 impl Item {
-    fn area(&self) -> u64 {
+    fn area(&self) -> Area {
         self.size.area()
     }
 }
@@ -48,10 +50,10 @@ pub(crate) fn solve(order: &Order, budget: &Budget<'_>) -> Result<Solution, Solv
     {
         return Solution::new(order, start);
     }
-    let kerf = u64::from(order.kerf().0);
+    let kerf = order.kerf();
     let sheet = Size {
-        width: u64::from(order.usable_width().0) + kerf,
-        height: u64::from(order.usable_height().0) + kerf,
+        width: order.usable_width() + kerf,
+        height: order.usable_height() + kerf,
     };
     let mut items = Vec::new();
     // Siguiente unidad sin colocar de cada tipo.
@@ -61,23 +63,23 @@ pub(crate) fn solve(order: &Order, budget: &Budget<'_>) -> Result<Solution, Solv
         let item = Item {
             piece,
             size: Size {
-                width: u64::from(p.width.0) + kerf,
-                height: u64::from(p.height.0) + kerf,
+                width: p.width + kerf,
+                height: p.height + kerf,
             },
             turnable: p.rotation == Rotation::Quarter && p.width != p.height,
         };
         items.extend((0..p.quantity).map(|_| item));
     }
-    let left = order.margins().left.0;
-    let bottom = order.margins().bottom.0;
+    let left = order.margins().left;
+    let bottom = order.margins().bottom;
     let mut bins = Vec::with_capacity(start.len());
     for shelf_sheet in &start {
         let mut placed = Vec::with_capacity(shelf_sheet.placements.len());
         for p in &shelf_sheet.placements {
             placed.push(Placed {
                 item: next[p.piece],
-                x: u64::from(p.x.0 - left),
-                y: u64::from(p.y.0 - bottom),
+                x: p.x - left,
+                y: p.y - bottom,
                 size: oriented(items[next[p.piece]].size, p.rotated),
                 rotated: p.rotated,
             });
@@ -127,8 +129,8 @@ fn oriented(size: Size, rotated: bool) -> Size {
 /// Una pieza de una solución completa.
 struct Done {
     piece: usize,
-    x: u64,
-    y: u64,
+    x: Length,
+    y: Length,
     rotated: bool,
 }
 
@@ -146,8 +148,9 @@ impl Search {
     fn run(mut self, budget: &Budget<'_>) -> Vec<Vec<Done>> {
         let mut rng = ChaCha8Rng::seed_from_u64(budget.seed);
         let mut best = self.snapshot();
-        let area: u128 = self.items.iter().map(|i| u128::from(i.area())).sum();
-        let bound = area.div_ceil(u128::from(self.sheet.area()));
+        let area = self.items.iter().map(Item::area).sum();
+        // Si la cota no cupiera, cero no corta la búsqueda antes de tiempo.
+        let bound = SheetCount::needed(area, self.sheet.area()).unwrap_or_default();
         let mut journal = Vec::new();
         let mut previous_pool = Vec::new();
         for _ in 0..budget.iterations {
@@ -156,7 +159,7 @@ impl Search {
             }
             if self.pool.is_empty() {
                 best = self.snapshot();
-                if best.len() as u128 <= bound {
+                if SheetCount::of(best.len()).is_some_and(|n| n <= bound) {
                     break;
                 }
                 self.drop_bin(&mut rng);
@@ -195,7 +198,7 @@ impl Search {
             .collect()
     }
 
-    fn area_of(&self, pool: &[usize]) -> u64 {
+    fn area_of(&self, pool: &[usize]) -> Area {
         pool.iter().map(|&i| self.items[i].area()).sum()
     }
 
@@ -235,8 +238,8 @@ impl Search {
             let bin = &mut self.bins[b];
             let mode = below(rng, 4);
             // Una línea al azar: se quita lo que queda a un lado.
-            let cut_x = below64(rng, self.sheet.width);
-            let cut_y = below64(rng, self.sheet.height);
+            let cut_x = below_length(rng, self.sheet.width);
+            let cut_y = below_length(rng, self.sheet.height);
             let pool = &mut self.pool;
             let before = bin.placed.len();
             bin.placed.retain(|p| {
@@ -265,12 +268,12 @@ impl Search {
             .map(|i| {
                 let size = self.items[i].size;
                 let key = match by {
-                    0 => size.area(),
-                    _ => size.width.max(size.height),
+                    0 => size.area().0,
+                    _ => u64::from(size.width.max(size.height).0),
                 };
                 // Ruido de hasta un 30 % para no repetir siempre el orden.
                 let noise = 85 + below64(rng, 31);
-                // La clave no pasa de 2⁴¹, así que el producto cabe.
+                // La clave no pasa de 2⁴², así que el producto cabe.
                 (key * noise, i)
             })
             .collect();
@@ -312,6 +315,12 @@ impl Search {
 fn below(rng: &mut ChaCha8Rng, n: usize) -> usize {
     // El resto es menor que `n`, así que cabe en `usize`.
     below64(rng, n as u64) as usize
+}
+
+/// Una longitud menor que `n` (`n` ≥ 1).
+fn below_length(rng: &mut ChaCha8Rng, n: Length) -> Length {
+    // El resto es menor que `n`, así que cabe en `u32`.
+    Length(below64(rng, u64::from(n.0)) as u32)
 }
 
 fn below64(rng: &mut ChaCha8Rng, n: u64) -> u64 {

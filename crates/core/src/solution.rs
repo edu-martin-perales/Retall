@@ -1,8 +1,57 @@
+use std::iter::Sum;
+use std::ops::{Add, AddAssign, Sub};
+
 use crate::{Length, Order, SolveError};
 
 /// Un área, en la unidad del pedido al cuadrado.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Area(pub u64);
+
+// Como en `Length`, `overflow-checks` impide desbordar en silencio.
+impl Add for Area {
+    type Output = Self;
+
+    fn add(self, other: Self) -> Self {
+        Self(self.0 + other.0)
+    }
+}
+
+impl Sub for Area {
+    type Output = Self;
+
+    fn sub(self, other: Self) -> Self {
+        Self(self.0 - other.0)
+    }
+}
+
+impl AddAssign for Area {
+    fn add_assign(&mut self, other: Self) {
+        *self = *self + other;
+    }
+}
+
+impl Sum for Area {
+    fn sum<I: Iterator<Item = Self>>(areas: I) -> Self {
+        areas.fold(Self::default(), Add::add)
+    }
+}
+
+/// Un número de planchas.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SheetCount(pub u32);
+
+impl SheetCount {
+    /// El de una lista de `len` planchas; `None` si no cabe.
+    pub(crate) fn of(len: usize) -> Option<Self> {
+        u32::try_from(len).ok().map(Self)
+    }
+
+    /// Las que hacen falta como mínimo para `pieces` en planchas de `sheet`
+    /// (`sheet` ≥ 1); `None` si no caben.
+    pub(crate) fn needed(pieces: Area, sheet: Area) -> Option<Self> {
+        u32::try_from(pieces.0.div_ceil(sheet.0)).ok().map(Self)
+    }
+}
 
 /// Una pieza colocada.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +117,7 @@ pub struct Sheet {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Solution {
     pub(crate) sheets: Vec<Sheet>,
+    pub(crate) sheet_count: SheetCount,
     pub(crate) used: Area,
     pub(crate) available: Area,
 }
@@ -77,27 +127,30 @@ impl Solution {
     ///
     /// # Errors
     ///
-    /// [`SolveError::Overflow`] si un área no cabe en [`Area`].
+    /// [`SolveError::Overflow`] si un área no cabe en [`Area`], o el número de
+    /// planchas en [`SheetCount`].
     pub(crate) fn new(order: &Order, sheets: Vec<Sheet>) -> Result<Self, SolveError> {
         let used = sheets
             .iter()
             .flat_map(|s| &s.placements)
-            .try_fold(0u64, |used, p| {
+            .try_fold(Area::default(), |used, p| {
                 let piece = order.pieces()[p.piece];
-                u64::from(piece.width.0)
-                    .checked_mul(u64::from(piece.height.0))
-                    .and_then(|area| used.checked_add(area))
+                used.0.checked_add(piece.width.by(piece.height).0).map(Area)
             })
             .ok_or(SolveError::Overflow)?;
-        let available = u64::try_from(sheets.len())
-            .ok()
-            .and_then(|n| n.checked_mul(u64::from(order.usable_width().0)))
-            .and_then(|a| a.checked_mul(u64::from(order.usable_height().0)))
+        let sheet_count = SheetCount::of(sheets.len()).ok_or(SolveError::Overflow)?;
+        let available = order
+            .usable_width()
+            .by(order.usable_height())
+            .0
+            .checked_mul(u64::from(sheet_count.0))
+            .map(Area)
             .ok_or(SolveError::Overflow)?;
         Ok(Self {
             sheets,
-            used: Area(used),
-            available: Area(available),
+            sheet_count,
+            used,
+            available,
         })
     }
 
@@ -105,6 +158,12 @@ impl Solution {
     #[must_use]
     pub fn sheets(&self) -> &[Sheet] {
         &self.sheets
+    }
+
+    /// Número de planchas usadas.
+    #[must_use]
+    pub fn sheet_count(&self) -> SheetCount {
+        self.sheet_count
     }
 
     /// Área total de las piezas: numerador del aprovechamiento (R21).

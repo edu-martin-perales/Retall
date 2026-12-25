@@ -79,6 +79,7 @@ pub fn check(width: u32, height: u32, order: &Order, solution: &Solution) {
         assert_eq!(piece.quantity, n);
     }
     assert_eq!(solution.used_area().0, used);
+    assert_eq!(solution.sheet_count().0 as usize, solution.sheets().len());
     let sheet_area = u64::from(order.usable_width().0) * u64::from(order.usable_height().0);
     assert_eq!(
         solution.available_area().0,

@@ -96,7 +96,7 @@ pub(crate) fn draw(named: &NamedOrder, solution: &Solution) -> Option<String> {
     let line = font.checked_mul(2)?;
     let header = line.checked_mul(4)?;
     let block = height.checked_add(line)?;
-    let sheets = u64::try_from(solution.sheets().len()).ok()?;
+    let sheets = u64::from(solution.sheet_count().0);
     let total = sheets.checked_mul(block)?.checked_add(header)?;
     let screen_height = total.checked_mul(SCREEN_WIDTH)?.div_ceil(width);
 

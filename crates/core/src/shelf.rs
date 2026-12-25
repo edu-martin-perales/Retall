@@ -13,8 +13,8 @@ use crate::{CutNode, CutPart, Length, Order, Placement, Rotation, Sheet, SolveEr
 /// Huella de un tipo de pieza en una orientación.
 #[derive(Clone, Copy)]
 struct Footprint {
-    width: u64,
-    height: u64,
+    width: Length,
+    height: Length,
     rotated: bool,
 }
 
@@ -33,9 +33,9 @@ pub(crate) struct Shelf {
     /// Índice de su plancha en [`Packing::sheets`].
     pub(crate) sheet: usize,
     /// Borde inferior, desde el del área útil.
-    pub(crate) y: u64,
+    pub(crate) y: Length,
     /// Alto: el de su pieza más alta.
-    pub(crate) height: u64,
+    pub(crate) height: Length,
     /// Sus piezas, de izquierda a derecha.
     pub(crate) parts: Vec<CutPart>,
 }
@@ -55,9 +55,9 @@ pub(crate) struct Packing {
 ///
 /// [`SolveError::Overflow`] si una magnitud no cabe en su tipo.
 pub(crate) fn pack(order: &Order) -> Result<Packing, SolveError> {
-    let kerf = u64::from(order.kerf().0);
-    let usable_width = u64::from(order.usable_width().0);
-    let usable_height = u64::from(order.usable_height().0);
+    let kerf = order.kerf();
+    let usable_width = order.usable_width();
+    let usable_height = order.usable_height();
     let items = sorted_items(order);
 
     // La capacidad libre incluye un kerf de más, así que una pieza cabe si su
@@ -121,7 +121,7 @@ fn put(
     shelf: &mut Shelf,
     sheets: &mut [Sheet],
     piece: usize,
-    offset: u64,
+    offset: Length,
     footprint: Footprint,
 ) -> Result<(), SolveError> {
     let placements = &mut sheets[shelf.sheet].placements;
@@ -145,10 +145,10 @@ fn put(
 /// # Errors
 ///
 /// [`SolveError::Overflow`] si no cabe en [`Length`].
-pub(crate) fn position(margin: Length, offset: u64) -> Result<Length, SolveError> {
-    u32::try_from(offset)
-        .ok()
-        .and_then(|o| margin.0.checked_add(o))
+pub(crate) fn position(margin: Length, offset: Length) -> Result<Length, SolveError> {
+    margin
+        .0
+        .checked_add(offset.0)
         .map(Length)
         .ok_or(SolveError::Overflow)
 }
@@ -157,13 +157,11 @@ pub(crate) fn position(margin: Length, offset: u64) -> Result<Length, SolveError
 fn sorted_items(order: &Order) -> Vec<Item> {
     let mut items = Vec::new();
     for (piece, p) in order.pieces().iter().enumerate() {
-        let fits = |f: &Footprint| {
-            f.width <= u64::from(order.usable_width().0)
-                && f.height <= u64::from(order.usable_height().0)
-        };
+        let fits =
+            |f: &Footprint| f.width <= order.usable_width() && f.height <= order.usable_height();
         let straight = Footprint {
-            width: u64::from(p.width.0),
-            height: u64::from(p.height.0),
+            width: p.width,
+            height: p.height,
             rotated: false,
         };
         let turned =

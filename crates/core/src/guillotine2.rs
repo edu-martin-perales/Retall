@@ -27,8 +27,8 @@ fn add_cut_trees(
     sheets: &mut [Sheet],
 ) -> Result<(), SolveError> {
     let margins = order.margins();
-    let right = position(margins.left, u64::from(order.usable_width().0))?;
-    let top = position(margins.bottom, u64::from(order.usable_height().0))?;
+    let right = position(margins.left, order.usable_width())?;
+    let top = position(margins.bottom, order.usable_height())?;
     let mut strips: Vec<Vec<CutPart>> = vec![Vec::new(); sheets.len()];
     // Los estantes de cada plancha se abrieron de abajo arriba.
     for shelf in shelves {
@@ -62,9 +62,9 @@ fn add_cut_trees(
 /// lo cubre el kerf del último corte (R16).
 fn add_waste(parts: &mut Vec<CutPart>, end: Length, kerf: Length) {
     if let Some(last) = parts.last()
-        && end.0 - last.end.0 > kerf.0
+        && end - last.end > kerf
     {
-        let start = Length(last.end.0 + kerf.0);
+        let start = last.end + kerf;
         parts.push(CutPart {
             start,
             end,

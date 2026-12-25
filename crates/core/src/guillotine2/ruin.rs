@@ -13,15 +13,18 @@ use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
 use crate::shelf::{Packing, Shelf, position};
-use crate::{Budget, CutNode, CutPart, Order, Placement, Rotation, Sheet, SolveError};
+use crate::{
+    Area, Budget, CutNode, CutPart, Length, Order, Placement, Rotation, Sheet, SheetCount,
+    SolveError,
+};
 
 /// Una unidad pedida. Las medidas incluyen un kerf, igual que la plancha, así
 /// que algo cabe si la suma de sus medidas no supera la del área útil.
 #[derive(Clone, Copy)]
 struct Unit {
     piece: usize,
-    width: u64,
-    height: u64,
+    width: Length,
+    height: Length,
     rotatable: bool,
 }
 
@@ -36,9 +39,9 @@ struct Placed {
 struct Strip {
     sheet: usize,
     /// El de su pieza más alta, con el kerf.
-    height: u64,
+    height: Length,
     /// Suma de los anchos, con sus kerfs.
-    width: u64,
+    width: Length,
     items: Vec<Placed>,
 }
 
@@ -62,7 +65,7 @@ impl Clone for Strip {
 struct State {
     strips: Vec<Strip>,
     /// Alto ocupado de cada plancha.
-    used: Vec<u64>,
+    used: Vec<Length>,
     /// Unidades sin colocar.
     pool: Vec<usize>,
 }
@@ -77,13 +80,13 @@ impl State {
 
 struct Problem {
     units: Vec<Unit>,
-    width: u64,
-    height: u64,
+    width: Length,
+    height: Length,
 }
 
 impl Problem {
     /// Ancho y alto de una unidad en una orientación.
-    fn size(&self, p: Placed) -> (u64, u64) {
+    fn size(&self, p: Placed) -> (Length, Length) {
         let u = self.units[p.unit];
         if p.rotated {
             (u.height, u.width)
@@ -92,13 +95,13 @@ impl Problem {
         }
     }
 
-    fn area(&self, unit: usize) -> u64 {
-        self.units[unit].width * self.units[unit].height
+    fn area(&self, unit: usize) -> Area {
+        self.units[unit].width.by(self.units[unit].height)
     }
 
     /// Recalcula las medidas de un estante del que se han sacado piezas.
     fn measure(&self, strip: &mut Strip) {
-        let (mut width, mut height) = (0, 0);
+        let (mut width, mut height) = (Length::default(), Length::default());
         for &p in &strip.items {
             let (w, h) = self.size(p);
             width += w;
@@ -111,7 +114,7 @@ impl Problem {
     /// Quita los estantes vacíos y recalcula el alto ocupado de cada plancha.
     fn tidy(&self, state: &mut State) {
         state.strips.retain(|s| !s.items.is_empty());
-        state.used.iter_mut().for_each(|u| *u = 0);
+        state.used.fill(Length::default());
         for strip in &mut state.strips {
             self.measure(strip);
             state.used[strip.sheet] += strip.height;
@@ -123,7 +126,7 @@ impl Problem {
     fn insert(&self, state: &mut State, unit: usize, open: u64, rng: &mut ChaCha8Rng) -> bool {
         let u = self.units[unit];
         // (coste, holgura que deja, estante o plancha, girada, es nuevo)
-        let mut best: Option<(u64, u64, usize, bool, bool)> = None;
+        let mut best: Option<(u64, Length, usize, bool, bool)> = None;
         let turns: &[bool] = if u.rotatable {
             &[false, true]
         } else {
@@ -139,9 +142,9 @@ impl Problem {
                     continue;
                 }
                 let cost = if h <= strip.height {
-                    (strip.height - h) * w
+                    (strip.height - h).by(w).0
                 } else if state.used[strip.sheet] + (h - strip.height) <= self.height {
-                    (h - strip.height) * strip.width
+                    (h - strip.height).by(strip.width).0
                 } else {
                     continue;
                 };
@@ -151,7 +154,7 @@ impl Problem {
                 }
             }
             // Abrir un estante compromete su ancho libre, en la parte `open`/8.
-            let cost = h * (self.width - w) / 8 * open + h * w / 8;
+            let cost = h.by(self.width - w).0 / 8 * open + h.by(w).0 / 8;
             for (sheet, &used) in state.used.iter().enumerate() {
                 if used + h > self.height {
                     continue;
@@ -248,14 +251,20 @@ impl Problem {
         }
     }
 
-    /// Saca la plancha menos ocupada: sus unidades quedan pendientes.
-    fn drop_sheet(&self, state: &mut State) {
-        let mut areas = vec![0u128; state.used.len()];
+    /// Área de las piezas de cada plancha.
+    fn areas(&self, state: &State) -> Vec<Area> {
+        let mut areas = vec![Area::default(); state.used.len()];
         for strip in &state.strips {
             for p in &strip.items {
-                areas[strip.sheet] += u128::from(self.area(p.unit));
+                areas[strip.sheet] += self.area(p.unit);
             }
         }
+        areas
+    }
+
+    /// Saca la plancha menos ocupada: sus unidades quedan pendientes.
+    fn drop_sheet(&self, state: &mut State) {
+        let areas = self.areas(state);
         let Some(victim) = (0..areas.len()).min_by_key(|&i| areas[i]) else {
             return;
         };
@@ -276,34 +285,29 @@ impl Problem {
     }
 
     /// Área de las pendientes.
-    fn pending(&self, state: &State) -> u128 {
-        state.pool.iter().map(|&u| u128::from(self.area(u))).sum()
+    fn pending(&self, state: &State) -> Area {
+        state.pool.iter().map(|&u| self.area(u)).sum()
     }
 
     /// Cuanto mayor, más desigual la ocupación de las planchas (suma de los
     /// cuadrados del área usada), que acerca a vaciar alguna.
     fn concentration(&self, state: &State) -> u128 {
-        let mut areas = vec![0u128; state.used.len()];
-        for strip in &state.strips {
-            for p in &strip.items {
-                areas[strip.sheet] += u128::from(self.area(p.unit));
-            }
-        }
         // Saturar solo desempata peor, con planchas enormes.
-        areas
-            .iter()
-            .fold(0u128, |sum, &a| sum.saturating_add(a.saturating_mul(a)))
+        self.areas(state).iter().fold(0u128, |sum, &a| {
+            let a = u128::from(a.0);
+            sum.saturating_add(a.saturating_mul(a))
+        })
     }
 
     /// Planchas que hacen falta como mínimo por área.
-    fn bound(&self, order: &Order) -> usize {
-        let sheet = u128::from(order.usable_width().0) * u128::from(order.usable_height().0);
-        let pieces: u128 = order
-            .pieces()
-            .iter()
-            .map(|p| u128::from(p.width.0) * u128::from(p.height.0) * u128::from(p.quantity))
-            .sum();
-        usize::try_from(pieces.div_ceil(sheet)).unwrap_or(usize::MAX)
+    fn bound(&self, order: &Order) -> Result<SheetCount, SolveError> {
+        let sheet = order.usable_width().by(order.usable_height());
+        // Las unidades llevan un kerf de más: la cota usa las medidas del pedido.
+        let pieces = self.units.iter().map(|u| {
+            let p = order.pieces()[u.piece];
+            p.width.by(p.height)
+        });
+        SheetCount::needed(pieces.sum(), sheet).ok_or(SolveError::Overflow)
     }
 }
 
@@ -316,7 +320,7 @@ fn below(rng: &mut ChaCha8Rng, n: usize) -> usize {
 
 /// Unidades del pedido y la solución `start` como estado.
 fn read(order: &Order, start: &Packing) -> (Problem, State) {
-    let kerf = u64::from(order.kerf().0);
+    let kerf = order.kerf();
     let mut units = Vec::new();
     // Primera unidad aún sin situar de cada tipo de pieza.
     let mut next = Vec::new();
@@ -325,19 +329,19 @@ fn read(order: &Order, start: &Packing) -> (Problem, State) {
         for _ in 0..p.quantity {
             units.push(Unit {
                 piece,
-                width: u64::from(p.width.0) + kerf,
-                height: u64::from(p.height.0) + kerf,
+                width: p.width + kerf,
+                height: p.height + kerf,
                 rotatable: p.rotation == Rotation::Quarter && p.width != p.height,
             });
         }
     }
     let problem = Problem {
         units,
-        width: u64::from(order.usable_width().0) + kerf,
-        height: u64::from(order.usable_height().0) + kerf,
+        width: order.usable_width() + kerf,
+        height: order.usable_height() + kerf,
     };
     let mut state = State {
-        used: vec![0; start.sheets.len()],
+        used: vec![Length::default(); start.sheets.len()],
         ..State::default()
     };
     for shelf in &start.shelves {
@@ -363,7 +367,7 @@ fn read(order: &Order, start: &Packing) -> (Problem, State) {
 
 /// Las planchas y los estantes de un estado sin pendientes.
 fn write(order: &Order, problem: &Problem, state: &State) -> Result<Packing, SolveError> {
-    let kerf = u64::from(order.kerf().0);
+    let kerf = order.kerf();
     let margins = order.margins();
     let mut sheets: Vec<Sheet> = Vec::new();
     let mut shelves = Vec::new();
@@ -374,10 +378,10 @@ fn write(order: &Order, problem: &Problem, state: &State) -> Result<Packing, Sol
         by_sheet[strip.sheet].push(strip);
     }
     for strips in by_sheet {
-        let mut y = 0;
+        let mut y = Length::default();
         let mut placements = Vec::new();
         for strip in strips {
-            let mut x = 0;
+            let mut x = Length::default();
             let mut parts = Vec::new();
             for &p in &strip.items {
                 let (width, _) = problem.size(p);
@@ -426,7 +430,7 @@ pub(super) fn improve(
     budget: &Budget<'_>,
 ) -> Result<Packing, SolveError> {
     let (problem, mut current) = read(order, &start);
-    let bound = problem.bound(order);
+    let bound = problem.bound(order)?;
     let mut best = State::default();
     let mut found = false;
     let mut candidate = State::default();
@@ -436,7 +440,8 @@ pub(super) fn improve(
             break;
         }
         if current.pool.is_empty() {
-            if current.used.len() <= bound || current.used.len() < 2 {
+            let count = SheetCount::of(current.used.len()).ok_or(SolveError::Overflow)?;
+            if count <= bound || count < SheetCount(2) {
                 break;
             }
             problem.drop_sheet(&mut current);

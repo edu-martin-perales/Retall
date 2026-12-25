@@ -1,16 +1,18 @@
 //! Una plancha con sus piezas y sus rectángulos libres máximos.
 
+use crate::{Area, Length};
+
 /// Medidas de un rectángulo. Ninguna pasa de la longitud máxima más el kerf,
-/// así que sus sumas y productos caben en `u64`.
+/// así que sus sumas caben en [`Length`].
 #[derive(Clone, Copy)]
 pub(super) struct Size {
-    pub(super) width: u64,
-    pub(super) height: u64,
+    pub(super) width: Length,
+    pub(super) height: Length,
 }
 
 impl Size {
-    pub(super) fn area(self) -> u64 {
-        self.width * self.height
+    pub(super) fn area(self) -> Area {
+        self.width.by(self.height)
     }
 }
 
@@ -18,8 +20,8 @@ impl Size {
 #[derive(Clone, Copy)]
 pub(super) struct Placed {
     pub(super) item: usize,
-    pub(super) x: u64,
-    pub(super) y: u64,
+    pub(super) x: Length,
+    pub(super) y: Length,
     pub(super) size: Size,
     pub(super) rotated: bool,
 }
@@ -27,10 +29,10 @@ pub(super) struct Placed {
 /// Rectángulo libre, por sus bordes.
 #[derive(Clone, Copy)]
 struct Rect {
-    x0: u64,
-    y0: u64,
-    x1: u64,
-    y1: u64,
+    x0: Length,
+    y0: Length,
+    x1: Length,
+    y1: Length,
 }
 
 impl Rect {
@@ -52,8 +54,8 @@ pub(super) enum Rule {
 #[derive(Clone, Copy)]
 pub(super) struct Fit {
     pub(super) score: (u64, u64),
-    pub(super) x: u64,
-    pub(super) y: u64,
+    pub(super) x: Length,
+    pub(super) y: Length,
     pub(super) rotated: bool,
 }
 
@@ -62,7 +64,7 @@ pub(super) struct Fit {
 pub(super) struct Bin {
     pub(super) placed: Vec<Placed>,
     /// Área ocupada.
-    pub(super) used: u64,
+    pub(super) used: Area,
     /// Todos los rectángulos libres que no caben dentro de otro.
     free: Vec<Rect>,
 }
@@ -71,7 +73,7 @@ impl Bin {
     pub(super) fn new(sheet: Size, placed: Vec<Placed>) -> Self {
         let mut bin = Self {
             placed,
-            used: 0,
+            used: Area::default(),
             free: Vec::new(),
         };
         bin.rebuild(sheet);
@@ -82,12 +84,12 @@ impl Bin {
     pub(super) fn rebuild(&mut self, sheet: Size) {
         self.free.clear();
         self.free.push(Rect {
-            x0: 0,
-            y0: 0,
+            x0: Length::default(),
+            y0: Length::default(),
             x1: sheet.width,
             y1: sheet.height,
         });
-        self.used = 0;
+        self.used = Area::default();
         for i in 0..self.placed.len() {
             let p = self.placed[i];
             self.occupy(p);
@@ -159,8 +161,11 @@ impl Bin {
                 }
                 let short = (w - s.width).min(h - s.height);
                 let score = match rule {
-                    Rule::Area => (w * h - s.area(), short),
-                    Rule::ShortSide => (short, (w - s.width).max(h - s.height)),
+                    Rule::Area => ((w.by(h) - s.area()).0, u64::from(short.0)),
+                    Rule::ShortSide => {
+                        let long = (w - s.width).max(h - s.height);
+                        (u64::from(short.0), u64::from(long.0))
+                    }
                 };
                 if best.is_none_or(|b| score < b.score) {
                     best = Some(Fit {

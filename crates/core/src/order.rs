@@ -1,5 +1,8 @@
 use std::error::Error;
 use std::fmt;
+use std::ops::{Add, AddAssign, Sub, SubAssign};
+
+use crate::Area;
 
 /// Mayor medida admitida (MAXMED, R2).
 pub const MAX_LENGTH: Length = Length(1_000_000);
@@ -9,6 +12,50 @@ pub const MAX_PIECES: u32 = 100_000;
 /// Una longitud o posición, en la unidad del pedido.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Length(pub u32);
+
+impl Length {
+    /// Área del rectángulo de `self` × `other`; cabe siempre en [`Area`].
+    ///
+    /// ```
+    /// use retall_core::{Area, Length};
+    ///
+    /// assert_eq!(Length(40).by(Length(30)), Area(1200));
+    /// ```
+    #[must_use]
+    pub fn by(self, other: Length) -> Area {
+        Area(u64::from(self.0) * u64::from(other.0))
+    }
+}
+
+// Las operaciones no desbordan en silencio: todos los perfiles llevan
+// `overflow-checks` (SPEC.md §1.4).
+impl Add for Length {
+    type Output = Self;
+
+    fn add(self, other: Self) -> Self {
+        Self(self.0 + other.0)
+    }
+}
+
+impl Sub for Length {
+    type Output = Self;
+
+    fn sub(self, other: Self) -> Self {
+        Self(self.0 - other.0)
+    }
+}
+
+impl AddAssign for Length {
+    fn add_assign(&mut self, other: Self) {
+        *self = *self + other;
+    }
+}
+
+impl SubAssign for Length {
+    fn sub_assign(&mut self, other: Self) {
+        *self = *self - other;
+    }
+}
 
 /// Márgenes de la plancha.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

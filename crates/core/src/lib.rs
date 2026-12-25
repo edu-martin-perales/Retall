@@ -40,5 +40,5 @@ pub use budget::Budget;
 pub use order::{
     CutType, Length, MAX_LENGTH, MAX_PIECES, Margins, Order, OrderError, PieceType, Rotation,
 };
-pub use solution::{Area, CutDirection, CutNode, CutPart, Placement, Sheet, Solution};
+pub use solution::{Area, CutDirection, CutNode, CutPart, Placement, Sheet, SheetCount, Solution};
 pub use solve::{SolveError, solve};
