@@ -1,9 +1,13 @@
 //! JSON de pedido y de solución (`judge/FORMATO.md` §2 y §3).
 
+use std::fmt;
+use std::marker::PhantomData;
+
 use retall_core::{
     CutDirection, CutNode, CutType, Length, Margins, Order, PieceType, Rotation, Solution,
 };
-use serde::de::Error as _;
+use serde::de::value::MapAccessDeserializer;
+use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::value::RawValue;
 
@@ -17,17 +21,44 @@ pub(crate) struct NamedOrder {
     pub(crate) order: Order,
 }
 
+/// Un `T` que solo se lee de un objeto JSON: el `Deserialize` derivado de una
+/// estructura admite además un array con sus campos en orden.
+#[derive(Default)]
+struct Object<T>(T);
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct ObjectVisitor<T>(PhantomData<T>);
+
+        impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectVisitor<T> {
+            type Value = T;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("un objeto")
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+                T::deserialize(MapAccessDeserializer::new(map))
+            }
+        }
+
+        deserializer
+            .deserialize_map(ObjectVisitor(PhantomData))
+            .map(Object)
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct OrderDto {
     formato: String,
     id: String,
     unidad: String,
-    plancha: SheetDto,
+    plancha: Object<SheetDto>,
     #[serde(deserialize_with = "integer")]
     kerf: u32,
     corte: CutDto,
-    piezas: Vec<PieceDto>,
+    piezas: Vec<Object<PieceDto>>,
 }
 
 #[derive(Deserialize)]
@@ -38,7 +69,7 @@ struct SheetDto {
     #[serde(deserialize_with = "integer")]
     alto: u32,
     #[serde(default)]
-    margenes: MarginsDto,
+    margenes: Object<MarginsDto>,
 }
 
 #[derive(Deserialize, Default)]
@@ -54,12 +85,25 @@ struct MarginsDto {
     superior: u32,
 }
 
+// Los valores se leen de una cadena: un enumerado derivado admite además un
+// objeto como `{"libre": null}`.
 #[derive(Deserialize)]
+#[serde(try_from = "String")]
 enum CutDto {
-    #[serde(rename = "libre")]
     Free,
-    #[serde(rename = "g2")]
     Guillotine2,
+}
+
+impl TryFrom<String> for CutDto {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, String> {
+        match value.as_str() {
+            "libre" => Ok(Self::Free),
+            "g2" => Ok(Self::Guillotine2),
+            _ => Err(format!("corte desconocido: {value} (R5)")),
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -76,11 +120,22 @@ struct PieceDto {
 }
 
 #[derive(Deserialize)]
+#[serde(try_from = "String")]
 enum RotationDto {
-    #[serde(rename = "fija")]
     Fixed,
-    #[serde(rename = "giro90")]
     Quarter,
+}
+
+impl TryFrom<String> for RotationDto {
+    type Error = String;
+
+    fn try_from(value: String) -> Result<Self, String> {
+        match value.as_str() {
+            "fija" => Ok(Self::Fixed),
+            "giro90" => Ok(Self::Quarter),
+            _ => Err(format!("giro desconocido: {value}")),
+        }
+    }
 }
 
 /// Lee un literal entero no negativo. Se parte del texto porque `serde_json`
@@ -103,14 +158,14 @@ fn is_identifier(s: &str) -> bool {
 
 /// Lee y comprueba un pedido.
 pub(crate) fn read_order(json: &str) -> Result<NamedOrder, String> {
-    let dto: OrderDto = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    let Object(dto) = serde_json::from_str::<Object<OrderDto>>(json).map_err(|e| e.to_string())?;
     if dto.formato != ORDER_FORMAT {
         return Err(format!("formato desconocido: {}", dto.formato));
     }
     if dto.unidad.is_empty() {
         return Err("unidad vacía (R1)".to_owned());
     }
-    let mut piece_ids: Vec<String> = dto.piezas.iter().map(|p| p.id.clone()).collect();
+    let mut piece_ids: Vec<String> = dto.piezas.iter().map(|p| p.0.id.clone()).collect();
     if !is_identifier(&dto.id) || !piece_ids.iter().all(|id| is_identifier(id)) {
         return Err("identificador no válido".to_owned());
     }
@@ -118,11 +173,11 @@ pub(crate) fn read_order(json: &str) -> Result<NamedOrder, String> {
     if piece_ids.windows(2).any(|w| w[0] == w[1]) {
         return Err("identificador de pieza repetido (R6)".to_owned());
     }
-    let piece_ids = dto.piezas.iter().map(|p| p.id.clone()).collect();
+    let piece_ids = dto.piezas.iter().map(|p| p.0.id.clone()).collect();
     let pieces = dto
         .piezas
         .into_iter()
-        .map(|p| PieceType {
+        .map(|Object(p)| PieceType {
             width: Length(p.ancho),
             height: Length(p.alto),
             quantity: p.cantidad,
@@ -132,10 +187,11 @@ pub(crate) fn read_order(json: &str) -> Result<NamedOrder, String> {
             },
         })
         .collect();
-    let m = dto.plancha.margenes;
+    let Object(sheet) = dto.plancha;
+    let Object(m) = sheet.margenes;
     let order = Order::new(
-        Length(dto.plancha.ancho),
-        Length(dto.plancha.alto),
+        Length(sheet.ancho),
+        Length(sheet.alto),
         Margins {
             left: Length(m.izquierdo),
             right: Length(m.derecho),

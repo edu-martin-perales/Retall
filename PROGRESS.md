@@ -16,6 +16,7 @@ Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística
 - Corte libre (agente 1): búsqueda propia en `free.rs` y `free/rects.rs` (destruir y reconstruir con rectángulos libres máximos, sin abrir planchas; con más de 500 piezas en una plancha se queda con FFDH). No regresión a 2000 iteraciones: suma de 3 semillas 21751 (libre-fija) y 21013 (libre-90), 9 s de CPU por variante. Semilla 1: óptimo 0,15 % (31/38 <=U), mejor conocida 0,84 % (2/12), libre-90 17,11 %.
 - Tiempo con pedidos grandes (petición 3): `write`, en `guillotine2/ruin.rs`, reparte los estantes por plancha de una vez (era cuadrático); soluciones idénticas. Test `#[ignore]`: `crates/cli/tests/tiempo.rs`. Para los dueños: no recorráis todos los estantes o piezas una vez por plancha: con 100 000 piezas, eso se sale del límite.
 - Tipos de las magnitudes (petición 4): `Length`, `Area` y `SheetCount` (nuevo; `Solution::sheet_count`); soluciones idénticas. Para los dueños: en el motor, longitudes y áreas van con su tipo, no en `u64`; `Length::by` da el área, ambos se suman y restan (desbordar da pánico) y las puntuaciones siguen en `u64` (`.0`).
+- Entrada y salida de la CLI (petición 5); soluciones y SVG idénticos. El lector rechaza arrays donde va un objeto y objetos donde va una cadena; `--pedido`, `--solucion` y `--svg` no pueden ser el mismo archivo (`cli/src/paths.rs`); los errores de lectura y escritura dicen la ruta. Para los dueños: con `"piezas": []`, `solve` devuelve `SolveError::NoPieces` antes de llamar a vuestro solver.
 
 ## Línea base de la capa 1, fija: no se actualiza (`judge/regression.sh`, 500 × 4, 2000/2000 válidas)
 
@@ -41,15 +42,15 @@ Nada.
 
 ## Problemas
 
-- Los de la revisión de código (8.2): están en "Peticiones".
+Ninguno conocido.
 
 ## Peticiones
 
-- Para la petición «común» de abajo (revisión de 8.2): las soluciones no cambian: haz el `diff` del paso 4 de roles/comun.md. Puedes tocar los módulos con dueño solo para lo que se pide. Si un test nuevo descubre un fallo que no se puede corregir sin cambiar soluciones, no lo corrijas ni quites el test sin decirlo: anótalo en "Para el humano".
-- Para «común», 5, entrada y salida de la CLI (`crates/cli`, y `solve` para el pedido vacío). (a) El lector acepta un array donde judge/FORMATO.md pide un objeto (el pedido, `plancha`, `margenes`, una pieza) y `{"libre": null}` o `{"fija": null}` donde pide una cadena: debe rechazarlos sin dejar de rechazar claves duplicadas ni de aceptar `-0`. (b) Con `"piezas": []`, `solve` devuelve un error propio y la CLI termina con código distinto de 0; `Order::new` lo sigue aceptando. (c) Si dos de `--pedido`, `--solucion` y `--svg` son el mismo archivo, error antes de escribir nada; cuenta también `a.json` y `./a.json`, y un enlace simbólico. (d) Los errores al leer el pedido y al escribir la solución dicen la ruta. Tests: cada caso de (a), `null`, clave duplicada (también escapada, `k\u0065rf`), `g3`, R3, R4, R6 y suma de cantidades mayor que 100 000: la CLI falla y no crea la solución, y los dos validadores del juez dan `F` o R1–R6 al mismo pedido; (b); (c), con los archivos intactos; (d); los cuatro pedidos de `tests/pedidos/` con `--limite-ms 200` dan soluciones válidas, sin comprobar el tiempo; en el SVG, las planchas no se pisan (`translate`) y caben en el `viewBox`. Terminado: todos pasan, y el SVG de los cuatro pedidos es idéntico al de antes.
+Ninguna.
 
 ## Para el humano
 
+- Petición 5: también se rechazan los enlaces duros, y dos rutas iguales aunque sean `/dev/null`. No se detecta, en un sistema que no distingue mayúsculas (macOS), que dos salidas aún sin crear solo difieran en ellas. Probado solo en Linux. CPU: 32 955 → 32 792 ms.
 - Petición 4, enteros que quedan en `crates/core/src` por no ser longitud, área ni número de planchas: semilla e iteraciones; índices; número de piezas (`quantity`, `MAX_PIECES`, `MAX_PIECES_PER_SHEET`); puntuaciones y claves de la heurística (entre ellas `concentration`, cuadrados de áreas en `u128`, y las holguras de `Fit::score`); sorteos; y el valor interno de `Length`, `Area` y `SheetCount`. CPU: 33 602 → 32 962 ms.
 - Revisión visual de O10, hecha por la persona el 25 de diciembre de 2026. Para volver a dibujar los cuatro pedidos: `for p in libre-fija libre-90 g2-fija g2-90; do cargo run --release --locked -p retall -- --pedido crates/cli/tests/pedidos/$p.json --solucion /tmp/$p.json --semilla 1 --iteraciones 2000 --svg /tmp/$p.svg; done`.
 - Agente 2, terminada (6f616b4, medida completa a 1 s, RESULTADO OK, sin AVISO): g2-fija [1s] validas=500/500 gap_area=23.25% (500 inst) grupos=50 | optimo: gap=0.04% (36 g) <=U 34/36 (94.44%) | mejor conocida: gap=-0.42% (14 g) <=U 12/14 (85.71%) | relajada: L=2.25% (50 g); g2-90 [1s] validas=500/500 gap_area=17.48% (500 inst) grupos=50 | relajada: area=17.48% (50 g). Es una señal: el veredicto lo da el juez oficial.

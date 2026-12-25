@@ -2,11 +2,13 @@
 //! (contrato en `judge/ejecutor/NOTAS.md`) y, si se pide, dibujada en SVG.
 
 mod format;
+mod paths;
 mod svg;
 
 use std::error::Error;
+use std::fmt::Display;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
@@ -44,9 +46,31 @@ fn search_time(limit_ms: u64) -> Duration {
     Duration::from_millis(limit_ms - (limit_ms / 10).min(50))
 }
 
+/// Añade a un error la ruta del archivo que lo ha dado.
+fn at<E: Display>(path: &Path) -> impl FnOnce(E) -> String {
+    move |e| format!("{}: {e}", path.display())
+}
+
+/// Falla si dos de las rutas dadas son el mismo archivo: una escritura
+/// destruiría el pedido o la otra salida.
+fn check_distinct(args: &Args) -> Result<(), String> {
+    let (order, solution) = (("--pedido", &args.pedido), ("--solucion", &args.solucion));
+    let mut pairs = vec![(order, solution)];
+    if let Some(svg) = &args.svg {
+        let svg = ("--svg", svg);
+        pairs.extend([(order, svg), (solution, svg)]);
+    }
+    match pairs.iter().find(|(a, b)| paths::same_file(a.1, b.1)) {
+        Some((a, b)) => Err(format!("{} y {} son el mismo archivo", a.0, b.0)),
+        None => Ok(()),
+    }
+}
+
 fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
-    let named = format::read_order(&fs::read_to_string(&args.pedido)?)?;
+    check_distinct(args)?;
+    let json = fs::read_to_string(&args.pedido).map_err(at(&args.pedido))?;
+    let named = format::read_order(&json).map_err(at(&args.pedido))?;
     let time = args.limite_ms.map(search_time);
     let expired = || time.is_some_and(|time| start.elapsed() >= time);
     let budget = Budget {
@@ -55,10 +79,11 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         expired: &expired,
     };
     let solution = retall_core::solve(&named.order, &budget)?;
-    fs::write(&args.solucion, format::write_solution(&named, &solution)?)?;
+    let json = format::write_solution(&named, &solution)?;
+    fs::write(&args.solucion, json).map_err(at(&args.solucion))?;
     if let Some(path) = &args.svg {
         let drawing = svg::draw(&named, &solution).ok_or("el dibujo SVG desborda")?;
-        fs::write(path, drawing).map_err(|e| format!("{}: {e}", path.display()))?;
+        fs::write(path, drawing).map_err(at(path))?;
     }
     Ok(())
 }
