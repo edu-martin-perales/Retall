@@ -32,7 +32,7 @@ Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística
 Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
 
 ## En curso
-Nada.
+Nada. «común» ha parado (STOP): no le quedan peticiones.
 
 ## Siguiente
 - Para los dueños: `solve` y `Solution` se prueban con `solve(&order, &Budget::iterations(semilla, n))`. `shelf.rs` es común y ya solo ofrece `pack` y `position`: `place`, `sorted_items` e `Item` se han quitado con `search.rs`. Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
