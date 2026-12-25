@@ -3,87 +3,12 @@
 
 mod common;
 
-use common::{Rect, check, orders};
+use common::{check, orders};
 use proptest::prelude::*;
 use retall_core::{
     Budget, CutDirection, CutNode, CutPart, CutType, Length, Margins, Order, PieceType, Rotation,
-    Sheet, solve,
+    solve,
 };
-
-/// Huella de la colocación `i` de una plancha.
-fn footprint(order: &Order, sheet: &Sheet, i: usize) -> Rect {
-    let p = sheet.placements[i];
-    let piece = order.pieces()[p.piece];
-    let (a, b) = if p.rotated {
-        (piece.height.0, piece.width.0)
-    } else {
-        (piece.width.0, piece.height.0)
-    };
-    (p.x.0, p.y.0, a, b)
-}
-
-/// Comprueba R16 en el eje de los cortes de un nodo que ocupa `[start, end]`.
-fn check_parts(parts: &[CutPart], start: u32, end: u32, kerf: u32) {
-    assert_eq!(parts.first().map(|p| p.start.0), Some(start));
-    for part in parts {
-        assert!(part.end > part.start);
-    }
-    for pair in parts.windows(2) {
-        assert_eq!(pair[1].start.0, pair[0].end.0 + kerf);
-    }
-    assert!(
-        parts
-            .last()
-            .is_some_and(|p| p.end.0 <= end && end - p.end.0 <= kerf)
-    );
-}
-
-/// Comprueba R15–R20 en el árbol de una plancha.
-fn check_tree(order: &Order, sheet: &Sheet) {
-    let kerf = order.kerf().0;
-    let (left, bottom) = (order.margins().left.0, order.margins().bottom.0);
-    let right = left + order.usable_width().0;
-    let top = bottom + order.usable_height().0;
-    let Some(CutNode::Split {
-        cuts: CutDirection::Horizontal,
-        parts: strips,
-    }) = &sheet.cut_tree
-    else {
-        panic!("la raíz no tiene cortes horizontales: {:?}", sheet.cut_tree);
-    };
-    check_parts(strips, bottom, top, kerf);
-    let mut leaves = vec![0u32; sheet.placements.len()];
-    for strip in strips {
-        let (y0, y1) = (strip.start.0, strip.end.0);
-        match &strip.node {
-            CutNode::Waste => {}
-            &CutNode::Piece(i) => {
-                let (x, y, a, b) = footprint(order, sheet, i);
-                assert_eq!((x, y, y + b), (left, y0, y1));
-                assert!(x + a <= right);
-                leaves[i] += 1;
-            }
-            CutNode::Split { cuts, parts } => {
-                assert_eq!(*cuts, CutDirection::Vertical);
-                assert!(parts.len() >= 2);
-                check_parts(parts, left, right, kerf);
-                for part in parts {
-                    match part.node {
-                        CutNode::Waste => {}
-                        CutNode::Piece(i) => {
-                            let (x, y, a, b) = footprint(order, sheet, i);
-                            assert_eq!((x, x + a, y), (part.start.0, part.end.0, y0));
-                            assert!(y + b <= y1);
-                            leaves[i] += 1;
-                        }
-                        CutNode::Split { .. } => panic!("tercera etapa"),
-                    }
-                }
-            }
-        }
-    }
-    assert!(leaves.iter().all(|&n| n == 1));
-}
 
 proptest! {
     #[test]
@@ -92,9 +17,6 @@ proptest! {
     ) {
         let solution = solve(&order, &Budget::iterations(1, 50)).unwrap();
         check(w, h, &order, &solution);
-        for sheet in solution.sheets() {
-            check_tree(&order, sheet);
-        }
         prop_assert_eq!(solution, solve(&order, &Budget::iterations(1, 50)).unwrap());
     }
 
@@ -104,9 +26,6 @@ proptest! {
     ) {
         let solution = solve(&order, &Budget::iterations(seed, 200)).unwrap();
         check(w, h, &order, &solution);
-        for sheet in solution.sheets() {
-            check_tree(&order, sheet);
-        }
     }
 }
 

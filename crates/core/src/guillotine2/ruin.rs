@@ -418,6 +418,13 @@ fn write(order: &Order, problem: &Problem, state: &State) -> Result<Packing, Sol
     Ok(Packing { sheets, shelves })
 }
 
+/// Si la solución completa `new` debe sustituir a la guardada: no usa más
+/// planchas, sin contar las vacías.
+fn replaces(new: &State, saved: &State) -> bool {
+    let occupied = |s: &State| s.used.iter().filter(|&&u| u > Length::default()).count();
+    occupied(new) <= occupied(saved)
+}
+
 /// Parte de `start` y devuelve lo mejor que encuentra dentro del presupuesto;
 /// nunca usa más planchas. Para antes si llega a la cota de área.
 ///
@@ -455,7 +462,8 @@ pub(super) fn improve(
         {
             std::mem::swap(&mut current, &mut candidate);
         }
-        if current.pool.is_empty() {
+        // La primera que se completa mejora a `start`: tiene una plancha menos.
+        if current.pool.is_empty() && (!found || replaces(&current, &best)) {
             best.copy_from(&current);
             found = true;
         }
@@ -464,5 +472,24 @@ pub(super) fn improve(
         write(order, &problem, &best)
     } else {
         Ok(start)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_solution_with_more_sheets_does_not_replace_the_saved_one() {
+        let state = |used: &[u32]| State {
+            used: used.iter().map(|&u| Length(u)).collect(),
+            ..State::default()
+        };
+        let saved = state(&[5, 0, 7]);
+        assert!(!replaces(&state(&[5, 1, 7]), &saved));
+        assert!(replaces(&state(&[9, 9]), &saved));
+        // Las planchas vacías no cuentan.
+        assert!(replaces(&state(&[0, 3, 0, 4]), &saved));
+        assert!(replaces(&state(&[3, 0]), &saved));
     }
 }

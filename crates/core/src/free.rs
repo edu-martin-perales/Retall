@@ -158,7 +158,7 @@ impl Search {
                 break;
             }
             if self.pool.is_empty() {
-                best = self.snapshot();
+                self.keep(&mut best);
                 if SheetCount::of(best.len()).is_some_and(|n| n <= bound) {
                     break;
                 }
@@ -175,9 +175,18 @@ impl Search {
             }
         }
         if self.pool.is_empty() {
-            best = self.snapshot();
+            self.keep(&mut best);
         }
         best
+    }
+
+    /// Guarda la solución actual en `best` si no usa más planchas.
+    fn keep(&self, best: &mut Vec<Vec<Done>>) {
+        // `snapshot` no incluye las planchas vacías.
+        let now = self.snapshot();
+        if now.len() <= best.len() {
+            *best = now;
+        }
     }
 
     fn snapshot(&self) -> Vec<Vec<Done>> {

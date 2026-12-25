@@ -4,6 +4,9 @@ use std::ops::{Add, AddAssign, Sub};
 use crate::{Length, Order, SolveError};
 
 /// Un área, en la unidad del pedido al cuadrado.
+///
+/// Sus operadores dan pánico al desbordar con `overflow-checks`, que este
+/// workspace activa; un proyecto externo debe activarlo en su perfil.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Area(pub u64);
 

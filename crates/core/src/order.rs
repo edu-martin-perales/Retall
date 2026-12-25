@@ -10,6 +10,9 @@ pub const MAX_LENGTH: Length = Length(1_000_000);
 pub const MAX_PIECES: u32 = 100_000;
 
 /// Una longitud o posición, en la unidad del pedido.
+///
+/// Sus operadores dan pánico al desbordar con `overflow-checks`, que este
+/// workspace activa; un proyecto externo debe activarlo en su perfil.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Length(pub u32);
 

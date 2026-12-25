@@ -137,3 +137,41 @@ fn the_most_pieces_are_valid() {
         check(width, height, &order, &solution);
     }
 }
+
+/// La mejor solución encontrada no se cambia por otra con más planchas.
+#[test]
+fn more_iterations_never_add_sheets() {
+    let pieces: Vec<PieceType> = [(4, 10), (6, 6), (6, 3)]
+        .into_iter()
+        .map(|(width, height)| PieceType {
+            width: Length(width),
+            height: Length(height),
+            quantity: 9,
+            rotation: Rotation::Fixed,
+        })
+        .collect();
+    for cut in [CutType::Free, CutType::Guillotine2] {
+        let order = Order::new(
+            Length(10),
+            Length(10),
+            Margins::default(),
+            Length(0),
+            cut,
+            pieces.clone(),
+        )
+        .unwrap();
+        for seed in 1..=20 {
+            let sheets: Vec<usize> = (0..=51)
+                .map(|n| {
+                    let solution = solve(&order, &Budget::iterations(seed, n)).unwrap();
+                    check(10, 10, &order, &solution);
+                    solution.sheets().len()
+                })
+                .collect();
+            assert!(
+                sheets.windows(2).all(|p| p[1] <= p[0]),
+                "{cut:?}, semilla {seed}: {sheets:?}"
+            );
+        }
+    }
+}

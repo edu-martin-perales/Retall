@@ -2,7 +2,10 @@
 //! corte.
 
 use proptest::prelude::*;
-use retall_core::{CutType, Length, Margins, Order, PieceType, Rotation, Solution};
+use retall_core::{
+    CutDirection, CutNode, CutPart, CutType, Length, Margins, Order, PieceType, Rotation, Sheet,
+    Solution,
+};
 
 /// Huella `(x, y, ancho, alto)` de cada colocación de una plancha.
 pub type Rect = (u32, u32, u32, u32);
@@ -42,7 +45,7 @@ pub fn orders(cut: CutType) -> impl Strategy<Value = (u32, u32, Order)> {
         })
 }
 
-/// Comprueba R7, R9, R10, R12–R14 y R21.
+/// Comprueba R7, R9, R10, R12–R14 y R21; con guillotina, también R15–R20.
 pub fn check(width: u32, height: u32, order: &Order, solution: &Solution) {
     let margins = order.margins();
     let kerf = order.kerf().0;
@@ -50,6 +53,9 @@ pub fn check(width: u32, height: u32, order: &Order, solution: &Solution) {
     let mut used = 0u64;
     for sheet in solution.sheets() {
         assert!(!sheet.placements.is_empty());
+        if order.cut() == CutType::Guillotine2 {
+            check_tree(order, sheet);
+        }
         let mut rects: Vec<Rect> = Vec::new();
         for p in &sheet.placements {
             let piece = order.pieces()[p.piece];
@@ -85,4 +91,79 @@ pub fn check(width: u32, height: u32, order: &Order, solution: &Solution) {
         solution.available_area().0,
         solution.sheets().len() as u64 * sheet_area
     );
+}
+
+/// Huella de la colocación `i` de una plancha.
+fn footprint(order: &Order, sheet: &Sheet, i: usize) -> Rect {
+    let p = sheet.placements[i];
+    let piece = order.pieces()[p.piece];
+    let (a, b) = if p.rotated {
+        (piece.height.0, piece.width.0)
+    } else {
+        (piece.width.0, piece.height.0)
+    };
+    (p.x.0, p.y.0, a, b)
+}
+
+/// Comprueba R16 en el eje de los cortes de un nodo que ocupa `[start, end]`.
+fn check_parts(parts: &[CutPart], start: u32, end: u32, kerf: u32) {
+    assert_eq!(parts.first().map(|p| p.start.0), Some(start));
+    for part in parts {
+        assert!(part.end > part.start);
+    }
+    for pair in parts.windows(2) {
+        assert_eq!(pair[1].start.0, pair[0].end.0 + kerf);
+    }
+    assert!(
+        parts
+            .last()
+            .is_some_and(|p| p.end.0 <= end && end - p.end.0 <= kerf)
+    );
+}
+
+/// Comprueba R15–R20 en el árbol de una plancha.
+fn check_tree(order: &Order, sheet: &Sheet) {
+    let kerf = order.kerf().0;
+    let (left, bottom) = (order.margins().left.0, order.margins().bottom.0);
+    let right = left + order.usable_width().0;
+    let top = bottom + order.usable_height().0;
+    let Some(CutNode::Split {
+        cuts: CutDirection::Horizontal,
+        parts: strips,
+    }) = &sheet.cut_tree
+    else {
+        panic!("la raíz no tiene cortes horizontales: {:?}", sheet.cut_tree);
+    };
+    check_parts(strips, bottom, top, kerf);
+    let mut leaves = vec![0u32; sheet.placements.len()];
+    for strip in strips {
+        let (y0, y1) = (strip.start.0, strip.end.0);
+        match &strip.node {
+            CutNode::Waste => {}
+            &CutNode::Piece(i) => {
+                let (x, y, a, b) = footprint(order, sheet, i);
+                assert_eq!((x, y, y + b), (left, y0, y1));
+                assert!(x + a <= right);
+                leaves[i] += 1;
+            }
+            CutNode::Split { cuts, parts } => {
+                assert_eq!(*cuts, CutDirection::Vertical);
+                assert!(parts.len() >= 2);
+                check_parts(parts, left, right, kerf);
+                for part in parts {
+                    match part.node {
+                        CutNode::Waste => {}
+                        CutNode::Piece(i) => {
+                            let (x, y, a, b) = footprint(order, sheet, i);
+                            assert_eq!((x, x + a, y), (part.start.0, part.end.0, y0));
+                            assert!(y + b <= y1);
+                            leaves[i] += 1;
+                        }
+                        CutNode::Split { .. } => panic!("tercera etapa"),
+                    }
+                }
+            }
+        }
+    }
+    assert!(leaves.iter().all(|&n| n == 1));
 }
