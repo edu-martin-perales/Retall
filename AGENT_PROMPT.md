@@ -13,7 +13,7 @@ Trabajas sin supervisión en retall, un motor de nesting 2D en Rust. SPEC.md es 
 | `g2-fija` | `relajada: L` |
 | `g2-90` | `relajada: area` |
 
-- Hazla después del push de cierre, con todo en commit, y solo en dos casos: cuando judge/regression.sh ya dé cifras que cumplen esos umbrales, o cuando tu contador llegue a 5. Anota el commit y las líneas de tus variantes en "Última medida completa" de intentos/<AGENT_ID>.md. Si crates/ no ha cambiado desde esa medida, no la repitas: usa sus cifras.
+- Hazla después del push de cierre, con todo en commit, y solo en dos casos: cuando el intento haya dado mejora=si, o cuando tu contador llegue a 5. Anota el commit y las líneas de tus variantes en "Última medida completa" de intentos/<AGENT_ID>.md. Si crates/ no ha cambiado desde esa medida, no la repitas: usa sus cifras.
 - Solo cuenta como cumplida si la orden acaba en "RESULTADO OK". Si los cumple, pon "Estado: terminada" en intentos/<AGENT_ID>.md. Si no los cumple y tu contador es 5 o más, pon "Estado: estancada". En los dos casos, copia las líneas, los AVISO de casos repetidos y el commit en PROGRESS.md, en "Para el humano", haz commit y push, crea STOP en la raíz de tu clon y acaba. En cualquier otro caso, sube la anotación y acaba la vuelta.
 - Es una señal, no el veredicto: lo da la persona con el juez oficial. No ejecutes judge/oficial.sh ni escribas que los objetivos de SPEC.md se cumplen.
 

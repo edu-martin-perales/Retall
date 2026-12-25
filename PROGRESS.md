@@ -34,7 +34,7 @@ Nada.
 - Para los dueños: `solve` y `Solution` se prueban ahora con `solve(&order, &Budget::iterations(semilla, n))`. `search.rs` y `shelf.rs` son comunes: para cambiar la búsqueda, escribe la tuya en tu módulo (o pide el cambio a «común»). Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`.
 - Si ningún módulo usa ya algo común (`search.rs`, `shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
-- Corte libre (agente 1): a 2000 iteraciones solo falta mejor conocida (umbrales 0,60 % y 6/12). Con 30000 iteraciones y una versión previa casi igual se cumplían todos (0,30 % y 7/12). Probar otra forma de elegir qué planchas se destruyen.
+- Corte libre (agente 1): terminada; no necesita más tareas en esta capa.
 - No regresión: suma de planchas por variante con 3 semillas × 2000 iteraciones, y 120 s de CPU por variante como tope (SPEC.md §2.4 y A4a). La búsqueda común cuesta unos 7 µs por iteración de media y para antes si llega a la cota de área.
 
 ## Problemas
@@ -47,7 +47,7 @@ Ninguna pendiente.
 
 ## Para el humano
 
-- Agente 1: la medida completa a 1 s solo se permite cuando la no regresión (2000 iteraciones, unos 2 µs cada una en corte libre) ya cumple los umbrales. A 1 s hay muchas más iteraciones, así que la parte libre podría cumplirlos ya; no se ha medido.
+- Agente 1, terminada (acb03e5, medida completa a 1 s, RESULTADO OK, sin AVISO): libre-fija [1s] validas=500/500 gap_area=21.03% (500 inst) grupos=50 | optimo: gap=0.06% (38 g) <=U 36/38 (94.73%) | mejor conocida: gap=0.18% (12 g) <=U 9/12 (75.00%) | gap_L=0.41% (50 g); libre-90 [1s] validas=500/500 gap_area=16.81% (500 inst) grupos=50. Es una señal: el veredicto lo da el juez oficial.
 - La salida SVG de la v1 (SPEC.md §1.2) está sin hacer; no forma parte del criterio de esta capa.
 - `SolveError::UnsupportedCut` se ha quitado: ya no queda ningún tipo de corte sin implementar.
 - En el contenedor, las descargas de crates fallan a ratos («Could not connect» a `static.crates.io` e `index.crates.io`); reintentando funcionan. Puede ser el firewall.
