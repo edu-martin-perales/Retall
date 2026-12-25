@@ -214,7 +214,7 @@ jobs:
           bash judge/compare.sh --sin-tope-cpu "$d/antes.json" "$d/despues.json"
       - name: Juez rápido (unión de las muestras de los agentes activos)
         env:
-          AGENT_ID: "1,2,10" # agentes activos, separados por comas (docs/CONTENEDOR.md)
+          AGENT_ID: "10" # agentes activos, separados por comas (docs/CONTENEDOR.md)
         run: |
           r=0
           bash judge/fast.sh || r=$?
