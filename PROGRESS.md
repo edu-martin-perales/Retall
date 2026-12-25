@@ -49,7 +49,7 @@ Nada.
 
 ## Para el humano
 
-- Común: el arreglo del fallo intermitente de `tests/cli.rs` está probado en Linux (también con los validadores compilados desde cero), no en macOS: falta comprobarlo allí. La petición de `free.rs` sigue vetada por su aviso y no queda otra que hacer: común ha creado STOP en su clon. Quita el aviso y STOP para lanzarla.
+- Común: el arreglo del fallo intermitente de `tests/cli.rs` está probado en Linux y en macOS (12 de 12 repeticiones, 25 de diciembre de 2026). La petición de `free.rs` sigue vetada por su aviso y no queda otra que hacer: común ha creado STOP en su clon. Quita el aviso y STOP para lanzarla.
 - Revisión visual de O10, hecha por la persona el 25 de diciembre de 2026. Para volver a dibujar los cuatro pedidos: `for p in libre-fija libre-90 g2-fija g2-90; do cargo run --release --locked -p retall -- --pedido crates/cli/tests/pedidos/$p.json --solucion /tmp/$p.json --semilla 1 --iteraciones 2000 --svg /tmp/$p.svg; done`.
 - Agente 2, terminada (6f616b4, medida completa a 1 s, RESULTADO OK, sin AVISO): g2-fija [1s] validas=500/500 gap_area=23.25% (500 inst) grupos=50 | optimo: gap=0.04% (36 g) <=U 34/36 (94.44%) | mejor conocida: gap=-0.42% (14 g) <=U 12/14 (85.71%) | relajada: L=2.25% (50 g); g2-90 [1s] validas=500/500 gap_area=17.48% (500 inst) grupos=50 | relajada: area=17.48% (50 g). Es una señal: el veredicto lo da el juez oficial.
 - Agente 2: los parámetros de `guillotine2/ruin.rs` se eligieron con regresiones sobre las 500 × 3 (semillas del juez). Con las semillas 101, 202 y 303 la mejora es la misma (-197 y -175 frente a -196 y -177); con instancias que no conozco no está medido.
