@@ -13,6 +13,7 @@ mod binary {
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
+    use std::sync::LazyLock;
 
     use serde_json::Value;
 
@@ -21,6 +22,11 @@ mod binary {
 
     /// Posición y tamaño de un rectángulo en el SVG: x, y, ancho y alto.
     type Rect = (u64, u64, u64, u64);
+
+    // En macOS, cada llamada a cargo cambia el ejecutable, y arrancarlo a la vez lo
+    // mata: por eso cada validador se compila una sola vez por ejecución de los tests.
+    static VALIDATOR_A: LazyLock<PathBuf> = LazyLock::new(|| build_validator("validator-a"));
+    static VALIDATOR_B: LazyLock<PathBuf> = LazyLock::new(|| build_validator("validator-b"));
 
     fn order_path(name: &str) -> PathBuf {
         Path::new(MANIFEST_DIR).join(format!("tests/pedidos/{name}.json"))
@@ -41,16 +47,27 @@ mod binary {
         command.output().unwrap()
     }
 
-    /// Comprueba que un validador del juez acepta la solución.
-    fn validate(validator: &str, order: &Path, solution: &Path) {
-        let manifest = Path::new(MANIFEST_DIR)
-            .join("../../judge")
-            .join(validator)
-            .join("Cargo.toml");
+    /// Compila un validador del juez y devuelve la ruta de su ejecutable.
+    fn build_validator(validator: &str) -> PathBuf {
+        let directory = Path::new(MANIFEST_DIR).join("../../judge").join(validator);
         let output = Command::new(env!("CARGO"))
-            .args(["run", "--quiet", "--locked", "--manifest-path"])
-            .arg(manifest)
-            .args(["--bin", validator, "--"])
+            .args(["build", "--quiet", "--locked", "--manifest-path"])
+            .arg(directory.join("Cargo.toml"))
+            .env_remove("CARGO_TARGET_DIR")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "no compila {validator} ({}): {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        );
+        directory.join("target/debug").join(validator)
+    }
+
+    /// Comprueba que un validador del juez acepta la solución.
+    fn validate(validator: &Path, order: &Path, solution: &Path) {
+        let output = Command::new(validator)
             .arg(order)
             .arg(solution)
             .output()
@@ -58,7 +75,9 @@ mod binary {
         let report = String::from_utf8_lossy(&output.stdout);
         assert!(
             output.status.success() && report.contains("RESUMEN validas=1 invalidas=0"),
-            "{validator}: {report}{}",
+            "{} ({}): {report}{}",
+            validator.display(),
+            output.status,
             String::from_utf8_lossy(&output.stderr)
         );
     }
@@ -149,8 +168,8 @@ mod binary {
             );
         }
 
-        validate("validator-a", &order, &solution);
-        validate("validator-b", &order, &solution);
+        validate(&VALIDATOR_A, &order, &solution);
+        validate(&VALIDATOR_B, &order, &solution);
 
         let json = fs::read(&solution).unwrap();
         assert_eq!(json, fs::read(&again).unwrap(), "solución no determinista");

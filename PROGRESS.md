@@ -36,7 +36,7 @@ Nada.
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`.
 - Si ningún módulo usa ya algo común (`shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
 - Los dos dueños han terminado y no tienen tareas. Quedan las peticiones «común» y el cierre de la v1 (docs/METODO.md, bloque 8), que lleva la persona.
-- `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez (los compila la primera vez).
+- `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez. `tests/cli.rs` compila cada uno una vez por ejecución (`LazyLock`) y llama a su ejecutable: era la causa del fallo intermitente en macOS. Para los dueños no cambia nada más.
 - No regresión: suma de planchas por variante con 3 semillas × 2000 iteraciones, y 120 s de CPU por variante como tope (SPEC.md §2.4 y A4a).
 
 ## Problemas
@@ -45,11 +45,11 @@ Nada.
 
 ## Peticiones
 
-- Para «común» (aprobada por la persona, para la próxima vuelta): los tests de `crates/cli/tests/cli.rs` fallan a veces en macOS. En macOS, `cargo run` cambia el ejecutable en cada llamada, y el test que lo está arrancando a la vez muere con código 137 y sin salida. En `crates/cli/tests/cli.rs`, compila cada validador una sola vez por ejecución de los tests (`cargo build --locked --quiet`, sin `CARGO_TARGET_DIR` en el entorno, con `std::sync::OnceLock` o `LazyLock`) y llama después a su ejecutable directamente (`judge/<validador>/target/debug/<validador>`). Ningún test ejecuta un validador antes de que acabe su compilación. No cambies lo que comprueba cada test ni los pongas en serie. Si un validador falla, el mensaje incluye también el código de salida.
 - Para «común», NO en la próxima vuelta (espera a la revisión de código, 8.2, y a que la persona quite este aviso): quitar las ramas inalcanzables de `crates/core/src/free.rs`, en los `match` de `mode`, `by` y `rule`, y `Rule::BottomLeft` de `free/rects.rs`, que deja de usarse. No cambies el número, el orden ni los límites de los sorteos (`below`): las soluciones deben ser idénticas byte a byte.
 
 ## Para el humano
 
+- Común: el arreglo del fallo intermitente de `tests/cli.rs` está probado en Linux (también con los validadores compilados desde cero), no en macOS: falta comprobarlo allí. La petición de `free.rs` sigue vetada por su aviso y no queda otra que hacer: común ha creado STOP en su clon. Quita el aviso y STOP para lanzarla.
 - Revisión visual de O10, hecha por la persona el 25 de diciembre de 2026. Para volver a dibujar los cuatro pedidos: `for p in libre-fija libre-90 g2-fija g2-90; do cargo run --release --locked -p retall -- --pedido crates/cli/tests/pedidos/$p.json --solucion /tmp/$p.json --semilla 1 --iteraciones 2000 --svg /tmp/$p.svg; done`.
 - Agente 2, terminada (6f616b4, medida completa a 1 s, RESULTADO OK, sin AVISO): g2-fija [1s] validas=500/500 gap_area=23.25% (500 inst) grupos=50 | optimo: gap=0.04% (36 g) <=U 34/36 (94.44%) | mejor conocida: gap=-0.42% (14 g) <=U 12/14 (85.71%) | relajada: L=2.25% (50 g); g2-90 [1s] validas=500/500 gap_area=17.48% (500 inst) grupos=50 | relajada: area=17.48% (50 g). Es una señal: el veredicto lo da el juez oficial.
 - Agente 2: los parámetros de `guillotine2/ruin.rs` se eligieron con regresiones sobre las 500 × 3 (semillas del juez). Con las semillas 101, 202 y 303 la mejora es la misma (-197 y -175 frente a -196 y -177); con instancias que no conozco no está medido.
