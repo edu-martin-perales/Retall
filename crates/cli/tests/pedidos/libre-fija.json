@@ -1,0 +1,15 @@
+{
+  "formato": "retall-pedido/1", "id": "libre-fija", "unidad": "mm",
+  "plancha": {"ancho": 2440, "alto": 1220, "margenes": {"izquierdo": 12, "derecho": 8, "inferior": 15, "superior": 5}},
+  "kerf": 4,
+  "corte": "libre",
+  "piezas": [
+    {"id": "costado", "ancho": 580, "alto": 720, "cantidad": 6, "giro": "fija"},
+    {"id": "balda", "ancho": 564, "alto": 500, "cantidad": 10, "giro": "fija"},
+    {"id": "puerta", "ancho": 397, "alto": 715, "cantidad": 8, "giro": "fija"},
+    {"id": "frente-cajon", "ancho": 597, "alto": 140, "cantidad": 9, "giro": "fija"},
+    {"id": "trasera", "ancho": 580, "alto": 700, "cantidad": 3, "giro": "fija"},
+    {"id": "zocalo", "ancho": 1200, "alto": 100, "cantidad": 4, "giro": "fija"},
+    {"id": "liston", "ancho": 90, "alto": 60, "cantidad": 6, "giro": "fija"}
+  ]
+}
