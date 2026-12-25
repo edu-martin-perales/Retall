@@ -41,11 +41,9 @@ Nada.
 - `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez. `tests/cli.rs` compila cada uno una vez por ejecución (`LazyLock`) y llama a su ejecutable: era la causa del fallo intermitente en macOS. Para los dueños no cambia nada más.
 
 ## Problemas
-
 Ninguno conocido.
 
 ## Peticiones
-
 Ninguna.
 
 ## Para el humano
