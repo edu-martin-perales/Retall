@@ -7,6 +7,7 @@ Capa actual: búsqueda local o metaheurística (SPEC.md §3), en curso. Cuándo 
 - CLI con el contrato del solver (`crates/cli`): lectura estricta del pedido y escritura de la solución, con árbol de corte en g2. Pasa `--semilla` y el límite al motor; con `--limite-ms` se reserva un décimo (hasta 50 ms).
 - `retall-core`: modelo, FFDH (`shelf::pack`) y una búsqueda común sencilla (`search.rs`): cambia orden y giro de las piezas, las recoloca (`shelf::place`) y solo sustituye a FFDH si mejora. `guillotine2.rs` la usa; `solve(order, &Budget)` recibe semilla, iteraciones y «tiempo agotado».
 - `rand` y `rand_chacha` 0.10 declaradas en core, sin funciones por defecto.
+- Guillotina de 2 etapas (agente 2): destruir y reconstruir propio en `guillotine2/ruin.rs` sobre los estantes, sin abrir planchas. A 2000 iteraciones, suma de 3 semillas 22171 (g2-fija) y 21218 (g2-90), 7 y 9 s de CPU. Semilla 1: L 2,52 %, área 90° 18,28 %; a 20000: 2,35 % y 17,65 %.
 - Tests de propiedades: `tests/free.rs`, `tests/guillotine2.rs` y `tests/search.rs` (común: determinismo, nunca peor que la partida); lo compartido, en `tests/common/mod.rs`.
 - Juez terminado y congelado en `judge/`.
 - Corte libre (agente 1): búsqueda propia en `free.rs` y `free/rects.rs` (destruir y reconstruir con rectángulos libres máximos, sin abrir planchas; con más de 500 piezas en una plancha se queda con FFDH). No regresión a 2000 iteraciones: suma de 3 semillas 21751 (libre-fija) y 21013 (libre-90), 9 s de CPU por variante. Semilla 1: óptimo 0,15 % (31/38 <=U), mejor conocida 0,84 % (2/12), libre-90 17,11 %.
@@ -43,7 +44,7 @@ Nada.
 
 ## Peticiones
 
-Ninguna pendiente.
+- Para «común» (de 2): `crates/core/src/search.rs`, borrarlo y que `guillotine2.rs` parta de `shelf::pack(order)?` (cambio de una línea en el módulo de 2, que se puede hacer a la vez). `guillotine2` ya solo llama a `search` con 0 iteraciones, para no dejar código muerto. `tests/search.rs` sigue valiendo.
 
 ## Para el humano
 
