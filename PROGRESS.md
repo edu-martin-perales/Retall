@@ -41,7 +41,7 @@ Nada.
 - `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez. `tests/cli.rs` compila cada uno una vez por ejecución (`LazyLock`) y llama a su ejecutable: era la causa del fallo intermitente en macOS. Para los dueños no cambia nada más.
 
 ## Problemas
-Ninguno conocido.
+Dos de la CLI, abiertos por decisión de la persona (revisión 8.2; no los corrijas en la v1): si el pedido llega por una tubería que lee `p.json` y la salida es `p.json`, el pedido se sustituye; en Linux, `--solucion /dev/stdout >> s.json` borra lo que ya tenía. Los dos, con código 0. En la v1, O12 no cumple.
 
 ## Peticiones
 Ninguna. «común» ha creado STOP en su clon (26 de diciembre de 2026).
