@@ -184,7 +184,7 @@ impl Search {
     fn keep(&self, best: &mut Vec<Vec<Done>>) {
         // `snapshot` no incluye las planchas vacías.
         let now = self.snapshot();
-        if now.len() <= best.len() {
+        if SheetCount::of(now.len()) <= SheetCount::of(best.len()) {
             *best = now;
         }
     }

@@ -175,3 +175,50 @@ fn more_iterations_never_add_sheets() {
         }
     }
 }
+
+/// El tiempo se agota a mitad de una reconstrucción de g2: con 256 pendientes o
+/// más, el reloj se consulta también dentro de ella, y las piezas que faltan
+/// siguen pendientes.
+#[test]
+fn stopping_a_long_rebuild_loses_no_pieces() {
+    let (width, height) = (100, 100);
+    // La pieza alta deja la partida en tres planchas, una más que la cota de
+    // área, así que la búsqueda vacía una y quedan cientos de piezas pendientes.
+    let pieces = [(5, 60, 1), (5, 5, 776)]
+        .into_iter()
+        .map(|(width, height, quantity)| PieceType {
+            width: Length(width),
+            height: Length(height),
+            quantity,
+            rotation: Rotation::Fixed,
+        })
+        .collect();
+    let order = Order::new(
+        Length(width),
+        Length(height),
+        Margins::default(),
+        Length(0),
+        CutType::Guillotine2,
+        pieces,
+    )
+    .unwrap();
+    for seed in 1..=10 {
+        let start = solve(&order, &Budget::iterations(seed, 0)).unwrap();
+        assert_eq!(start.sheets().len(), 3);
+        for k in 1..=12 {
+            let calls = Cell::new(0u32);
+            let expired = || {
+                calls.set(calls.get().saturating_add(1));
+                calls.get() >= k
+            };
+            let budget = Budget {
+                seed,
+                iterations: u64::MAX,
+                expired: &expired,
+            };
+            let found = solve(&order, &budget).unwrap();
+            check(width, height, &order, &found);
+            assert!(found.sheets().len() <= start.sheets().len());
+        }
+    }
+}

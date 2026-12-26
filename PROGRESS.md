@@ -17,6 +17,8 @@ Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística
 - Entrada y salida de la CLI (petición 5); soluciones y SVG idénticos. El lector rechaza arrays donde va un objeto y objetos donde va una cadena; `--pedido`, `--solucion` y `--svg` no pueden ser el mismo archivo (`cli/src/paths.rs`); los errores de lectura y escritura dicen la ruta. Para los dueños: con `"piezas": []`, `solve` devuelve `SolveError::NoPieces` antes de llamar a vuestro solver.
 - La mejor solución encontrada es la que se entrega (petición 6): la búsqueda ya no la cambia por otra con más planchas ocupadas; las 6000 soluciones de la no regresión son idénticas, CPU 32 616 → 33 603 ms. Para los dueños: `free.rs` guarda con `Search::keep` y `ruin.rs` con `replaces`; `check_tree` está en `tests/common/mod.rs` y `check` lo llama con guillotina, así que `tests/guillotine2.rs` ya no lo define ni lo llama aparte.
 - `--svg` no puede borrar la solución (petición 7): con la solución ya escrita, `main.rs` vuelve a comprobar que el dibujo no lleva a su archivo (código 1 si lo hace); soluciones y SVG idénticos. Para los dueños no cambia nada.
+- Ninguna salida destruye el pedido ni la otra salida (petición 8): las dos se escriben con `output::write` (`cli/src/output.rs`), que compara los archivos abiertos; `check_distinct` es solo un aviso previo; soluciones y SVG idénticos. Para los dueños no cambia nada.
+- El número de planchas se compara con su tipo también en `Search::keep` y `replaces` (petición 9); soluciones idénticas. Para los dueños: `stopping_a_long_rebuild_loses_no_pieces` (`tests/search.rs`) cubre el corte por tiempo dentro de `recreate` de g2; falla si las piezas que faltan no vuelven a las pendientes. Exige que la partida tenga 3 planchas, y depende de que el reloj se consulte cada 256 pendientes: si cambiáis eso, comprobad que sigue llegando.
 
 ## Línea base de la capa 1, fija: no se actualiza (`judge/regression.sh`, 500 × 4, 2000/2000 válidas)
 
@@ -28,7 +30,6 @@ Capa actual: cierre de la v1. La última capa (búsqueda local o metaheurística
 | g2-90 | 22,40 % | – | – | área 22,40 % (50 g) |
 
 Métrica secundaria (grupos <=U): libre-fija 4/38 óptimo y 0/12 mejor conocida; g2-fija 9/36 y 7/14.
-- Ninguna salida destruye el pedido ni la otra salida (petición 8): las dos se escriben con `output::write` (`cli/src/output.rs`), que compara los archivos abiertos; `check_distinct` es solo un aviso previo; soluciones y SVG idénticos. Para los dueños no cambia nada.
 
 ## En curso
 Nada.
@@ -36,14 +37,14 @@ Nada.
 ## Siguiente
 - Para los dueños: `solve` y `Solution` se prueban con `solve(&order, &Budget::iterations(semilla, n))`. `shelf.rs` es común y ya solo ofrece `pack` y `position`: `place`, `sorted_items` e `Item` se han quitado con `search.rs`. Respeta `budget.iterations` y `budget.expired`; core no lee el reloj (wasm32).
 - En `rand` 0.10 el rasgo de `next_u64` es `rand::Rng`. Para que dé lo mismo en todas las plataformas, no sortees sobre `usize`. Si ningún módulo usa ya algo común (`shelf.rs`, `first_fit.rs`), clippy fallará por código muerto: pide a «común» que lo quite.
-- Los dos dueños han terminado y no tienen tareas. Queda la petición 9 de «común»; después, el cierre de la v1 (docs/METODO.md, bloque 8), que lleva la persona.
+- Los dos dueños han terminado y no tienen tareas. No quedan peticiones: falta el cierre de la v1 (docs/METODO.md, bloque 8), que lleva la persona.
 - `cargo test --locked` ejecuta el binario y pasa sus soluciones por los dos validadores del juez. `tests/cli.rs` compila cada uno una vez por ejecución (`LazyLock`) y llama a su ejecutable: era la causa del fallo intermitente en macOS. Para los dueños no cambia nada más.
 
 ## Problemas
-`Search::keep` y `replaces` comparan números de planchas sin `SheetCount` (petición 9).
+Ninguno conocido.
 
 ## Peticiones
-- **común, petición 9: número de planchas con su tipo, y test del corte por tiempo en g2.** (a) `Search::keep` (`free.rs`) y `replaces` (`guillotine2/ruin.rs`) comparan números de planchas en `usize`: que comparen `SheetCount`, con `SheetCount::of`, sin cambiar la regla (las mismas o menos, sin contar las vacías) ni nada más de la búsqueda. Las longitudes de lista usadas para índices, sorteos o reservar memoria no cambian. (b) Test en `tests/search.rs` del corte por tiempo dentro de `recreate` (`late`, en `ruin.rs`), que solo actúa con 256 piezas pendientes o más: un pedido de guillotina con piezas pequeñas que llegue a ese caso y un `expired` que se agote en la consulta k, para varios k y semillas; `check` debe aceptar la solución, y no puede usar más planchas que la de partida. Comprueba en local que falla si, al agotarse el tiempo, las piezas que faltan no vuelven a las pendientes; si no falla, el test no llega al caso. No subas ese cambio. Terminado: tests, clippy y wasm32 pasan; las 6000 soluciones de la no regresión son idénticas; `compare.sh` da RESULTADO OK. Si cambia alguna solución, no subas el código y apúntalo en «Para el humano».
+Ninguna. «común» ha creado STOP en su clon (26 de diciembre de 2026).
 
 ## Para el humano
 

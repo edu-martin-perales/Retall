@@ -421,7 +421,8 @@ fn write(order: &Order, problem: &Problem, state: &State) -> Result<Packing, Sol
 /// Si la solución completa `new` debe sustituir a la guardada: no usa más
 /// planchas, sin contar las vacías.
 fn replaces(new: &State, saved: &State) -> bool {
-    let occupied = |s: &State| s.used.iter().filter(|&&u| u > Length::default()).count();
+    let occupied =
+        |s: &State| SheetCount::of(s.used.iter().filter(|&&u| u > Length::default()).count());
     occupied(new) <= occupied(saved)
 }
 
