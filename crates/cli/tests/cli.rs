@@ -10,7 +10,7 @@
 // En un módulo de test, clippy admite `unwrap` también en las funciones de apoyo.
 #[cfg(test)]
 mod binary {
-    use std::fs;
+    use std::fs::{self, File, OpenOptions};
     use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
     use std::sync::LazyLock;
@@ -436,6 +436,87 @@ mod binary {
         for name in ["s.json", "a.json", "b.json"] {
             assert!(!file(name).exists(), "{name}");
         }
+    }
+
+    /// Como `retall`, en `directory` y con la entrada y la salida estándar
+    /// redirigidas a archivos o, si no se dan, vacía y a una tubería.
+    fn redirected(
+        directory: &Path,
+        [order, solution]: [&str; 2],
+        svg: Option<&str>,
+        stdin: Option<File>,
+        stdout: Option<File>,
+    ) -> Output {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_retall"));
+        command
+            .current_dir(directory)
+            .args(["--pedido", order, "--solucion", solution])
+            .args(["--semilla", "1", "--iteraciones", "2000"]);
+        if let Some(svg) = svg {
+            command.args(["--svg", svg]);
+        }
+        if let Some(stdin) = stdin {
+            command.stdin(stdin);
+        }
+        if let Some(stdout) = stdout {
+            command.stdout(stdout);
+        }
+        command.output().unwrap()
+    }
+
+    /// Nombres que las rutas no siempre delatan: en macOS, `/dev/stdin` y los
+    /// demás no se ven como el archivo al que están redirigidos.
+    #[test]
+    fn never_writes_over_a_redirected_file() {
+        let directory = Path::new(TMP_DIR).join("redirigidas");
+        // Puede no existir de una ejecución anterior.
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir(&directory).unwrap();
+        let file = |name: &str| directory.join(name);
+        fs::write(file("p.json"), ORDER).unwrap();
+        let order = || Some(File::open(file("p.json")).unwrap());
+
+        // Pedido, solución, dibujo, si la salida estándar va a `s.json` y si
+        // se abre para añadir.
+        let cases = [
+            ("/dev/stdin", "p.json", None, false, false),
+            ("/dev/stdin", "s.json", Some("p.json"), false, false),
+            ("p.json", "/dev/stdout", Some("s.json"), true, false),
+            ("p.json", "/dev/stdout", Some("s.json"), true, true),
+            ("p.json", "/dev/fd/1", Some("s.json"), true, false),
+            ("p.json", "s.json", Some("/dev/stdout"), true, false),
+        ];
+        for (from, solution, svg, to_file, append) in cases {
+            let case = format!("{from} {solution} {svg:?} {append}");
+            // Vacía: lo que tenga después lo ha escrito `retall`.
+            fs::write(file("s.json"), "").unwrap();
+            let stdout = to_file.then(|| {
+                OpenOptions::new()
+                    .write(!append)
+                    .append(append)
+                    .open(file("s.json"))
+                    .unwrap()
+            });
+            let stdin = (from == "/dev/stdin").then(order).flatten();
+            let output = redirected(&directory, [from, solution], svg, stdin, stdout);
+            let message = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(output.status.code(), Some(1), "{case}: {message}");
+            assert!(
+                message.contains("son el mismo archivo"),
+                "{case}: {message}"
+            );
+            assert_eq!(fs::read_to_string(file("p.json")).unwrap(), ORDER, "{case}");
+            if fs::metadata(file("s.json")).unwrap().len() > 0 {
+                assert!(read_json(&file("s.json"))["planchas"].is_array(), "{case}");
+            }
+        }
+
+        let paths = ["/dev/stdin", "/dev/stdout"];
+        let output = redirected(&directory, paths, None, order(), None);
+        let message = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(0), "{message}");
+        let solution: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(solution["planchas"].is_array());
     }
 
     /// Los dos nombres de cada caso son un solo archivo en los discos que no

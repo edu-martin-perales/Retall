@@ -2,12 +2,14 @@
 //! (contrato en `judge/ejecutor/NOTAS.md`) y, si se pide, dibujada en SVG.
 
 mod format;
+mod output;
 mod paths;
 mod svg;
 
 use std::error::Error;
 use std::fmt::Display;
-use std::fs;
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
@@ -15,7 +17,8 @@ use std::time::{Duration, Instant};
 use clap::{ArgGroup, Parser};
 use retall_core::Budget;
 
-/// Calcula el plan de corte de un pedido.
+/// Calcula el plan de corte de un pedido. Ninguna salida se escribe sobre el
+/// pedido ni sobre la otra salida.
 #[derive(Parser)]
 #[command(group(ArgGroup::new("budget").required(true)))]
 struct Args {
@@ -53,8 +56,9 @@ fn at<E: Display>(path: &Path) -> impl FnOnce(E) -> String {
     move |e| format!("{}: {e}", path.display())
 }
 
-/// Falla si dos de las rutas dadas son el mismo archivo: una escritura
-/// destruiría el pedido o la otra salida.
+/// Aviso previo al cálculo: falla si dos de las rutas dadas parecen el mismo
+/// archivo. No es lo que protege los archivos, porque no todo se ve en las
+/// rutas: eso lo hace `output::write` al escribir.
 fn check_distinct(args: &Args) -> Result<(), String> {
     let (order, solution) = (("--pedido", &args.pedido), ("--solucion", &args.solucion));
     let mut pairs = vec![(order, solution)];
@@ -63,20 +67,18 @@ fn check_distinct(args: &Args) -> Result<(), String> {
         pairs.extend([(order, svg), (solution, svg)]);
     }
     match pairs.iter().find(|(a, b)| paths::same_file(a.1, b.1)) {
-        Some((a, b)) => Err(same_file_error(a.0, b.0)),
+        Some((a, b)) => Err(output::same_file_error(a.0, b.0)),
         None => Ok(()),
     }
-}
-
-/// Mensaje de dos opciones que llevan al mismo archivo.
-fn same_file_error(a: &str, b: &str) -> String {
-    format!("{a} y {b} son el mismo archivo")
 }
 
 fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     let start = Instant::now();
     check_distinct(args)?;
-    let json = fs::read_to_string(&args.pedido).map_err(at(&args.pedido))?;
+    // El pedido sigue abierto hasta el final, para compararlo con las salidas.
+    let mut order = File::open(&args.pedido).map_err(at(&args.pedido))?;
+    let mut json = String::new();
+    order.read_to_string(&mut json).map_err(at(&args.pedido))?;
     let named = format::read_order(&json).map_err(at(&args.pedido))?;
     let time = args.limite_ms.map(search_time);
     let expired = || time.is_some_and(|time| start.elapsed() >= time);
@@ -87,15 +89,13 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
     };
     let solution = retall_core::solve(&named.order, &budget)?;
     let json = format::write_solution(&named, &solution)?;
-    fs::write(&args.solucion, json).map_err(at(&args.solucion))?;
+    let order = ("--pedido", &order);
+    let written = output::write("--solucion", &args.solucion, &json, &[order])?;
     if let Some(path) = &args.svg {
-        // Dos nombres que `check_distinct` ve distintos pueden ser uno solo para
-        // el disco (mayúsculas, forma Unicode): solo se sabe con el archivo creado.
-        if paths::same_file(&args.solucion, path) {
-            return Err(same_file_error("--solucion", "--svg").into());
-        }
         let drawing = svg::draw(&named, &solution).ok_or("el dibujo SVG desborda")?;
-        fs::write(path, drawing).map_err(at(path))?;
+        let mut keep = vec![order];
+        keep.extend(written.as_ref().map(|file| ("--solucion", file)));
+        output::write("--svg", path, &drawing, &keep)?;
     }
     Ok(())
 }
